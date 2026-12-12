@@ -7,10 +7,15 @@
   const root = document.documentElement;
   const { clamp, smooth, COLOR, INK, mix3 } = window.Space;
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  const ICON = {
-    Claude: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2C4.400 2 1.500 4.200 1.500 7c0 1.600 1 3 2.500 3.900V14l3-2.100c.3 0 .7.1 1 .1 3.600 0 6.500-2.200 6.500-5S11.600 2 8 2z" fill="#f0a487"/></svg>',
-    Codex: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 4.500 1.500 8 5 11.500M11 4.500 14.500 8 11 11.500M9.300 3 6.700 13" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    Antigravity: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 13C5 13 5.500 3 8 3s3 10 6 10" fill="none" stroke="#7fb3ff" stroke-width="2" stroke-linecap="round"/></svg>',
+  // 狀態圖示：和 App 看板同一組意思（三角驚嘆號、問號泡泡、閃電、勾、月亮）
+  const svg = (d) => `<svg viewBox="0 0 16 16" aria-hidden="true">${d}</svg>`;
+  const BOLT = '<path d="M9.600.8 2.800 9.300h4.300L6 15.200l7.200-8.900H8.700z"/>';
+  const SYM = {
+    block: svg('<path fill-rule="evenodd" d="M8 1.300c.6 0 1 .3 1.300.8l6 10.600c.6 1-.1 2.100-1.200 2.100H1.900c-1.100 0-1.800-1.100-1.200-2.100l6-10.600c.3-.5.7-.8 1.300-.8zM7.100 5.300l.25 4.500h1.300l.25-4.500zM8 10.900a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/>'),
+    ask: svg('<path d="M3.500 1.500h9A2.300 2.300 0 0 1 14.800 3.800v6a2.300 2.300 0 0 1-2.300 2.300H8.300L5 15v-2.900H3.500a2.300 2.300 0 0 1-2.300-2.300v-6a2.300 2.300 0 0 1 2.300-2.300z"/><path class="cut" d="M6.200 5.300C6.300 3.200 9.900 3.300 9.800 5.400 9.800 6.600 8 6.700 8 8M8 9.900v.1"/>'),
+    work: svg(BOLT),
+    done: svg('<circle cx="8" cy="8" r="7"/><path class="cut" d="m4.900 8.200 2.200 2.300 4-4.700"/>'),
+    idle: svg('<path d="M14 10.300A6.500 6.500 0 0 1 6 2a6.500 6.500 0 1 0 8 8.300z"/>'),
   };
 
   // ---- 共用狀態 ----
@@ -32,44 +37,50 @@
     let ch = false;
     for (const r of rows) if (r.phase === 'work' && r !== opened && (r.eta -= 1) <= 0) { r.phase = 'done'; r.at = Date.now(); ch = true; }
     if (ticks === 8 && byId.r4.phase === 'work') { Object.assign(byId.r4, { phase: 'block', at: Date.now() }); ch = true; }
-    quiet = count('block') ? 0 : quiet + 1;
+    quiet = rows.some((x) => x.phase === 'block' && x.service === 'Claude') ? 0 : quiet + 1;   // 隨時留一個可以按「允許」的
     if (quiet > 5) { const r = rows.find((x) => x.asks && x !== opened && x.service === 'Claude' && x.phase !== 'ask'); if (r) { r.phase = 'block'; r.at = Date.now(); ch = true; } quiet = 0; }
     if (!count('work') && ticks % 9 === 0) { const r = rows.find((x) => x.phase === 'done' && x !== opened); if (r) { r.phase = 'work'; r.eta = 9; r.at = Date.now(); ch = true; } }
     if (ch) emit();
   }, 1000);
 
-  // 一列對話：看板、手機、瀏海共用
-  function rowView(r, kind) {
+  // 一張對話卡片：看板、手機、瀏海共用，版面照 App 的卡片（燈號、服務標誌、標題、專案列、狀態膠囊、時間、允許／拒絕）
+  function rowView(r) {
     const box = el('div', 'rowbox'), b = el('button', 'row'); box.append(b);
-    const main = el('span', 'main'), t = el('span', 't'), ic = el('span', 'ic'); ic.innerHTML = ICON[r.service]; t.append(ic, el('span', 'tt', r.title));
+    const main = el('span', 'main'), t = el('span', 't'), ic = el('span', 'ic'); ic.dataset.s = r.service; ic.setAttribute('role', 'img'); ic.setAttribute('aria-label', r.service); t.append(ic, el('span', 'tt', r.title));
     const m = el('span', 'm'); m.append(el('b', '', r.project), el('span', '', r.place));
-    if (r.ctx) { const c = el('span', 'ctx', r.ctx + '%'); c.style.setProperty('--p', r.ctx); m.append(c, el('span', 'cache', I.cache.replace('#', r.cache))); }
-    main.append(t, m); const side = el('span', 'side'), st = el('span', 'st'), tm = el('span', 'tm'); side.append(st, tm); b.append(el('i', 'dot'), main, side);
+    if (r.ctx) {
+      const c = el('span', 'ctx', r.ctx + '%'), k = el('span', 'cache' + (r.cache <= 10 ? ' low' : '')); c.style.setProperty('--p', r.ctx);
+      k.innerHTML = svg(BOLT); k.append(I.cache.replace('#', r.cache)); m.append(c, k);
+    }
+    main.append(t, m); const side = el('span', 'side'), st = el('span', 'st'), sy = el('span', 'sy'), sx = el('span', 'sx'), tm = el('span', 'tm'); st.append(sy, sx); side.append(st, tm); b.append(el('i', 'dot'), main, side);
     b.addEventListener('click', () => open(r, b));
     const ap = el('div', 'approve'), inner = el('div'), cmd = el('code'), no = el('button', 'no', I.deny), yes = el('button', 'yes', I.allow);
     inner.append(cmd, no, yes); ap.append(inner); box.append(ap);
     no.addEventListener('click', () => answer(r, false)); yes.addEventListener('click', () => answer(r, true));
     let last = '';
     const draw = () => {
-      box.dataset.p = r.phase; st.textContent = label(r); tm.textContent = clock(r.at);
+      if (last !== r.phase) sy.innerHTML = SYM[r.phase];
+      box.dataset.p = r.phase; sx.textContent = label(r); tm.textContent = (r.phase === 'work' ? I.sent : I.stopped).replace('#', clock(r.at));
       const can = r.phase === 'block' && r.service === 'Claude'; box.classList.toggle('can', can); no.disabled = yes.disabled = !can; inner.inert = !can;
-      if (can) cmd.textContent = ask(r);
-      if (last && last !== r.phase && !reduced) b.animate([{ filter: 'brightness(1.7)' }, { filter: 'none' }], { duration: 700, easing: 'ease-out' });
+      if (can) { cmd.textContent = ''; cmd.append(el('b', '', 'Bash'), ' ' + ask(r)); }
+      if (last && last !== r.phase && !reduced) box.animate([{ filter: 'brightness(1.7)' }, { filter: 'none' }], { duration: 700, easing: 'ease-out' });
       last = r.phase;
     };
     subs.push(draw); draw(); return box;
   }
   rows.forEach((r) => $('rows').append(rowView(r)));
   rows.slice(0, 5).forEach((r) => $('phoneRows').append(rowView(r)));
-  const nrows = rows.slice(0, 6).map((r) => { const v = rowView(r); $('notchRows').append(v); return [r, v]; });
-  subs.push(() => nrows.forEach(([r, v]) => { v.hidden = !(r.phase === 'block' || r.phase === 'ask'); }));
+  rows.forEach((r) => $('notchRows').append(rowView(r)));
+  const auras = [...document.querySelectorAll('.aura i')];
   const cnodes = ['block', 'ask', 'work', 'done'].map((p) => { const d = el('div'); d.dataset.p = p; const b = el('b'); d.append(b, el('span', '', I.phase[p])); $('counts').append(d); return [p, b]; });
   subs.push(() => {
     cnodes.forEach(([p, b]) => { const n = count(p); if (b.textContent !== String(n)) { b.textContent = n; b.parentNode.classList.toggle('zero', !n); } });
     document.querySelectorAll('.cnt').forEach((c) => {
-      const n = String(count(c.dataset.c)); if (c.textContent === n) return; const first = c.textContent === ''; c.textContent = n; c.classList.toggle('zero', n === '0');
+      const b = c.querySelector('b'), n = String(count(c.dataset.c)); if (b.textContent === n) return; const first = b.textContent === ''; b.textContent = n; c.hidden = n === '0';
       if (!first && !reduced) c.animate([{ transform: 'translateY(-70%) scale(1.5)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,1.6,.4,1)' });
     });
+    // 瀏海背後的光：永遠是現在最急的那個狀態
+    const top = ['block', 'ask', 'work', 'done'].find(count); auras.forEach((a) => a.classList.toggle('on', a.dataset.c === top));
     const w = rows.filter((r) => r.phase === 'block'), is = $('island'); is.classList.toggle('on', w.length > 0); is.textContent = w.length ? I.island.replace('#', w.length) : '';
     document.querySelectorAll('.place').forEach((p) => { const r = byId[p.dataset.row]; p.dataset.p = r.phase; p.querySelector('em').textContent = label(r); });
   });
@@ -77,6 +88,9 @@
 
   // ---- 跳到對話 ----
   const win = $('win'); let from = null;
+  // 用滑鼠或觸控操作時不畫鍵盤焦點框（關掉對話後焦點會回到那一列）；按 Tab 才顯示
+  addEventListener('pointerdown', () => { root.dataset.mouse = 1; }, true);
+  addEventListener('keydown', (e) => { if (e.key === 'Tab') delete root.dataset.mouse; }, true);
   function open(r, btn) {
     closeNotch(); opened = r; from = btn; paint(r); const a = btn.getBoundingClientRect(); win.showModal(); space?.kick(1);
     if (!reduced) {
@@ -85,7 +99,7 @@
     }
   }
   function paint(r) {
-    win.dataset.p = r.phase; $('winTitle').textContent = r.title; $('winApp').textContent = r.app;
+    win.dataset.p = r.phase; $('winTitle').textContent = r.title; $('winIc').dataset.s = r.service; $('winApp').textContent = r.app;
     const body = $('winBody'); body.className = 'wbody ' + r.look; body.textContent = '';
     body.append(el('p', 'me', r.me)); r.log.forEach((l) => body.append(el('p', l.startsWith('●') || l.startsWith('⎿') ? 'tool' : 'ai', l)));
     const act = $('winAct'); act.textContent = '';
@@ -98,15 +112,25 @@
   win.addEventListener('close', () => { opened = null; from?.focus({ preventScroll: true }); });
   win.addEventListener('click', (e) => { if (e.target === win) shut(); }); $('winClose').addEventListener('click', shut);
 
-  // ---- 瀏海選單 ----
-  const notch = $('notch'), nbtn = $('notchBtn'); let nt;
-  const setNotch = (o) => { notch.classList.toggle('open', o); nbtn.setAttribute('aria-expanded', o); $('notchDrop').inert = !o; };
+  // ---- 瀏海 ----
+  // 展開後是整份清單，和 App 一樣。後面的看板同時收掉、整頁變暗，兩側換成瀏海的說明，同一份清單不會出現兩次
+  const notch = $('notch'), nbtn = $('notchBtn'); let nt = 0, pt0 = 0, peek = false;
+  function setNotch(o) {
+    clearTimeout(nt); if (o === peek) return; peek = o; if (o) live = true;
+    notch.classList.toggle('open', o); nbtn.setAttribute('aria-expanded', o); $('notchDrop').inert = !o;
+    clearTimeout(pt0); root.classList.add('peeking'); void root.offsetWidth; root.classList.toggle('peek', o); if (!o) pt0 = setTimeout(() => root.classList.remove('peeking'), 480);
+  }
   function closeNotch() { setNotch(false); }
-  setNotch(false);
-  nbtn.addEventListener('click', () => setNotch(fine && notch.matches(':hover') && !notch.dataset.k ? true : !notch.classList.contains('open')));
-  if (fine) { notch.addEventListener('mouseenter', () => { clearTimeout(nt); setNotch(true); }); notch.addEventListener('mouseleave', () => { nt = setTimeout(closeNotch, 220); }); }
+  $('notchDrop').inert = true;
+  nbtn.addEventListener('click', () => setNotch(fine && notch.matches(':hover') ? true : !peek));
+  // 和 App 一樣：停一下才展開（只是經過不會彈開），離開 0.3 秒才收
+  if (fine) {
+    notch.addEventListener('mouseenter', () => { clearTimeout(nt); nt = setTimeout(() => setNotch(true), 90); });
+    notch.addEventListener('mouseleave', () => { clearTimeout(nt); nt = setTimeout(closeNotch, 300); });
+  }
   document.addEventListener('pointerdown', (e) => { if (!notch.contains(e.target)) closeNotch(); });
   notch.addEventListener('focusout', (e) => { if (e.relatedTarget && !notch.contains(e.relatedTarget)) closeNotch(); });
+  $('nBoard').addEventListener('click', () => { closeNotch(); glide(boardY(), 1100); });
 
   // ---- 捲動 ----
   const hero = $('hero'), statesEl = $('states'), finale = $('install'), chaos = $('chaos'), landed = $('board'), app = $('app');
@@ -127,8 +151,8 @@
     glide(id === 'top' ? 0 : id === 'board' ? boardY() : top(n) + (id === 'states' ? 2 : 0), 1100); history.replaceState(null, '', '#' + id);
   }));
   addEventListener('keydown', (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); const o = !notch.classList.contains('open'); setNotch(o); if (o) nbtn.focus(); return; }
-    if (e.key === 'Escape' && notch.classList.contains('open')) closeNotch();
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setNotch(!peek); if (peek) nbtn.focus({ preventScroll: true }); return; }
+    if (e.key === 'Escape' && peek) closeNotch();
     if (e.code === 'Space' && !e.metaKey && !e.ctrlKey && !win.open && scrollY < vh() * 0.6 && !e.target.closest('a,button,input,summary')) { e.preventDefault(); if (!e.repeat) jump(); }
   });
 
@@ -214,7 +238,7 @@
     const wipe = ki < 3 ? smooth(0.72, 1, fr_) : 0, shown = wipe > 0.5 ? ki + 1 : ki;
     if (kS !== shown || !panels[0].dataset.init) { panels.forEach((n, i) => { n.classList.toggle('on', i === shown); n.inert = i !== shown; n.dataset.init = 1; }); lights.forEach((n, i) => n.setAttribute('aria-pressed', i === shown)); kS = shown; }
 
-    const tone = sr.top < 30 && sr.bottom > 30 ? 'dark' : $('places').getBoundingClientRect().top < 30 && $('iphone').getBoundingClientRect().top > 30 ? 'paper' : 'light';
+    const tone = peek ? 'light' : sr.top < 30 && sr.bottom > 30 ? 'dark' : $('places').getBoundingClientRect().top < 30 && $('iphone').getBoundingClientRect().top > 30 ? 'paper' : 'light';
     if (root.dataset.tone !== tone) root.dataset.tone = tone;
 
     if (places[0].getBoundingClientRect().top < H && places.at(-1).getBoundingClientRect().bottom > 0) {
@@ -236,7 +260,7 @@
           bg: { a: colors[ki], b: colors[Math.min(3, ki + 1)], top: INK, split: sr.top, x: L.left + L.width / 2, y: L.top + L.height / 2, r: wipe > 0 ? wipe * R : -9 } });
       } else if (hr.bottom > 0) {
         canvas.style.visibility = '';
-        const R = []; if (p > 0.3) for (const n of $('rows').children) { const b = n.firstChild.getBoundingClientRect(); if (b.width && n.offsetParent) R.push({ x: b.left, y: b.top, w: b.width, h: b.height, r: 12, state: n.dataset.p }); }
+        const R = []; if (p > 0.3) for (const n of $('rows').children) { const b = n.getBoundingClientRect(); if (b.width && n.offsetParent) R.push({ x: b.left, y: b.top, w: b.width, h: b.height, r: 12, state: n.dataset.p }); }
         const hunt = p < 0.05 && intro >= 1; if (hunt && space.ptr.on && !huntStart) huntStart = t; if (hunt && huntStart && found < reds) huntTime = t - huntStart;
         const got = space.frame(t, dt, { mode: 'hero', p, rows: R, intro, hunt, warp: Math.max(Math.sin(p * Math.PI) * 0.75 * (p > 0.02 && p < 0.98 ? 1 : 0), (1 - intro) * 0.9, p < 1 ? Math.min(0.3, vel * 0.1) : 0), bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
         if (got.length) { found += got.length; drawScore(); verdict.textContent = found === reds ? fill(I.verdict_all, { s: Math.round(huntTime), n: total }) : fill(I.verdict_some, { s: Math.max(1, Math.round(huntTime)), a: found, b: reds }); }

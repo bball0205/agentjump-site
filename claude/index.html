@@ -14,32 +14,33 @@
 <link rel="alternate" hreflang="zh-Hant" href="https://bball0205.github.io/agentjump-site/claude/"><link rel="alternate" hreflang="en" href="https://bball0205.github.io/agentjump-site/claude/en/">
 <link rel="icon" href="../media/icon.png">
 <link rel="apple-touch-icon" href="../media/icon.png">
-<link rel="stylesheet" href="style.css?v=d7b2c83154">
+<link rel="stylesheet" href="style.css?v=969f7580a4">
 </head>
 <body>
 <a class="skip" href="#board">跳到看板</a>
 <canvas id="space" aria-hidden="true"></canvas>
 
+<div class="aura" aria-hidden="true"><i data-c="block"></i><i data-c="ask"></i><i data-c="work"></i><i data-c="done"></i></div>
 <div class="bar">
-  <a class="brand" href="#top"><img src="../media/icon.png" alt="" width="26" height="26">AgentJump</a>
-  <nav class="notch" id="notch" aria-label="瀏海選單">
-    <button class="pill" id="notchBtn" aria-expanded="false" aria-controls="notchDrop" aria-label="打開選單">
-      <span class="cnt" data-c="block"></span><span class="cnt" data-c="ask"></span>
+  <div class="left">
+    <a class="brand" href="#top"><img src="../media/icon.png" alt="" width="22" height="22">AgentJump</a>
+    <nav class="nav" aria-label="頁面段落"><a href="#board">看板</a><a href="#states">四種顏色</a><a href="#places">支援範圍</a><a href="#iphone">iPhone</a><a href="#faq">常見問題</a></nav>
+  </div>
+  <div class="notch" id="notch">
+    <div class="pill">
+      <button class="hit" id="notchBtn" aria-expanded="false" aria-controls="notchDrop" aria-label="展開瀏海的對話清單"></button>
+      <span class="ear"><span class="nname" aria-hidden="true">AgentJump</span><span class="cnt" data-c="block"><i></i><b></b></span><span class="cnt" data-c="ask"><i></i><b></b></span></span>
       <span class="cam" aria-hidden="true"></span>
-      <span class="cnt" data-c="work"></span><span class="cnt" data-c="done"></span>
-    </button>
-    <div class="drop" id="notchDrop"><div>
-      <p class="hint">正在等你的對話</p>
-      <div id="notchRows"></div>
-      <p class="hint">跳到</p>
-      <div class="links">
-        <a href="#board">看板</a><a href="#states">四種顏色</a><a href="#places">支援範圍</a>
-        <a href="#iphone">iPhone</a><a href="#faq">常見問題</a><a href="#install">安裝</a>
-      </div>
-      <p class="hint foot">Mac 版也有這個瀏海介面：平常只顯示數量，滑鼠移上去就展開。按 ⌘K 也能打開這裡。</p>
-    </div></div>
-  </nav>
+      <span class="ear"><span class="cnt" data-c="work"><i></i><b></b></span><span class="cnt" data-c="done"><i></i><b></b></span>
+        <span class="nbtns"><button id="nBoard" aria-label="顯示狀態板" data-tip="顯示狀態板"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.500" y="2.500" width="13" height="4.800" rx="1.300"/><rect x="1.500" y="8.700" width="6" height="4.800" rx="1.300"/><rect x="8.500" y="8.700" width="6" height="4.800" rx="1.300"/></svg></button><button id="nGear" aria-label="設定，裝好 App 才有" data-tip="設定，裝好 App 才有"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M6.800 1h2.400l.4 1.900 1.300.6 1.700-1 1.700 1.700-1 1.700.5 1.300 1.900.4v2l-1.900.4-.5 1.300 1 1.700-1.700 1.700-1.700-1-1.300.6-.4 1.900H6.800l-.4-1.900-1.300-.6-1.700 1L1.700 13l1-1.700-.5-1.300-1.900-.4v-2l1.900-.4.5-1.300-1-1.700 1.700-1.700 1.700 1 1.300-.6zM8 5.700a2.800 2.800 0 1 0 0 5.600 2.800 2.800 0 0 0 0-5.600z"/></svg></button></span></span>
+    </div>
+    <div class="drop" id="notchDrop"><div><div id="notchRows"></div></div></div>
+  </div>
   <div class="right"><a class="lang" href="en/">English</a><a class="get" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip">下載</a></div>
+</div>
+<div class="veil" id="veil">
+  <div class="vnote"><h2>看板關著，<br>也看得到。</h2><p>瀏海平常只顯示數量。滑鼠移上去，整份清單就展開；移開，自己收起來。</p><p class="fine">沒有瀏海的 Mac 和外接螢幕，會顯示在選單列正中央。</p></div>
+  <div class="vtips"><h3>裝好之後，在瀏海上</h3><ul><li>點一列，跳到那個對話</li><li>點左邊的燈號，在同一個專案開新對話</li><li>按右鍵，重新命名或從狀態板移除</li><li>按完允許或拒絕，清單還開著，可以接著處理下一個</li></ul></div>
 </div>
 
 <main id="top">
@@ -64,8 +65,8 @@
       <div class="app" id="app" aria-label="AgentJump 看板示範">
         <div class="apphead">
           <div class="limits">
-            <div><i>Max</i><span>5H <b>38%</b></span><u style="--w:38%"></u><span>週 <b>61%</b></span><u style="--w:61%"></u></div>
-            <div><i>Plus</i><span>5H <b>12%</b></span><u style="--w:12%"></u><span>週 <b>27%</b></span><u style="--w:27%"></u></div>
+            <div><i><span class="ic" data-s="Claude" role="img" aria-label="Claude"></span>MAX</i><span>5H <b>38%</b></span><u style="--w:38%"></u><span>週 <b>61%</b></span><u style="--w:61%"></u></div>
+            <div><i><span class="ic" data-s="Codex" role="img" aria-label="Codex"></span>PLUS</i><span>5H <b>12%</b></span><u style="--w:12%"></u><span>週 <b>27%</b></span><u style="--w:27%"></u></div>
           </div>
           <div class="counts" id="counts"></div>
         </div>
@@ -144,12 +145,12 @@
 </footer>
 
 <dialog id="win" aria-labelledby="winTitle">
-  <div class="wbar"><button class="back" id="winClose"><span>回看板</span><kbd>Esc</kbd></button><b id="winTitle"></b><span id="winApp"></span></div>
+  <div class="wbar"><button class="back" id="winClose"><span>回看板</span><kbd>Esc</kbd></button><span class="ic" id="winIc"></span><b id="winTitle"></b><span id="winApp"></span></div>
   <div class="wbody" id="winBody"></div>
   <div class="wact" id="winAct"></div>
 </dialog>
-<script type="application/json" id="i18n">{"phase": {"block": "需要確認", "ask": "待決策", "work": "作業中", "done": "完成", "idle": "待命"}, "win": {"work": "作業中，做完會通知你。", "done": "完成，可以看結果了。", "idle": "待命"}, "island": "# 個等你確認", "allow": "允許", "deny": "拒絕", "denied": "已拒絕，停下來等你", "cache": "快取剩 # 分", "ask_default": "接下來要怎麼做？", "go_on": "繼續", "score": "找到 {a}／{b}", "score_all": "{s} 秒全部找到！現在按空白鍵，看看不用找是什麼感覺。", "verdict_some": "剛才 {s} 秒找到 {a} 個，還有人在等。收成看板之後，紅色的就在眼前，點一下直接跳過去。", "verdict_all": "你花了 {s} 秒，從 {n} 個視窗裡把它們找齊。收成看板之後，看一眼就夠，點一下直接跳過去。", "dropped": "開始下載 AgentJump.zip", "titles": ["修正登入錯誤", "修正登入錯誤 (2)", "新對話", "重構 API", "新對話", "更新測試", "結帳頁跳轉", "新對話 (3)", "整理 CI", "訂單匯出", "寫發佈說明"], "stale": ["修正登入錯誤", "新對話", "重構 API", "新對話", "更新測試", "修正登入錯誤 (2)", "新對話"], "rows": [{"id": "r1", "service": "Claude", "title": "修好結帳頁在 Safari 的跳轉錯誤", "project": "shop-web", "place": "本機", "ctx": 28, "cache": 52, "app": "Claude 桌面版", "look": "chat", "asks": ["npm run test -- checkout", "git push origin fix/safari-redirect"], "me": "Safari 結帳完會跳回購物車，幫我修好", "log": ["● Read(src/checkout.ts)", "找到了。Safari 擋掉了非同步之後的 window.open，我改成先取得網址再導頁。", "● Update(src/checkout.ts)", "改好了，想跑一次結帳測試確認。"]}, {"id": "r2", "service": "Codex", "title": "訂單匯出改成串流 CSV", "project": "order-api", "place": "dev-server", "app": "Codex", "look": "chat", "question": "要用游標分頁還是頁碼？", "options": ["游標分頁", "頁碼"], "me": "匯出十萬筆訂單會爆記憶體，改成串流", "log": ["匯出已改成邊查邊寫，記憶體維持在固定大小。", "查詢的分頁方式有兩種：游標分頁比較快，頁碼可以跳頁。"]}, {"id": "r3", "service": "Claude", "title": "首頁 Lighthouse 分數優化", "project": "shop-web", "place": "本機", "ctx": 45, "cache": 41, "app": "VS Code", "look": "chat", "asks": ["npx lighthouse http://localhost:3000"], "me": "首頁載入太慢，看看可以省什麼", "log": ["● Bash(npm run build)", "首屏圖片沒有指定尺寸，另外有兩個字型檔可以延後載入。", "● Update(app/page.tsx)"]}, {"id": "r4", "service": "Codex", "title": "資料庫 migration 加上索引", "project": "order-api", "place": "dev-server", "app": "Codex，SSH dev-server", "look": "chat", "asks": ["npx prisma migrate deploy"], "me": "orders 查詢變慢了，加上需要的索引", "log": ["慢查詢都用 customer_id 加 created_at 篩選，我加了一個複合索引。", "migration 已經產生，可以套用到開發資料庫。"]}, {"id": "r5", "service": "Claude", "title": "寫 v2.3 版本發佈說明", "project": "docs", "place": "本機", "ctx": 14, "cache": 18, "app": "Claude，Remote Control", "look": "chat", "asks": ["git tag v2.3.0"], "me": "把這週合併的改動整理成發佈說明", "log": ["● Bash(git log --oneline v2.2..HEAD)", "分成新功能、修正、升級注意事項三段，已寫進 CHANGELOG.md。"]}, {"id": "r6", "service": "Claude", "title": "整理 CI 失敗的單元測試", "project": "mobile-app", "place": "本機", "ctx": 59, "cache": 3, "app": "終端機", "look": "term", "asks": ["swift test --filter CartTests"], "me": "CI 紅了，看一下是哪幾個測試", "log": ["● Bash(swift test)", "⎿ 212 passed, 3 failed", "三個都是時區造成的，測試裡寫死了 UTC+8。改成固定時區後全部通過。"]}, {"id": "r7", "service": "Antigravity", "title": "設計系統改用色彩 tokens", "project": "design-system", "place": "本機", "app": "Antigravity", "look": "chat", "me": "把寫死的色碼換成 tokens", "log": ["共換掉 84 處，元件外觀沒有改變。"]}]}</script>
-<script src="space.js?v=d7b2c83154" defer></script>
-<script src="app.js?v=d7b2c83154" defer></script>
+<script type="application/json" id="i18n">{"phase": {"block": "需要確認", "ask": "待決策", "work": "作業中", "done": "完成", "idle": "待命"}, "win": {"work": "作業中，做完會通知你。", "done": "完成，可以看結果了。", "idle": "待命"}, "island": "# 個等你確認", "allow": "允許", "deny": "拒絕", "denied": "已拒絕，停下來等你", "cache": "快取剩 # 分", "stopped": "# 停下", "sent": "# 送出", "ask_default": "接下來要怎麼做？", "go_on": "繼續", "score": "找到 {a}／{b}", "score_all": "{s} 秒全部找到！現在按空白鍵，看看不用找是什麼感覺。", "verdict_some": "剛才 {s} 秒找到 {a} 個，還有人在等。收成看板之後，紅色的就在眼前，點一下直接跳過去。", "verdict_all": "你花了 {s} 秒，從 {n} 個視窗裡把它們找齊。收成看板之後，看一眼就夠，點一下直接跳過去。", "dropped": "開始下載 AgentJump.zip", "titles": ["修正登入錯誤", "修正登入錯誤 (2)", "新對話", "重構 API", "新對話", "更新測試", "結帳頁跳轉", "新對話 (3)", "整理 CI", "訂單匯出", "寫發佈說明"], "stale": ["修正登入錯誤", "新對話", "重構 API", "新對話", "更新測試", "修正登入錯誤 (2)", "新對話"], "rows": [{"id": "r1", "service": "Claude", "title": "修好結帳頁在 Safari 的跳轉錯誤", "project": "shop-web", "place": "本機", "ctx": 28, "cache": 52, "app": "Claude 桌面版", "look": "chat", "asks": ["npm run test -- checkout", "git push origin fix/safari-redirect"], "me": "Safari 結帳完會跳回購物車，幫我修好", "log": ["● Read(src/checkout.ts)", "找到了。Safari 擋掉了非同步之後的 window.open，我改成先取得網址再導頁。", "● Update(src/checkout.ts)", "改好了，想跑一次結帳測試確認。"]}, {"id": "r2", "service": "Codex", "title": "訂單匯出改成串流 CSV", "project": "order-api", "place": "dev-server", "app": "Codex", "look": "chat", "question": "要用游標分頁還是頁碼？", "options": ["游標分頁", "頁碼"], "me": "匯出十萬筆訂單會爆記憶體，改成串流", "log": ["匯出已改成邊查邊寫，記憶體維持在固定大小。", "查詢的分頁方式有兩種：游標分頁比較快，頁碼可以跳頁。"]}, {"id": "r3", "service": "Claude", "title": "首頁 Lighthouse 分數優化", "project": "shop-web", "place": "本機", "ctx": 45, "cache": 41, "app": "VS Code", "look": "chat", "asks": ["npx lighthouse http://localhost:3000"], "me": "首頁載入太慢，看看可以省什麼", "log": ["● Bash(npm run build)", "首屏圖片沒有指定尺寸，另外有兩個字型檔可以延後載入。", "● Update(app/page.tsx)"]}, {"id": "r4", "service": "Codex", "title": "資料庫 migration 加上索引", "project": "order-api", "place": "dev-server", "app": "Codex，SSH dev-server", "look": "chat", "asks": ["npx prisma migrate deploy"], "me": "orders 查詢變慢了，加上需要的索引", "log": ["慢查詢都用 customer_id 加 created_at 篩選，我加了一個複合索引。", "migration 已經產生，可以套用到開發資料庫。"]}, {"id": "r5", "service": "Claude", "title": "寫 v2.3 版本發佈說明", "project": "docs", "place": "本機", "ctx": 14, "cache": 18, "app": "Claude，Remote Control", "look": "chat", "asks": ["git tag v2.3.0"], "me": "把這週合併的改動整理成發佈說明", "log": ["● Bash(git log --oneline v2.2..HEAD)", "分成新功能、修正、升級注意事項三段，已寫進 CHANGELOG.md。"]}, {"id": "r6", "service": "Claude", "title": "整理 CI 失敗的單元測試", "project": "mobile-app", "place": "本機", "ctx": 59, "cache": 3, "app": "終端機", "look": "term", "asks": ["swift test --filter CartTests"], "me": "CI 紅了，看一下是哪幾個測試", "log": ["● Bash(swift test)", "⎿ 212 passed, 3 failed", "三個都是時區造成的，測試裡寫死了 UTC+8。改成固定時區後全部通過。"]}, {"id": "r7", "service": "Antigravity", "title": "設計系統改用色彩 tokens", "project": "design-system", "place": "本機", "app": "Antigravity", "look": "chat", "me": "把寫死的色碼換成 tokens", "log": ["共換掉 84 處，元件外觀沒有改變。"]}]}</script>
+<script src="space.js?v=969f7580a4" defer></script>
+<script src="app.js?v=969f7580a4" defer></script>
 </body>
 </html>
