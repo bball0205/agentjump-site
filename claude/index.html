@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" data-tone="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AgentJump｜一堆 Agent 同時開工，誰停下來了？</title>
+<meta name="description" content="Claude Code、Codex、Antigravity 的對話全部收成一個看板，看顏色就知道哪個在等你，點一下就跳過去。免費下載 Mac 版。">
+<meta name="theme-color" content="#090a0c">
+<meta property="og:title" content="AgentJump｜一堆 Agent 同時開工，誰停下來了？">
+<meta property="og:description" content="Claude Code、Codex、Antigravity 的對話全部收成一個看板，看顏色就知道哪個在等你，點一下就跳過去。免費下載 Mac 版。">
+<meta property="og:image" content="https://bball0205.github.io/agentjump-site/claude/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://bball0205.github.io/agentjump-site/">
+<link rel="alternate" hreflang="zh-Hant" href="https://bball0205.github.io/agentjump-site/claude/"><link rel="alternate" hreflang="en" href="https://bball0205.github.io/agentjump-site/claude/en/">
+<link rel="icon" href="../media/icon.png">
+<link rel="apple-touch-icon" href="../media/icon.png">
+<link rel="stylesheet" href="style.css?v=d7b2c83154">
+</head>
+<body>
+<a class="skip" href="#board">跳到看板</a>
+<canvas id="space" aria-hidden="true"></canvas>
+
+<div class="bar">
+  <a class="brand" href="#top"><img src="../media/icon.png" alt="" width="26" height="26">AgentJump</a>
+  <nav class="notch" id="notch" aria-label="瀏海選單">
+    <button class="pill" id="notchBtn" aria-expanded="false" aria-controls="notchDrop" aria-label="打開選單">
+      <span class="cnt" data-c="block"></span><span class="cnt" data-c="ask"></span>
+      <span class="cam" aria-hidden="true"></span>
+      <span class="cnt" data-c="work"></span><span class="cnt" data-c="done"></span>
+    </button>
+    <div class="drop" id="notchDrop"><div>
+      <p class="hint">正在等你的對話</p>
+      <div id="notchRows"></div>
+      <p class="hint">跳到</p>
+      <div class="links">
+        <a href="#board">看板</a><a href="#states">四種顏色</a><a href="#places">支援範圍</a>
+        <a href="#iphone">iPhone</a><a href="#faq">常見問題</a><a href="#install">安裝</a>
+      </div>
+      <p class="hint foot">Mac 版也有這個瀏海介面：平常只顯示數量，滑鼠移上去就展開。按 ⌘K 也能打開這裡。</p>
+    </div></div>
+  </nav>
+  <div class="right"><a class="lang" href="en/">English</a><a class="get" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip">下載</a></div>
+</div>
+
+<main id="top">
+<section class="hero" id="hero">
+  <div class="stage">
+    <div class="chaos" id="chaos">
+      <h1>一堆 Agent 同時開工，<br>誰停下來了？</h1>
+      <p class="lead" id="lead"><span class="mouse">眼前有 <span data-n="total"></span> 個視窗，其中 <b><span data-n="reds"></span> 個停下來等你按允許</b>。<br>移動滑鼠照照看，把它們找出來。</span><span class="touch">眼前有 <span data-n="total"></span> 個視窗，其中 <b><span data-n="reds"></span> 個停下來等你按允許</b>。手指滑過去照照看。</span></p>
+      <div class="cta">
+        <button class="jump" id="jumpBtn"><span>不找了，收成一個看板</span><kbd>空白鍵</kbd></button>
+        <a class="plain" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip">免費下載 Mac 版</a>
+      </div>
+      <p class="score" id="score" aria-live="polite"></p>
+    </div>
+    <div class="landed" id="board">
+      <div class="say">
+        <h2>收成一個看板，<br>一眼看完。</h2>
+        <p id="verdict">紅色和紫色在等你，黃色還在忙，綠色做好了。點任何一列，直接跳到那個對話。</p>
+        <a class="solid" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip">免費下載 Mac 版</a>
+        <p class="fine">macOS 14 以上，Apple 晶片與 Intel，已通過 Apple 公證 · v1.8.0</p>
+      </div>
+      <div class="app" id="app" aria-label="AgentJump 看板示範">
+        <div class="apphead">
+          <div class="limits">
+            <div><i>Max</i><span>5H <b>38%</b></span><u style="--w:38%"></u><span>週 <b>61%</b></span><u style="--w:61%"></u></div>
+            <div><i>Plus</i><span>5H <b>12%</b></span><u style="--w:12%"></u><span>週 <b>27%</b></span><u style="--w:27%"></u></div>
+          </div>
+          <div class="counts" id="counts"></div>
+        </div>
+        <div class="rows" id="rows"></div>
+        <p class="sample">示範資料，每一列、每個按鈕都可以按。「允許／拒絕」是選用功能，用於 Claude 對話。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="states" id="states">
+  <div class="stage">
+    <div class="lights" id="lights" role="group" aria-label="四種顏色"><button data-p="block" aria-label="需要確認" aria-pressed="false"></button><button data-p="ask" aria-label="待決策" aria-pressed="false"></button><button data-p="work" aria-label="作業中" aria-pressed="false"></button><button data-p="done" aria-label="完成" aria-pressed="false"></button></div>
+    <div class="panel" data-p="block"><h2 class="huge" aria-label="需要確認"><span aria-hidden="true" style="--i:0">需</span><span aria-hidden="true" style="--i:1">要</span><span aria-hidden="true" style="--i:2">確</span><span aria-hidden="true" style="--i:3">認</span></h2><p>它想執行指令，等你按允許才會繼續。Claude 的對話可以直接在看板、通知或 iPhone 上按，不用切視窗。</p></div><div class="panel" data-p="ask"><h2 class="huge" aria-label="待決策"><span aria-hidden="true" style="--i:0">待</span><span aria-hidden="true" style="--i:1">決</span><span aria-hidden="true" style="--i:2">策</span></h2><p>做完一輪，有事情要問你。點一下跳過去，回答完它就繼續。</p></div><div class="panel" data-p="work"><h2 class="huge" aria-label="作業中"><span aria-hidden="true" style="--i:0">作</span><span aria-hidden="true" style="--i:1">業</span><span aria-hidden="true" style="--i:2">中</span></h2><p>還在忙，不用管它。去喝杯咖啡，需要你的時候會通知。</p></div><div class="panel" data-p="done"><h2 class="huge" aria-label="完成"><span aria-hidden="true" style="--i:0">完</span><span aria-hidden="true" style="--i:1">成</span></h2><p>做好了，可以去看結果。看過之後，通知會自己收掉。</p></div>
+  </div>
+</section>
+
+<section class="places" id="places">
+  <h2>不管開在何處，<br>都找得到。</h2>
+  <p class="intro">不用記得那個對話開在哪個 App、哪個分頁、哪台機器。點一列試試。</p>
+  <div class="list" id="placeList"><button class="place" data-row="r1"><strong>電腦版</strong><span>Claude、Codex、Antigravity 的桌面 App</span><em></em></button><button class="place" data-row="r6"><strong>終端機</strong><span>Claude CLI、Codex CLI、agy。點一下切到它所在的分頁</span><em></em></button><button class="place" data-row="r3"><strong>編輯器</strong><span>VS Code、Cursor 的 Claude Code 擴充，JetBrains 內建終端機</span><em></em></button><button class="place" data-row="r4"><strong>SSH 遠端</strong><span>開發機、樹莓派、WSL，沿用原本的 SSH 設定</span><em></em></button><button class="place" data-row="r5"><strong>手機開的</strong><span>在 Claude App 或 claude.ai 開的 Remote Control 對話</span><em></em></button></div>
+  <div class="gauge">
+    <div class="gtext"><h3>額度見底之前，<br>先看到。</h3><p>Claude 和 Codex 的 5 小時與每週額度、今日花費、對話長度、快取剩餘時間，都在同一個看板。超過 75% 變黃，超過 90% 變紅，拉拉看。</p></div>
+    <div class="gbars"><label class="g"><span>Claude，5 小時</span><b>38%</b><input type="range" min="0" max="100" value="38" aria-label="Claude，5 小時"></label><label class="g"><span>Claude，每週</span><b>61%</b><input type="range" min="0" max="100" value="61" aria-label="Claude，每週"></label><label class="g"><span>Codex，5 小時</span><b>12%</b><input type="range" min="0" max="100" value="12" aria-label="Codex，5 小時"></label><label class="g"><span>Codex，每週</span><b>82%</b><input type="range" min="0" max="100" value="82" aria-label="Codex，每週"></label><p class="fine">示範數字</p></div>
+  </div>
+</section>
+
+<section class="iphone" id="iphone">
+  <div class="words">
+    <h2>人離開了，<br>手機接手。</h2>
+    <p class="intro">這支手機可以按。按一下<b>「允許」</b>，再看最上面的瀏海，數字會一起變。</p>
+    <ul><li>看板和 Mac 同步，需要你時才推播，處理完自動收回</li><li>等你確認的對話常駐在動態島與鎖定畫面</li><li>和 Mac 在同一個 Wi-Fi，直接在手機上按允許或拒絕</li><li>長按可以改名、移除、在同一個專案開新對話</li></ul>
+    <span class="storebtn">iPhone 版即將上架</span>
+    <p class="fine">資料只存在你自己的 iCloud，不經過其他伺服器。iPhone 版需要搭配 Mac 版使用。</p>
+  </div>
+  <div class="hold" id="hold"><div class="phone" id="phone">
+    <div class="screen">
+      <div class="status"><span>9:41</span><span class="island" id="island"></span><span class="batt" aria-hidden="true"></span></div>
+      <p class="pmac">示範用 MacBook Pro</p>
+      <div id="phoneRows"></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="faq" id="faq">
+  <h2>常見問題</h2>
+  <div><details><summary>要錢嗎？</summary><p>Mac 版和 iPhone 版都免費，沒有廣告。</p></details><details><summary>會讀我的對話內容嗎？</summary><p>只在你的 Mac 上讀取狀態、標題與用量來顯示看板，不會上傳，也沒有分析或追蹤。<a href="../privacy.html">看完整的隱私權說明</a></p></details><details><summary>需要另外安裝什麼嗎？</summary><p>不用，裝好就能用。通知、輔助使用等權限都是選用，App 裡會一步步帶你開。</p></details><details><summary>支援哪些工具？</summary><p>Claude Code（桌面版、終端機、編輯器擴充、SSH、Remote Control）、OpenAI Codex（桌面版、CLI、SSH）、Google Antigravity。</p></details><details><summary>遇到問題怎麼辦？</summary><p>寄信到 <a href="mailto:bball0205@gmail.com?subject=AgentJump">bball0205@gmail.com</a>，也可以在 App 的「說明」選單匯出診斷資訊一起附上。</p></details></div>
+</section>
+
+<section class="finale" id="install">
+  <div class="iconslot" id="iconslot" aria-hidden="true">
+    <svg viewBox="0 0 100 100"><g fill="#0a0b0d">
+      <circle cx="13" cy="15" r="3.2"/><rect x="26" y="12" width="40" height="6" rx="3"/><rect x="80" y="8" width="4" height="9" rx="2"/><circle cx="82" cy="21" r="2.2"/>
+      <circle cx="13" cy="50" r="3.2"/><rect x="26" y="47" width="40" height="6" rx="3"/><path d="M83.5 41.5 76.5 51.5h4.6l-1.6 8 7.5-10.6h-4.7z"/>
+      <circle cx="13" cy="85" r="3.2"/><rect x="26" y="82" width="40" height="6" rx="3"/><path d="m76.5 85.5 4 4 7.500-8.500" fill="none" stroke="#0a0b0d" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/>
+    </g></svg>
+    <img src="../media/icon.png" alt="">
+  </div>
+  <div class="put">
+    <h2>放進去，<br>就裝好了。</h2>
+    <p class="intro">把圖示拖進資料夾，開始下載。真的安裝也是這個動作：解壓縮、拖進「應用程式」、打開。不用設定，不用登入，它會自己找到這台 Mac 上的對話。</p>
+    <div class="drag" id="drag">
+      <a class="pick" id="pick" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip" draggable="false"><img src="../media/icon.png" alt="" draggable="false"><span>AgentJump</span></a>
+      <svg class="arrow" viewBox="0 0 120 40" aria-hidden="true"><path d="M4 28C34 6 74 6 106 22M106 22 92 10M106 22 89 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="folder" id="folder"><svg viewBox="0 0 120 96" aria-hidden="true"><path d="M6 18a10 10 0 0 1 10-10h26c4 0 6 2 8 5l4 6h50a10 10 0 0 1 10 10v8H6z" fill="#3f8fe0"/><rect x="6" y="28" width="108" height="62" rx="10" fill="#62b0f7"/><rect x="6" y="28" width="108" height="3" rx="1.500" fill="#9bd0ff"/><path d="m60 43-14 30M60 43l14 30M43 63h34" stroke="#2f7ccb" stroke-width="5" stroke-linecap="round" fill="none"/></svg><span>應用程式</span></div>
+    </div>
+    <p class="done" id="dropped" role="status"></p>
+    <a class="solid" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip">免費下載 Mac 版</a>
+    <p class="fine">macOS 14 以上，Apple 晶片與 Intel，已通過 Apple 公證 · v1.8.0</p>
+  </div>
+</section>
+</main>
+<footer>
+  <p>© 2026 AgentJump · AgentJump 為獨立開發的工具，與 Anthropic、OpenAI、Google 沒有隸屬或合作關係。Claude、Codex、Antigravity 為各公司的商標。</p>
+  <p><a href="../privacy.html">隱私權</a> <a href="mailto:bball0205@gmail.com?subject=AgentJump">問題回報</a> <a href="en/">English</a></p>
+</footer>
+
+<dialog id="win" aria-labelledby="winTitle">
+  <div class="wbar"><button class="back" id="winClose"><span>回看板</span><kbd>Esc</kbd></button><b id="winTitle"></b><span id="winApp"></span></div>
+  <div class="wbody" id="winBody"></div>
+  <div class="wact" id="winAct"></div>
+</dialog>
+<script type="application/json" id="i18n">{"phase": {"block": "需要確認", "ask": "待決策", "work": "作業中", "done": "完成", "idle": "待命"}, "win": {"work": "作業中，做完會通知你。", "done": "完成，可以看結果了。", "idle": "待命"}, "island": "# 個等你確認", "allow": "允許", "deny": "拒絕", "denied": "已拒絕，停下來等你", "cache": "快取剩 # 分", "ask_default": "接下來要怎麼做？", "go_on": "繼續", "score": "找到 {a}／{b}", "score_all": "{s} 秒全部找到！現在按空白鍵，看看不用找是什麼感覺。", "verdict_some": "剛才 {s} 秒找到 {a} 個，還有人在等。收成看板之後，紅色的就在眼前，點一下直接跳過去。", "verdict_all": "你花了 {s} 秒，從 {n} 個視窗裡把它們找齊。收成看板之後，看一眼就夠，點一下直接跳過去。", "dropped": "開始下載 AgentJump.zip", "titles": ["修正登入錯誤", "修正登入錯誤 (2)", "新對話", "重構 API", "新對話", "更新測試", "結帳頁跳轉", "新對話 (3)", "整理 CI", "訂單匯出", "寫發佈說明"], "stale": ["修正登入錯誤", "新對話", "重構 API", "新對話", "更新測試", "修正登入錯誤 (2)", "新對話"], "rows": [{"id": "r1", "service": "Claude", "title": "修好結帳頁在 Safari 的跳轉錯誤", "project": "shop-web", "place": "本機", "ctx": 28, "cache": 52, "app": "Claude 桌面版", "look": "chat", "asks": ["npm run test -- checkout", "git push origin fix/safari-redirect"], "me": "Safari 結帳完會跳回購物車，幫我修好", "log": ["● Read(src/checkout.ts)", "找到了。Safari 擋掉了非同步之後的 window.open，我改成先取得網址再導頁。", "● Update(src/checkout.ts)", "改好了，想跑一次結帳測試確認。"]}, {"id": "r2", "service": "Codex", "title": "訂單匯出改成串流 CSV", "project": "order-api", "place": "dev-server", "app": "Codex", "look": "chat", "question": "要用游標分頁還是頁碼？", "options": ["游標分頁", "頁碼"], "me": "匯出十萬筆訂單會爆記憶體，改成串流", "log": ["匯出已改成邊查邊寫，記憶體維持在固定大小。", "查詢的分頁方式有兩種：游標分頁比較快，頁碼可以跳頁。"]}, {"id": "r3", "service": "Claude", "title": "首頁 Lighthouse 分數優化", "project": "shop-web", "place": "本機", "ctx": 45, "cache": 41, "app": "VS Code", "look": "chat", "asks": ["npx lighthouse http://localhost:3000"], "me": "首頁載入太慢，看看可以省什麼", "log": ["● Bash(npm run build)", "首屏圖片沒有指定尺寸，另外有兩個字型檔可以延後載入。", "● Update(app/page.tsx)"]}, {"id": "r4", "service": "Codex", "title": "資料庫 migration 加上索引", "project": "order-api", "place": "dev-server", "app": "Codex，SSH dev-server", "look": "chat", "asks": ["npx prisma migrate deploy"], "me": "orders 查詢變慢了，加上需要的索引", "log": ["慢查詢都用 customer_id 加 created_at 篩選，我加了一個複合索引。", "migration 已經產生，可以套用到開發資料庫。"]}, {"id": "r5", "service": "Claude", "title": "寫 v2.3 版本發佈說明", "project": "docs", "place": "本機", "ctx": 14, "cache": 18, "app": "Claude，Remote Control", "look": "chat", "asks": ["git tag v2.3.0"], "me": "把這週合併的改動整理成發佈說明", "log": ["● Bash(git log --oneline v2.2..HEAD)", "分成新功能、修正、升級注意事項三段，已寫進 CHANGELOG.md。"]}, {"id": "r6", "service": "Claude", "title": "整理 CI 失敗的單元測試", "project": "mobile-app", "place": "本機", "ctx": 59, "cache": 3, "app": "終端機", "look": "term", "asks": ["swift test --filter CartTests"], "me": "CI 紅了，看一下是哪幾個測試", "log": ["● Bash(swift test)", "⎿ 212 passed, 3 failed", "三個都是時區造成的，測試裡寫死了 UTC+8。改成固定時區後全部通過。"]}, {"id": "r7", "service": "Antigravity", "title": "設計系統改用色彩 tokens", "project": "design-system", "place": "本機", "app": "Antigravity", "look": "chat", "me": "把寫死的色碼換成 tokens", "log": ["共換掉 84 處，元件外觀沒有改變。"]}]}</script>
+<script src="space.js?v=d7b2c83154" defer></script>
+<script src="app.js?v=d7b2c83154" defer></script>
+</body>
+</html>
