@@ -188,6 +188,42 @@
     await wait(lines.length ? 600 : 2200); if (me !== v.run || !await play(v, r, lines, me)) return;
     await wait(300); if (me === v.run && v.up()) { finish(r); v.repaint(r); }
   }
+  // 在看板那一段，整個畫面就是 Mac 的桌面：視窗從 Dock 彈出來、放在看板左邊的空位，看板不會被蓋住或變暗。
+  // 其他段落（或窄螢幕）沒有桌面可放，才用蓋在頁面上的方式開
+  const dock = $('dock'), dockIcon = (look) => dock.querySelector(`[data-look=${look}]`);
+  const onDesk = () => innerWidth > 820 && innerHeight > 600 && p > 0.9 && hero.getBoundingClientRect().bottom > innerHeight * 0.85;
+  const seat = () => {
+    const L = app.offsetLeft, pad = clamp(innerWidth * 0.017, 14, 40), roof = 38 + pad, floor = innerHeight - dock.offsetHeight - 10 - pad, w = clamp(L - pad * 2, 480, 860), h = Math.min(floor - roof, 640);
+    Object.assign(win.style, { left: Math.max(pad, (L - w) / 2) + 'px', top: roof + (floor - roof - h) / 2 + 'px', width: w + 'px', height: h + 'px' });
+  };
+  const unseat = () => { win.classList.remove('desk'); root.classList.remove('hasdesk'); win.removeAttribute('style'); };
+  // 像 macOS 那樣從圖示拉出來：先細細一條往上，再展開
+  const pull = (n, look, out, o) => {
+    const i = dockIcon(look).getBoundingClientRect(), b = n.getBoundingClientRect(), dx = i.left + i.width / 2 - b.left - b.width / 2, dy = i.top + i.height / 2 - b.top - b.height / 2;
+    const f = [{ transform: `translate(${dx}px,${dy}px) scale(${i.width / b.width},.04)`, opacity: 0.3 }, { transform: `translate(${dx * 0.62}px,${dy * 0.34}px) scale(.34,.62)`, opacity: 1, offset: out ? 0.5 : 0.36 }, { transform: 'none', opacity: 1 }];
+    return n.animate(out ? f.reverse().map(({ offset, ...k }, j) => (j === 1 ? { ...k, offset: 0.5 } : k)) : f, { duration: 560, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'both', ...o });
+  };
+  const bounce = (look) => { if (!reduced) dockIcon(look).animate([{ transform: 'none', easing: 'cubic-bezier(.2,.7,.4,1)' }, { transform: 'translateY(-26px)', easing: 'cubic-bezier(.6,0,.8,.3)', offset: 0.3 }, { transform: 'none', easing: 'cubic-bezier(.2,.7,.4,1)', offset: 0.6 }, { transform: 'translateY(-9px)', easing: 'cubic-bezier(.6,0,.8,.3)', offset: 0.8 }, { transform: 'none' }], { duration: 620 }); };
+  // 已經開著一個時，舊視窗縮回自己的 Dock 圖示，新的再彈出來
+  function stash() {
+    if (reduced) return; const b = frame.getBoundingClientRect(), g = frame.cloneNode(true); g.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id')); g.removeAttribute('id'); g.inert = true;
+    const box = el('div', 'ghost desk'); box.dataset.p = win.dataset.p; Object.assign(box.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' }); box.append(g); document.body.append(box); g.querySelector('.wbody').scrollTop = body.scrollTop;
+    pull(g, frame.dataset.k, true, { duration: 380 }).finished.then(() => box.remove(), () => box.remove()); setTimeout(() => box.remove(), 700);
+  }
+  function openDesk(r, btn) {
+    if (win.open && opened === r && !shutting) { body.focus({ preventScroll: true }); return; }   // 已經在最前面
+    frame.getAnimations().forEach((a) => a.cancel()); if (win.open && !shutting) stash(); V.run++; opened = r; from = btn; shutting = false; win.classList.remove('closing'); win.classList.add('desk'); root.classList.add('hasdesk'); seat(); if (!win.open) win.show(); paint(r); body.focus({ preventScroll: true }); space?.kick(0.3);
+    if (!reduced) { bounce(r.look); pull(frame, r.look, false, { delay: 170 }).finished.then((a) => a.cancel(), () => {}); }
+    if (r.phase === 'work') watch(V, r);
+  }
+  dock.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { const r = rows.filter((x) => x.look === b.dataset.look).sort((x, y) => PH.concat('idle').indexOf(x.phase) - PH.concat('idle').indexOf(y.phase))[0]; if (r) open(r, b); }));
+  // 點桌面空白處就收起視窗，和 macOS 一樣
+  $('board').addEventListener('click', (e) => { if (win.classList.contains('desk') && !e.target.closest('.app,.dock,a')) shut(); });
+  addEventListener('resize', () => { if (win.classList.contains('desk')) seat(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && win.open && win.classList.contains('desk') && !e.defaultPrevented && !peek) { e.preventDefault(); shut(); } });
+  setInterval(() => { $('sysTime').textContent = new Date().toLocaleString(root.lang, { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }); }, 5000);
+  $('sysTime').textContent = new Date().toLocaleString(root.lang, { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+
   const spot = () => {
     let a = from?.isConnected ? from.getBoundingClientRect() : null;
     if (!a || a.height < 10 || a.bottom < 0 || a.top > innerHeight) a = $('notch').getBoundingClientRect();   // 從瀏海開的就縮回瀏海
@@ -195,7 +231,7 @@
     return `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})`;
   };
   function open(r, btn) {
-    const a = btn.getBoundingClientRect(); closeNotch(); retract(r.id); V.run++; opened = r; from = btn; shutting = false; win.classList.remove('closing'); if (!win.open) win.showModal(); body.focus({ preventScroll: true }); paint(r); space?.kick(1);
+    const a = btn.getBoundingClientRect(); closeNotch(); retract(r.id); if (onDesk()) { openDesk(r, btn); return; } if (win.open && win.classList.contains('desk')) win.close(); V.run++; opened = r; from = btn; shutting = false; win.classList.remove('closing'); if (!win.open) win.showModal(); body.focus({ preventScroll: true }); paint(r); space?.kick(1);
     if (!reduced) {
       const b = frame.getBoundingClientRect();
       frame.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.16,1.1,.3,1)' });
@@ -204,8 +240,8 @@
   }
   function shut() {
     if (!win.open || shutting) return; V.run++; clearInterval(V.tick); if (reduced) { win.close(); return; }
-    shutting = true; win.classList.add('closing');
-    const an = frame.animate([{ transform: 'none', opacity: 1 }, { transform: spot(), opacity: 0.1 }], { duration: 380, easing: 'cubic-bezier(.5,0,.7,.4)', fill: 'forwards' });
+    shutting = true; win.classList.add('closing'); const desk = win.classList.contains('desk'); if (desk) root.classList.remove('hasdesk');
+    const an = desk ? pull(frame, frame.dataset.k, true, { duration: 400 }) : frame.animate([{ transform: 'none', opacity: 1 }, { transform: spot(), opacity: 0.1 }], { duration: 380, easing: 'cubic-bezier(.5,0,.7,.4)', fill: 'forwards' });
     const end = () => { if (!shutting) return; shutting = false; win.close(); an.cancel(); }; an.onfinish = end; setTimeout(end, 600);
   }
   // 終端機的選單和真的一樣，可以按數字或上下鍵
@@ -216,7 +252,7 @@
     if (d) { e.preventDefault(); q[(Math.max(0, i) + d + q.length) % q.length].focus(); } else if (e.key === 'Enter' && i < 0) { e.preventDefault(); q[0].click(); }
   });
   win.addEventListener('cancel', (e) => { e.preventDefault(); shut(); });
-  win.addEventListener('close', () => { V.run++; clearInterval(V.tick); opened = null; win.classList.remove('closing'); from?.focus({ preventScroll: true }); flush(); });
+  win.addEventListener('close', () => { V.run++; clearInterval(V.tick); opened = null; win.classList.remove('closing'); unseat(); from?.focus({ preventScroll: true }); flush(); });
   win.addEventListener('click', (e) => { if (e.target === win) shut(); }); $('winClose').addEventListener('click', shut); $('winBack').addEventListener('click', shut);
 
   // ---- 通知：規則、文字和 App 相同。變成需要確認、待決策、剛做完時跳出；狀態變了或點開看過就收回 ----
@@ -545,6 +581,7 @@
     chaos.style.opacity = 1 - out; chaos.style.transform = `scale(${1 - out * 0.35})`; chaos.inert = p > 0.2; chaos.style.visibility = out >= 1 ? 'hidden' : '';
     landed.style.setProperty('--in', inn); landed.classList.toggle('on', inn > 0.02); landed.inert = inn < 0.5;
     if (p > 0.9) live = true;
+    if (win.open && win.classList.contains('desk')) { const up = Math.min(0, hr.bottom - H); win.style.translate = `0 ${up}px`; if (p < 0.85) shut(); else if (up < -H * 0.6) win.close(); }   // 視窗是桌面的一部分：捲走時一起走
 
     // 色牆
     const run = sr.height - H, kt = clamp(-sr.top / run) * 4, kk = Math.min(3.999, kt), ki = Math.floor(kk), fr_ = kk - ki;
