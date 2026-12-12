@@ -19,28 +19,35 @@
   };
 
   // ---- 共用狀態 ----
-  const rows = I.rows.map((r, i) => ({ ...r, phase: ['block', 'ask', 'work', 'work', 'done', 'done', 'idle'][i], at: Date.now() - [1, 4, 6, 2, 9, 23, 41][i] * 6e4, eta: [0, 0, 5, 1e9, 0, 0, 0][i], cmd: 0 }));
+  // 起始：一個等授權、一個等你決定、兩個在忙（其中終端機那個等一下會要授權）、兩個完成、一個待命
+  const rows = I.rows.map((r, i) => ({ ...r, log: [...r.log], phase: ['block', 'ask', 'work', 'done', 'done', 'work', 'idle'][i], then: i === 5 ? 'block' : '', at: Date.now() - [1, 4, 6, 2, 9, 3, 41][i] * 6e4, eta: [0, 0, 4, 0, 0, 12, 0][i], cmd: 0 }));
   const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
   const subs = []; const emit = () => subs.forEach((f) => f());
   const clock = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  const label = (r) => (r.phase === 'ask' ? (r.denied ? I.denied : r.question || I.phase.ask) : I.phase[r.phase]);
+  // 膠囊的字和 App 相同：要你授權的寫「需要授權」，其他就是狀態名稱
+  const label = (r) => (r.phase === 'block' ? I.auth : I.phase[r.phase]);
   const count = (p) => rows.filter((r) => r.phase === p).length;
-  const ask = (r) => r.asks && r.asks[r.cmd % r.asks.length];
-  function set(r, phase, extra) { Object.assign(r, { phase, at: Date.now(), denied: false }, extra); emit(); }
+  const ask = (r) => r.asks[r.cmd % r.asks.length];
+  const note = (r, lines) => { r.log = [...r.log, ...lines].slice(-16); };
+  function set(r, phase, extra) { Object.assign(r, { phase, at: Date.now(), then: '' }, extra); emit(); }
+  /// 回答授權：允許就繼續跑，拒絕的話 Claude 會停下來問你接下來怎麼做
   function answer(r, ok) {
-    if (ok) { r.cmd++; set(r, 'work', { eta: 7 + Math.random() * 5 }); } else set(r, 'ask', { denied: true });
-    space?.kick(0.25);
+    const a = ask(r), lines = ok ? a.run : I.denied.log; note(r, ['$ ' + a.c, ...lines]);
+    if (ok) { r.cmd++; set(r, 'work', { eta: 5 + Math.random() * 3 }); } else { r.opts = I.denied.opts; r.after = I.denied.after; set(r, 'work', { eta: 3, then: 'ask' }); }
+    space?.kick(0.25); return lines;
   }
-  let live = false, quiet = 0, opened = null, ticks = 0;
+  /// 這一輪跑完：換成下一個狀態
+  function finish(r) { if (r.tail) { note(r, r.tail); r.tail = null; } set(r, r.then || 'done'); }
+  let live = false, quiet = 0, calm = 0, opened = null;
   setInterval(() => {
-    if (!live || document.hidden) return; ticks++;
-    let ch = false;
-    for (const r of rows) if (r.phase === 'work' && r !== opened && (r.eta -= 1) <= 0) { r.phase = 'done'; r.at = Date.now(); ch = true; }
-    if (ticks === 8 && byId.r4.phase === 'work') { Object.assign(byId.r4, { phase: 'block', at: Date.now() }); ch = true; }
-    quiet = rows.some((x) => x.phase === 'block' && x.service === 'Claude') ? 0 : quiet + 1;   // 隨時留一個可以按「允許」的
-    if (quiet > 5) { const r = rows.find((x) => x.asks && x !== opened && x.service === 'Claude' && x.phase !== 'ask'); if (r) { r.phase = 'block'; r.at = Date.now(); ch = true; } quiet = 0; }
-    if (!count('work') && ticks % 9 === 0) { const r = rows.find((x) => x.phase === 'done' && x !== opened); if (r) { r.phase = 'work'; r.eta = 9; r.at = Date.now(); ch = true; } }
-    if (ch) emit();
+    if (!live || document.hidden) return;
+    for (const r of rows) if (r.phase === 'work' && r !== opened && (r.eta -= 1) <= 0) finish(r);
+    const rest = (f) => rows.filter((r) => r.phase === 'done' && r !== opened && f(r)).sort((a, b) => a.at - b.at)[0];
+    // 沒有人在等授權時，過一會兒讓一個 Claude 對話再開工，接著來要授權；只有 Claude 的授權能在看板上按，所以只讓 Claude 變紅
+    quiet = rows.some((r) => r.phase === 'block' || r.then === 'block') ? 0 : quiet + 1;
+    if (quiet > 5) { const r = rest((x) => x.asks); if (r) { set(r, 'work', { eta: 5, then: 'block' }); quiet = 0; } }
+    calm = count('work') ? 0 : calm + 1;
+    if (calm > 9) { const r = rest((x) => !x.asks) || rest(() => true); if (r) { r.tail = I.rows.find((x) => x.id === r.id).tail || null; set(r, 'work', { eta: 8 }); } calm = 0; }
   }, 1000);
 
   // 一張對話卡片：看板、手機、瀏海共用，版面照 App 的卡片（燈號、服務標誌、標題、專案列、狀態膠囊、時間、允許／拒絕）
@@ -61,15 +68,15 @@
     const draw = () => {
       if (last !== r.phase) sy.innerHTML = SYM[r.phase];
       box.dataset.p = r.phase; sx.textContent = label(r); tm.textContent = (r.phase === 'work' ? I.sent : I.stopped).replace('#', clock(r.at));
-      const can = r.phase === 'block' && r.service === 'Claude'; box.classList.toggle('can', can); no.disabled = yes.disabled = !can; inner.inert = !can;
-      if (can) { cmd.textContent = ''; cmd.append(el('b', '', 'Bash'), ' ' + ask(r)); }
+      const can = r.phase === 'block'; box.classList.toggle('can', can); no.disabled = yes.disabled = !can; inner.inert = !can;
+      if (can) { cmd.textContent = ''; cmd.append(el('b', '', 'Bash'), ' ' + ask(r).c); }
       if (last && last !== r.phase && !reduced) box.animate([{ filter: 'brightness(1.7)' }, { filter: 'none' }], { duration: 700, easing: 'ease-out' });
       last = r.phase;
     };
     subs.push(draw); draw(); return box;
   }
   rows.forEach((r) => $('rows').append(rowView(r)));
-  rows.slice(0, 5).forEach((r) => $('phoneRows').append(rowView(r)));
+  rows.filter((r) => r.asks || r.service === 'Codex').forEach((r) => $('phoneRows').append(rowView(r)));
   rows.forEach((r) => $('notchRows').append(rowView(r)));
   const auras = [...document.querySelectorAll('.aura i')];
   const cnodes = ['block', 'ask', 'work', 'done'].map((p) => { const d = el('div'); d.dataset.p = p; const b = el('b'); d.append(b, el('span', '', I.phase[p])); $('counts').append(d); return [p, b]; });
@@ -86,31 +93,166 @@
   });
   emit();
 
-  // ---- 跳到對話 ----
-  const win = $('win'); let from = null;
   // 用滑鼠或觸控操作時不畫鍵盤焦點框（關掉對話後焦點會回到那一列）；按 Tab 才顯示
   addEventListener('pointerdown', () => { root.dataset.mouse = 1; }, true);
   addEventListener('keydown', (e) => { if (e.key === 'Tab') delete root.dataset.mouse; }, true);
-  function open(r, btn) {
-    closeNotch(); opened = r; from = btn; paint(r); const a = btn.getBoundingClientRect(); win.showModal(); space?.kick(1);
-    if (!reduced) {
-      const b = win.getBoundingClientRect();
-      win.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.16,1.1,.3,1)' });
+
+  // ---- 跳到對話：每個工具畫成自己的視窗 ----
+  const win = $('win'), frame = $('frame'), body = $('winBody'), act = $('winAct'); let from = null, shutting = false;
+  let run = 0;   // 目前播放的代號：換對話或關視窗就作廢
+  const wait = (ms) => new Promise((f) => setTimeout(f, ms));
+  const tail = () => { body.scrollTop = body.scrollHeight; };
+  const VERB = { codex: { Bash: 'Ran', Edit: 'Edited', Read: 'Read' } };
+  // 一行內容：「$ 指令」「@ 工具 檔案」「= 輸出」，其他是對話文字
+  function line(r, s) {
+    const term = r.look === 'term', k = s.slice(0, 2);
+    if (k === '= ') return el('p', 'out', s.slice(2));
+    if (k !== '$ ' && k !== '@ ') return el('p', 'ai', s);
+    const [name, arg] = k === '$ ' ? ['Bash', s.slice(2)] : [s.split(' ')[1], s.split(' ').slice(2).join(' ')], n = el('p', 'tool');
+    n.append(el('i'), el('b', '', VERB[r.look]?.[name] || name), term ? `(${arg})` : el('code', '', arg)); return n;
+  }
+  const button = (text, cls, f) => { const b = el('button', cls, text); b.addEventListener('click', f); return b; };
+  function composer(r, text, busy) {
+    if (r.look === 'term') {
+      const c = el('div', 'tin'), p = el('p', 'tp'); p.append(el('span', 'tx', text || ''), el('i', 'cur')); c.append(p); return [c, el('p', 'thint', busy ? '' : '? for shortcuts')];
     }
+    const c = el('div', 'comp'), row = el('div', 'crow'); c.append(el('p', 'tx' + (text ? '' : ' ph'), text || I.reply[r.look]));
+    row.append(el('span', 'plus'), el('span', 'mode', r.look === 'codex' || r.look === 'agy' ? '' : I.mode), el('span', busy ? 'send stop' : 'send')); c.append(row); return [c];
   }
+  // 底部：依狀態換成授權詢問、等你回覆、執行中或輸入框
+  let clock0 = 0, ticker = 0;
+  function foot(r, mode) {
+    clearInterval(ticker); act.textContent = ''; act.dataset.m = mode; const term = r.look === 'term';
+    if (mode === 'block') {
+      const a = ask(r), go = (ok) => decide(r, ok);
+      if (term) {
+        const c = el('div', 'task'); c.append(el('p', 'th', 'Bash command'), el('p', 'tc', a.c), el('p', '', 'Do you want to proceed?'));
+        c.append(button('1. Yes', 'tq', () => go(true)), button(`2. Yes, and don’t ask again for ${a.c.split(' ').slice(0, 2).join(' ')} commands`, 'tq', () => go(true)), button('3. No, and tell Claude what to do differently (esc)', 'tq', () => go(false)));
+        act.append(c);
+      } else {
+        const c = el('div', 'perm'), b = el('div', 'pb'); b.append(button(I.deny, 'no', () => go(false)), button(I.once, 'yes', () => go(true))); c.append(el('p', '', I.perm), el('code', '', a.c), b); act.append(c, ...composer(r));
+      }
+    } else if (mode === 'ask') {
+      const c = el('div', term ? 'task' : 'chips'); r.opts.forEach((o, i) => c.append(button(term ? `${i + 1}. ${o}` : o, term ? 'tq' : 'opt', () => choose(r, o)))); act.append(c, ...composer(r));
+    } else if (mode === 'work') {
+      const s = el('p', 'busy'), tick = () => { const n = Math.round((performance.now() - clock0) / 1000); s.lastChild.textContent = term ? `Running… (${n}s · esc to interrupt)` : `${I.running} ${n}s`; };
+      s.append(el('i', 'spin'), el('span')); clock0 = performance.now(); tick(); ticker = setInterval(tick, 500); act.append(s, ...composer(r, '', true));
+    } else act.append(...composer(r));
+    tail();
+  }
+  /// 把接下來的內容一行一行跑出來；中途換對話或關視窗就停。播完回傳 true
+  async function play(r, lines, me) {
+    const ok = () => me === run && win.open && !shutting;
+    for (const s of lines) {
+      const n = line(r, s); body.append(n); tail();
+      if (n.className === 'tool') { n.classList.add('on'); await wait(650); n.classList.remove('on'); }
+      else if (n.className === 'out') await wait(260);
+      else if (!reduced) { n.textContent = ''; for (const ch of s.match(/[\x21-\x7e]+\s?|[^]/g)) { n.textContent += ch; tail(); await wait(24); if (!ok()) return false; } await wait(200); }
+      if (!ok()) return false;
+    }
+    return true;
+  }
+  /// 按了允許或拒絕：先看到它真的跑起來，再自動回到看板（示範不用撐太久）
+  async function decide(r, ok) {
+    const me = ++run, lines = answer(r, ok); win.dataset.p = r.phase; foot(r, 'work');
+    const p = body.querySelector('.pend'); p.className = 'tool on'; await wait(ok ? 900 : 350); p.className = 'tool';
+    if (me === run && await play(r, lines, me)) leave(me);
+  }
+  async function choose(r, text) {
+    const me = ++run; act.querySelector('.chips,.task')?.remove();
+    const tx = act.querySelector('.tx'); tx.classList.remove('ph'); tx.textContent = '';
+    if (!reduced) for (const ch of text) { tx.textContent += ch; await wait(38); if (me !== run) return; }
+    await wait(260); if (me !== run || !win.open) return;
+    const lines = r.after; r.log = [...r.log, '> ' + text, ...lines].slice(-16); set(r, 'work', { eta: 5 }); win.dataset.p = 'work'; space?.kick(0.25);
+    body.append(el('p', 'me', text)); foot(r, 'work'); await wait(450);
+    if (me === run && await play(r, lines, me)) leave(me);
+  }
+  async function leave(me) { clearInterval(ticker); await wait(1000); if (me === run) shut(); }
+  const CODE = /("[^"]*")|\b(export|default|function|return|const|import|from)\b|(<\/?[A-Z]\w*|<\/?[a-z]\w*|\/?>)/g;
   function paint(r) {
-    win.dataset.p = r.phase; $('winTitle').textContent = r.title; $('winIc').dataset.s = r.service; $('winApp').textContent = r.app;
-    const body = $('winBody'); body.className = 'wbody ' + r.look; body.textContent = '';
-    body.append(el('p', 'me', r.me)); r.log.forEach((l) => body.append(el('p', l.startsWith('●') || l.startsWith('⎿') ? 'tool' : 'ai', l)));
-    const act = $('winAct'); act.textContent = '';
-    const btn = (text, cls, f) => { const b = el('button', cls, text); b.addEventListener('click', f); act.append(b); return b; };
-    if (r.phase === 'block') { act.append(el('code', '', ask(r))); btn(I.deny, 'no', () => { answer(r, false); paint(r); }); btn(I.allow, 'yes', () => { answer(r, true); paint(r); }).autofocus = true; }
-    else if (r.phase === 'ask' && !r.denied) { act.append(el('p', '', r.question || I.ask_default)); (r.options || [I.go_on]).forEach((o) => btn(o, 'opt', () => { body.append(el('p', 'me', o)); set(r, 'work', { eta: 9 }); paint(r); })); }
-    else act.append(el('p', 'state', r.denied ? I.denied : I.win[r.phase]));
+    win.dataset.p = r.phase; frame.dataset.k = r.look; $('winIc').dataset.s = r.service; $('winApp').textContent = r.app;
+    $('winTitle').textContent = r.look === 'term' ? `${r.project} — ✳ ${r.title}` : r.look === 'code' ? `${r.file} — ${r.project}` : r.title;
+    const code = $('winCode'); code.textContent = '';
+    (r.code || []).forEach((s) => {
+      const m = /^[+-]/.test(s) ? s[0] : '', n = el('span', m === '+' ? 'add' : m ? 'del' : ''); let at = 0; const t = m ? ' ' + s.slice(1) : s;
+      t.replace(CODE, (x, str, kw, tag, i) => { n.append(t.slice(at, i), el('i', str ? 'cs' : kw ? 'ck' : 'cg', x)); at = i + x.length; }); n.append(t.slice(at) || ' '); code.append(n);
+    });
+    body.textContent = ''; body.append(el('p', 'me', r.me)); r.log.forEach((l) => body.append(l.startsWith('> ') ? el('p', 'me', l.slice(2)) : line(r, l)));
+    if (r.phase === 'block') { const n = line(r, '$ ' + ask(r).c); n.className = 'tool pend'; body.append(n); }
+    foot(r, r.phase);
   }
-  const shut = () => { win.close(); };
-  win.addEventListener('close', () => { opened = null; from?.focus({ preventScroll: true }); });
-  win.addEventListener('click', (e) => { if (e.target === win) shut(); }); $('winClose').addEventListener('click', shut);
+  /// 打開正在跑的對話：讓它把剩下的跑完，停在結果上
+  async function watch(r) {
+    const me = ++run, lines = r.tail || []; r.tail = null; note(r, lines);
+    await wait(lines.length ? 600 : 2200); if (me !== run || !await play(r, lines, me)) return;
+    await wait(300); if (me === run && win.open) { finish(r); paint(r); }
+  }
+  const spot = () => {
+    let a = from?.isConnected ? from.getBoundingClientRect() : null;
+    if (!a || a.height < 10 || a.bottom < 0 || a.top > innerHeight) a = $('notch').getBoundingClientRect();   // 從瀏海開的就縮回瀏海
+    const b = frame.getBoundingClientRect();
+    return `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})`;
+  };
+  function open(r, btn) {
+    const a = btn.getBoundingClientRect(); closeNotch(); retract(r.id); run++; opened = r; from = btn; shutting = false; win.classList.remove('closing'); if (!win.open) win.showModal(); body.focus({ preventScroll: true }); paint(r); space?.kick(1);
+    if (!reduced) {
+      const b = frame.getBoundingClientRect();
+      frame.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.16,1.1,.3,1)' });
+    }
+    if (r.phase === 'work') watch(r);
+  }
+  function shut() {
+    if (!win.open || shutting) return; run++; clearInterval(ticker); if (reduced) { win.close(); return; }
+    shutting = true; win.classList.add('closing');
+    const an = frame.animate([{ transform: 'none', opacity: 1 }, { transform: spot(), opacity: 0.1 }], { duration: 380, easing: 'cubic-bezier(.5,0,.7,.4)', fill: 'forwards' });
+    const end = () => { if (!shutting) return; shutting = false; win.close(); an.cancel(); }; an.onfinish = end; setTimeout(end, 600);
+  }
+  // 終端機的選單和真的一樣，可以按數字或上下鍵
+  win.addEventListener('keydown', (e) => {
+    const q = [...act.querySelectorAll('.tq')]; if (!q.length || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (q[+e.key - 1]) { e.preventDefault(); q[+e.key - 1].click(); return; }
+    const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0, i = q.indexOf(document.activeElement);
+    if (d) { e.preventDefault(); q[(Math.max(0, i) + d + q.length) % q.length].focus(); } else if (e.key === 'Enter' && i < 0) { e.preventDefault(); q[0].click(); }
+  });
+  win.addEventListener('cancel', (e) => { e.preventDefault(); shut(); });
+  win.addEventListener('close', () => { run++; clearInterval(ticker); opened = null; win.classList.remove('closing'); from?.focus({ preventScroll: true }); flush(); });
+  win.addEventListener('click', (e) => { if (e.target === win) shut(); }); $('winClose').addEventListener('click', shut); $('winBack').addEventListener('click', shut);
+
+  // ---- 通知：規則、文字和 App 相同。變成需要確認、待決策、剛做完時跳出；狀態變了或點開看過就收回 ----
+  const was = Object.fromEntries(rows.map((r) => [r.id, r.phase])), held = new Set(), bans = {};
+  // 看得到看板（或瀏海展開）時像 Mac 一樣從右上角滑進來；在手機那段就出現在手機裡；其他段落不打擾
+  const stage = () => {
+    const ph = $('phone').getBoundingClientRect(); if (peek) return $('banners');
+    if (ph.top < innerHeight * 0.6 && ph.bottom > innerHeight * 0.4) return $('phoneBanners');
+    return landed.classList.contains('on') && hero.getBoundingClientRect().bottom > innerHeight * 0.4 ? $('banners') : null;
+  };
+  function retract(id) { const b = bans[id]; if (!b) return; delete bans[id]; clearTimeout(b.timer); b.classList.add('bye'); setTimeout(() => b.remove(), reduced ? 0 : 320); }
+  function post(r) {
+    const host = stage(); if (!host) return; retract(r.id); const mac = host.id === 'banners';
+    const b = el('div', 'ban'), main = el('button', 'bm'), txt = el('span', 'bt'), img = el('img'); img.src = document.querySelector('.brand img').src; img.alt = '';
+    const src = [r.cli ? 'Claude CLI' : r.service, r.project, r.place].join(' · ');
+    txt.append(el('b', '', I.note[r.phase].replace('#', r.title))); if (mac && r.phase === 'block') txt.append(el('span', '', 'Bash  ' + ask(r).c)); txt.append(el('span', '', (r.phase === 'block' ? I.auth + ' — ' : '') + src));
+    main.append(img, txt, el('time', '', I.now)); main.addEventListener('click', () => open(r, main)); b.append(main);
+    if (mac) {
+      const x = button('', 'bx', () => retract(r.id)); x.setAttribute('aria-label', I.close); b.append(x);
+      if (r.phase === 'block') {
+        const o = el('div', 'bo'), menu = el('div', 'bmenu'), t = button(I.options, 'bob', () => o.classList.toggle('open'));
+        menu.append(button(I.allow, '', () => answer(r, true)), button(I.deny, '', () => answer(r, false))); o.append(t, menu); b.append(o);
+      }
+    }
+    const arm = (ms) => { clearTimeout(b.timer); b.timer = setTimeout(() => retract(r.id), ms); };
+    b.addEventListener('mouseenter', () => clearTimeout(b.timer)); b.addEventListener('mouseleave', () => arm(2500)); b.addEventListener('focusin', () => clearTimeout(b.timer)); b.addEventListener('focusout', () => arm(2500));
+    host.prepend(b); bans[r.id] = b; arm(r.phase === 'block' ? 8000 : 5500);
+    // 放不下就先收掉最不急的，免得蓋住看板
+    const max = mac && innerWidth > 1100 && innerHeight > 820 ? 2 : 1, rank = (k) => PH.indexOf(byId[k].phase);
+    const here = Object.keys(bans).filter((k) => bans[k].parentNode === host).sort((a, b) => rank(b) - rank(a)); if (here.length > max) retract(here[0]);
+  }
+  function flush() { held.forEach((id) => { if (byId[id].phase !== 'work') post(byId[id]); }); held.clear(); }
+  subs.push(() => rows.forEach((r) => {
+    const a = was[r.id]; if (a === r.phase) return; was[r.id] = r.phase; retract(r.id); held.delete(r.id);
+    if (r === opened || !(r.phase === 'block' || r.phase === 'ask' || (r.phase === 'done' && (a === 'work' || a === 'block')))) return;
+    if (win.open) held.add(r.id); else post(r);
+  }));
 
   // ---- 瀏海 ----
   // 展開後是整份清單，和 App 一樣。後面的看板同時收掉、整頁變暗，兩側換成瀏海的說明，同一份清單不會出現兩次
@@ -135,16 +277,19 @@
   // ---- 捲動 ----
   const hero = $('hero'), statesEl = $('states'), finale = $('install'), chaos = $('chaos'), landed = $('board'), app = $('app');
   const vh = () => innerHeight, top = (n) => n.getBoundingClientRect().top + scrollY;
-  let anim = 0;
-  function glide(y, ms) {
-    cancelAnimationFrame(anim); if (reduced) { scrollTo(0, y); return; }
+  let anim = 0, gliding = false;
+  const cubic = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+  function glide(y, ms, ease = cubic) {
+    cancelAnimationFrame(anim); gliding = false; if (reduced) { scrollTo(0, y); return; }
     const a = scrollY, t0 = performance.now();
-    const go = (t) => { const k = clamp((t - t0) / ms), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; scrollTo(0, a + (y - a) * e); if (k < 1) anim = requestAnimationFrame(go); };
+    gliding = true; const go = (t) => { const k = clamp((t - t0) / ms); scrollTo(0, a + (y - a) * ease(k)); if (k < 1) anim = requestAnimationFrame(go); else gliding = false; };
     anim = requestAnimationFrame(go);
   }
-  ['wheel', 'touchstart'].forEach((n) => addEventListener(n, () => cancelAnimationFrame(anim), { passive: true }));
-  const boardY = () => vh() * 1.35;
-  const jump = () => glide(boardY(), 1700);
+  ['wheel', 'touchstart'].forEach((n) => addEventListener(n, () => { cancelAnimationFrame(anim); gliding = false; }, { passive: true }));
+  const boardY = () => vh() * 1.75;
+  // 收成看板：先加速吸進去，光條飛回來排成看板那一段放慢，讓人看清楚
+  const slowmo = (k) => (k < 0.36 ? 0.45 * Math.pow(k / 0.36, 1.6) : 1 - 0.55 * Math.pow(1 - (k - 0.36) / 0.64, 1.3));
+  const jump = () => { if (!gliding) glide(boardY(), 4800, slowmo); };
   $('jumpBtn').addEventListener('click', jump);
   document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
     const id = a.getAttribute('href').slice(1), n = $(id); if (!n) return; e.preventDefault(); closeNotch();
@@ -153,6 +298,7 @@
   addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setNotch(!peek); if (peek) nbtn.focus({ preventScroll: true }); return; }
     if (e.key === 'Escape' && peek) closeNotch();
+    if (e.code === 'Space' && gliding) { e.preventDefault(); return; }   // 播到一半再按不會打斷
     if (e.code === 'Space' && !e.metaKey && !e.ctrlKey && !win.open && scrollY < vh() * 0.6 && !e.target.closest('a,button,input,summary')) { e.preventDefault(); if (!e.repeat) jump(); }
   });
 
@@ -225,7 +371,7 @@
     const H = vh(), y = scrollY, vel = Math.abs(y - lastY) / Math.max(dt, 0.008) / H; lastY = y;
     if (space && (canvas.clientWidth !== lastW || canvas.clientHeight !== lastH)) { lastW = canvas.clientWidth; lastH = canvas.clientHeight; space.resize(); }
     if (intro < 1) intro = Math.min(1, intro + dt / 2.1);
-    const pt = reduced ? (y > H * 0.5 ? 1 : 0) : clamp((y - H * 0.04) / (H * 1.12)); p += (pt - p) * (reduced ? 1 : 1 - Math.exp(-dt * 10)); if (Math.abs(pt - p) < 0.0008) p = pt;
+    const pt = reduced ? (y > H * 0.5 ? 1 : 0) : clamp((y - H * 0.04) / (H * 1.5)); p += (pt - p) * (reduced ? 1 : 1 - Math.exp(-dt * 10)); if (Math.abs(pt - p) < 0.0008) p = pt;
     const sr = statesEl.getBoundingClientRect(), fr = finale.getBoundingClientRect(), hr = hero.getBoundingClientRect();
 
     const out = smooth(0.06, 0.3, p), inn = smooth(0.9, 0.99, p);
