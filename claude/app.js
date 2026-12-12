@@ -472,7 +472,7 @@
   }
   document.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', () => { seen = true; demo(b.dataset.play); }));
   [hold, $('bigSwitch')].forEach((n) => n.addEventListener('pointerdown', (e) => { if (e.isTrusted) { seen = true; stop(); } }, true));
-  if (!reduced) new IntersectionObserver(async ([e]) => { if (!e.isIntersecting || seen) return; seen = live = true; await wait(500); if (await demo('phone', true)) { await wait(500); if (!held_) demo('mac', true); } }, { threshold: 0.7 }).observe(hold);
+  if (!reduced) new IntersectionObserver(async ([e]) => { if (!e.isIntersecting || seen) return; seen = live = true; let m = act_; await wait(500); if (m !== act_) return; if (await demo('phone', true)) { m = act_; await wait(500); if (m === act_) demo('mac', true); } }, { threshold: 0.7 }).observe(hold);
 
   // 手機和 Mac 的大小：看得完整、又盡量大
   const fit = () => {
