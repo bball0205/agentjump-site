@@ -289,7 +289,7 @@
   ['wheel', 'touchstart'].forEach((n) => addEventListener(n, () => { cancelAnimationFrame(anim); gliding = false; drive = null; }, { passive: true }));
   const boardY = () => vh() * 1.75;
   // 收成看板分三拍：吸進去（位置由慢到快）、停一下、彈出來排好（由快到慢）。時間只決定現在播到哪，快慢寫在 space.js 的隊形裡
-  const { SUCK, BURST } = window.Space, T_IN = 2000, T_HOLD = 360, T_OUT = 1900;
+  const { SUCK, BURST } = window.Space, T_IN = 1750, T_HOLD = 420, T_OUT = 1700;
   let drive = null;
   const beat = (ms) => (ms < T_IN ? SUCK * ms / T_IN : ms < T_IN + T_HOLD ? SUCK + (BURST - SUCK) * (ms - T_IN) / T_HOLD : Math.min(1, BURST + (1 - BURST) * (ms - T_IN - T_HOLD) / T_OUT));
   const jump = () => {
@@ -385,17 +385,32 @@
   pDialog.addEventListener('click', (e) => { if (e.target === pDialog) show(pDialog, false); });
   $('pdSkip').addEventListener('click', () => { noRemind = !noRemind; $('pdSkip').setAttribute('aria-checked', noRemind); });
 
-  // 在手機打開：滑到 Claude 或 ChatGPT 的那個對話，左上角出現「回到 AgentJump」
+  // 在手機打開＝換到另一個 App，照 iOS 的切換：AgentJump 縮成卡片、露出桌布，對方的 App 從旁邊過來、放大，先看到啟動畫面才進到對話
+  const GOING = 1500, COMING = 1050; let flips = [];
+  const hop = (to) => {
+    flips.forEach((a) => a.cancel()); flips = []; if (reduced) return;
+    const E = 'cubic-bezier(.5,0,.15,1)', S = 0.72, at = (x, offset, easing = E) => ({ transform: `translate(${x * 78}%,26px) scale(${S})`, borderRadius: '60px', visibility: 'visible', offset, easing }), full = (offset) => ({ transform: 'none', borderRadius: '49px', visibility: 'visible', offset, easing: E });
+    const tag = (x, offset, opacity) => ({ transform: `translate(calc(-50% + ${x * 271}px),0)`, opacity, offset, easing: E }), go = (n, f, duration) => flips.push(n.animate(f, { duration }));
+    if (to) {
+      go(pBoard, [full(0), at(0, 0.24), at(0, 0.36), at(-1, 0.62), at(-1, 0.74), at(-1.9, 1)], GOING); go(pChat, [at(1.9, 0), at(1, 0.24), at(1, 0.36), at(0, 0.62), at(0, 0.74), full(1)], GOING);
+      go($('tagA'), [tag(0, 0, 0), tag(0, 0.24, 1), tag(0, 0.36, 1), tag(-1, 0.62, 1), tag(-1, 0.74, 1), tag(-1.9, 1, 0)], GOING); go($('tagB'), [tag(1.9, 0, 0), tag(1, 0.24, 1), tag(1, 0.36, 1), tag(0, 0.62, 1), tag(0, 0.74, 1), tag(0, 0.86, 0), tag(0, 1, 0)], GOING);
+      go($('pSplash'), [{ opacity: 1, visibility: 'visible' }, { opacity: 1, visibility: 'visible', offset: 0.86 }, { opacity: 0, visibility: 'visible' }], GOING + 420);
+    } else {
+      go(pChat, [full(0), at(0, 0.3), at(0, 0.38), at(1, 0.68), at(1.9, 1)], COMING); go(pBoard, [at(-1.9, 0), at(-1, 0.3), at(-1, 0.38), at(0, 0.68), full(1)], COMING);
+      go($('tagB'), [tag(0, 0, 0), tag(0, 0.3, 1), tag(0, 0.38, 1), tag(1, 0.68, 1), tag(1.9, 1, 0)], COMING); go($('tagA'), [tag(-1.9, 0, 0), tag(-1, 0.3, 1), tag(-1, 0.38, 1), tag(0, 0.68, 1), tag(0, 0.85, 0), tag(0, 1, 0)], COMING);
+    }
+  };
+  const brand = (name, s) => { const t = $('tagB'); t.dataset.s = s; t.querySelector('.ic').dataset.s = s; t.lastChild.textContent = name; $('pIc').dataset.s = s; };
   const PV = { el: pChat, body: $('pBody'), act: $('pAct'), run: 0, look: (r) => (r.service === 'Codex' ? 'codex' : 'claude'), up: () => pChat.classList.contains('on'), leave: () => goBack(), repaint: (r) => talk(PV, r) };
   function openOnPhone(r) {
-    retract(r.id); PV.run++; opened = r; pChat.dataset.k = PV.look(r); $('pIc').dataset.s = r.service; $('pTitle').textContent = r.title; talk(PV, r); show(pChat, true); tail(PV);
+    retract(r.id); PV.run++; opened = r; pChat.dataset.k = PV.look(r); brand(APP[r.service], r.service); $('pTitle').textContent = r.title; talk(PV, r); show(pChat, true); hop(true); tail(PV);
     $('jumpSay').textContent = H_.did_phone.replace('#', APP[r.service]); if (r.phase === 'work') watch(PV, r);
   }
   function openApp(r) {   // 只能開到 App 首頁
-    PV.run++; pChat.dataset.k = 'claude'; $('pIc').dataset.s = r.service; $('pTitle').textContent = r.service === 'Antigravity' ? 'antigravity.google' : APP[r.service]; $('pBody').textContent = ''; $('pAct').textContent = ''; if (r.service !== 'Antigravity') $('pAct').append(...composer('claude')); show(pChat, true);
+    const agy = r.service === 'Antigravity'; PV.run++; pChat.dataset.k = 'claude'; brand(agy ? 'Safari' : APP[r.service], agy ? 'Safari' : r.service); $('pTitle').textContent = r.service === 'Antigravity' ? 'antigravity.google' : APP[r.service]; $('pBody').textContent = ''; $('pAct').textContent = ''; if (agy) { const i = el('span', 'ic site'); i.dataset.s = 'Antigravity'; $('pBody').append(i); } else $('pAct').append(...composer('claude')); show(pChat, true); hop(true); $('jumpSay').textContent = H_.did_app.replace('#', agy ? 'Safari' : APP[r.service]);
   }
-  function goBack() { if (!pChat.classList.contains('on')) return; PV.run++; clearInterval(PV.tick); opened = null; show(pChat, false); if (!win.open && !held_) flush(); }
-  $('crumb').addEventListener('click', goBack); $('pBack').addEventListener('click', goBack);
+  function goBack() { if (!pChat.classList.contains('on')) return; PV.run++; clearInterval(PV.tick); opened = null; show(pChat, false); hop(false); if (!win.open && !held_) flush(); }
+  $('crumb').addEventListener('click', goBack);
 
   // Mac 的桌面：先有幾個開著的視窗；請它打開時，那個對話的視窗會到最前面
   const wins = new Map();
@@ -430,7 +445,7 @@
   }
   $('paNo').addEventListener('click', () => show(pAlert, false));
   // 點手機的通知：那一列可以直接按允許或拒絕時就留在 App，其他照「跳到 Mac」的設定打開
-  function fromAlert(r) { retract(r.id); goBack(); show(pAlert, false); show(pDialog, false); if (r.phase === 'block') $('pList').scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); else tapCard(r, r.card); }
+  function fromAlert(r) { const away = pChat.classList.contains('on') && !reduced; retract(r.id); goBack(); show(pAlert, false); show(pDialog, false); if (r.phase === 'block') $('pList').scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); else if (away) wait(COMING + 120).then(() => tapCard(r, r.card)); else tapCard(r, r.card); }   // 在別的 App 裡點通知：先回到 AgentJump 再跳
 
   // ---- 自動演示：一根手指照順序操作這支手機；訪客一碰就停 ----
   const stop = () => { act_++; held_ = false; finger.classList.remove('on', 'down'); document.querySelectorAll('[data-play]').forEach((b) => b.classList.remove('on')); };
@@ -442,7 +457,7 @@
       const s = screen_.getBoundingClientRect(), b = n.getBoundingClientRect(), k = s.width / screen_.offsetWidth; finger.style.transform = `translate(${(b.left + b.width * 0.5 - s.left) / k}px,${(b.top + b.height * 0.5 - s.top) / k}px)`; finger.classList.add('on');
       await wait(ms); if (!ok()) return false; finger.classList.add('down'); await wait(190); if (!ok()) return false; n.click(); finger.classList.remove('down'); await wait(260); return ok();
     };
-    show(pDialog, false); show(pAlert, false); if (pChat.classList.contains('on')) { goBack(); await wait(480); if (!ok()) return false; }
+    show(pDialog, false); show(pAlert, false); if (pChat.classList.contains('on')) { goBack(); await wait(reduced ? 100 : COMING + 100); if (!ok()) return false; }
     $('pList').scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); finger.style.transform = 'translate(174px,520px)'; await wait(420); if (!ok()) return false;
     const want = kind === 'mac';
     if (toMac !== want) {
@@ -451,9 +466,9 @@
       await wait(650); if (!ok()) return false;
     }
     const r = sorted().find(direct); if (!await tap(r.card, 800)) return false;
-    finger.classList.remove('on'); await wait(want ? 2600 : 2900); if (!ok()) return false;
+    finger.classList.remove('on'); await wait(want ? 2600 : GOING + 2500); if (!ok()) return false;
     if (!want && !await tap($('crumb'), 700)) return false;
-    await wait(400); if (ok()) { stop(); flush(); } return true;
+    await wait(want ? 400 : COMING + 200); if (ok()) { stop(); flush(); } return true;
   }
   document.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', () => { seen = true; demo(b.dataset.play); }));
   [hold, $('bigSwitch')].forEach((n) => n.addEventListener('pointerdown', (e) => { if (e.isTrusted) { seen = true; stop(); } }, true));
@@ -510,8 +525,10 @@
   drawScore();
   const islot = $('iconslot');
 
-  // 星空的速度跟著隊形走：越吸越快、停一拍時靜下來、彈出來那一下最快
-  const rush = (p) => (p < 0.02 || p >= 1 ? 0 : p < SUCK ? Math.pow(p / SUCK, 3) * 0.95 : p < BURST ? 0.03 : 1.15 * Math.exp(-5 * (p - BURST) / (1 - BURST)));
+  // 星空的速度跟著隊形走：蓄力時幾乎不動、吸入時一路加速到最快、停一拍時全靜、彈出那一下再衝一次
+  const after = (p) => (p - BURST) / (1 - BURST) * T_OUT / 1000;   // 彈出後過了幾秒
+  const rush = (p) => (p < 0.02 || p >= 1 ? 0 : p < SUCK ? Math.pow(clamp((p / SUCK - 0.5) * 2), 3) * 1.2 : p < BURST ? 0 : 1.2 * Math.exp(-5.5 * after(p)));
+  const boom = $('boom');
 
   function loop(now) {
     const dt = Math.min(0.05, (now - prev) / 1000); prev = now; t += dt;
@@ -521,7 +538,10 @@
     const pt = reduced ? (y > H * 0.5 ? 1 : 0) : clamp((y - H * 0.04) / (H * 1.5)); if (drive != null) p = drive; else { p += (pt - p) * (reduced ? 1 : 1 - Math.exp(-dt * 10)); if (Math.abs(pt - p) < 0.0008) p = pt; }
     const sr = statesEl.getBoundingClientRect(), fr = finale.getBoundingClientRect(), hr = hero.getBoundingClientRect();
 
-    const out = smooth(0.06, 0.3, p), inn = smooth(0.9, 0.99, p);
+    const out = smooth(0.06, 0.3, p), inn = smooth(0.85, 0.97, p);
+    // 彈出那一刻：一圈震波、一下閃光、畫面震一下
+    const hit = drive != null && p >= BURST && p < 1 ? after(p) : -1; boom.style.opacity = hit < 0 ? 0 : Math.exp(-4.5 * hit); if (hit >= 0) { boom.style.setProperty('--r', 0.04 + 1.5 * (1 - Math.exp(-5 * hit))); boom.style.setProperty('--f', Math.exp(-12 * hit)); }
+    const sk = hit < 0 ? 0 : 13 * Math.exp(-8 * hit); canvas.style.transform = sk > 0.3 ? `translate(${Math.sin(now * 0.11) * sk}px,${Math.cos(now * 0.14) * sk}px)` : '';
     chaos.style.opacity = 1 - out; chaos.style.transform = `scale(${1 - out * 0.35})`; chaos.inert = p > 0.2; chaos.style.visibility = out >= 1 ? 'hidden' : '';
     landed.style.setProperty('--in', inn); landed.classList.toggle('on', inn > 0.02); landed.inert = inn < 0.5;
     if (p > 0.9) live = true;
@@ -555,7 +575,7 @@
         canvas.style.visibility = '';
         const R = []; if (p > SUCK * 0.8) for (const n of $('rows').children) { const b = n.getBoundingClientRect(); if (b.width && n.offsetParent) R.push({ x: b.left, y: b.top, w: b.width, h: b.height, r: 12, state: n.dataset.p }); }
         const hunt = p < 0.05 && intro >= 1; if (hunt && space.ptr.on && !huntStart) huntStart = t; if (hunt && huntStart && found < reds) huntTime = t - huntStart;
-        const got = space.frame(t, dt, { mode: 'hero', p, rows: R, intro, hunt, dir: p > 0.02 && p < BURST ? -1 : 1, warp: Math.max(rush(p), (1 - intro) * 0.9, p < 1 && drive == null ? Math.min(0.3, vel * 0.1) : 0), bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
+        const got = space.frame(t, dt, { mode: 'hero', p, rows: R, intro, hunt, snap: p > 0 && p < 1, dir: p > 0.02 && p < BURST ? -1 : 1, warp: Math.max(rush(p), (1 - intro) * 0.9, p < 1 && drive == null ? Math.min(0.3, vel * 0.1) : 0), bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
         if (got.length) { found += got.length; drawScore(); verdict.textContent = found === reds ? fill(I.verdict_all, { s: Math.round(huntTime), n: total }) : fill(I.verdict_some, { s: Math.max(1, Math.round(huntTime)), a: found, b: reds }); }
       } else if (fr.top < H) {
         canvas.style.visibility = ''; const s = islot.getBoundingClientRect(); kickFinale *= Math.exp(-dt * 2);
