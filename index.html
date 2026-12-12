@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AgentJump｜開再多 AI 對話，一眼看出誰在等你</title>
-<meta name="description" content="Claude Code、Codex、Antigravity 的對話排在同一個看板。需要你時才通知，iPhone 上直接按允許。免費下載 Mac 版。">
-<meta property="og:title" content="AgentJump｜開再多 AI 對話，一眼看出誰在等你">
-<meta property="og:description" content="Claude Code、Codex、Antigravity 的對話排在同一個看板。需要你時才通知，iPhone 上直接按允許。免費下載 Mac 版。">
+<title>AgentJump｜不用翻選單、不用開滿視窗，AI 對話一個看板搞定</title>
+<meta name="description" content="同時開好幾個 Claude Code、Codex 對話，不用在左側選單慢慢找，也不用開一堆視窗塞滿螢幕。全部排在一個看板，點一下就跳過去。免費下載 Mac 版。">
+<meta property="og:title" content="AgentJump｜不用翻選單、不用開滿視窗，AI 對話一個看板搞定">
+<meta property="og:description" content="同時開好幾個 Claude Code、Codex 對話，不用在左側選單慢慢找，也不用開一堆視窗塞滿螢幕。全部排在一個看板，點一下就跳過去。免費下載 Mac 版。">
 <meta property="og:image" content="https://bball0205.github.io/agentjump-site/media/mac-zh-Hant.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" hreflang="zh-Hant" href="https://bball0205.github.io/agentjump-site/"><link rel="alternate" hreflang="en" href="https://bball0205.github.io/agentjump-site/en/">
@@ -42,8 +42,16 @@ h2{font-size:clamp(28px,4vw,40px);line-height:1.25;margin:0 0 30px;text-align:ce
 .grid{display:grid;gap:18px}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
 .card h3{margin:8px 0 6px;font-size:19px}.card p{margin:0;color:var(--dim);font-size:15.5px}
-.pain .emo{font-size:30px}
-.pain .card{position:relative}.pain .card:after{content:"";position:absolute;left:24px;right:24px;bottom:0;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--red),transparent)}
+.g2{grid-template-columns:1fr 1fr}.pain .card h3{font-size:22px;margin-top:20px}
+.art{height:230px;border-radius:12px;background:#0d0f15;border:1px solid var(--line);position:relative;overflow:hidden}
+.art.side .bar{position:absolute;inset:0 auto 0 0;width:52%;background:#12151d;border-right:1px solid var(--line);padding:12px;display:grid;gap:6px;align-content:start}
+.art.side .bar span{display:block;padding:3px 10px;border-radius:7px;color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#191d27}
+.art.side .q{position:absolute;left:52%;right:0;top:0;bottom:0;display:grid;place-items:center;font-size:64px;font-weight:700;color:#3a4050}
+.art.wins i{position:absolute;width:46%;height:56%;border-radius:8px;background:#191d27;border:1px solid #39404f;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.art.wins i:before{content:"";position:absolute;left:8px;top:8px;width:7px;height:7px;border-radius:50%;background:#ff5f57;box-shadow:12px 0 #febc2e,24px 0 #28c840}
+.art.wins i:after{content:"";position:absolute;left:10px;right:24%;top:30px;height:44%;background:repeating-linear-gradient(#2c3240 0 6px,transparent 6px 15px)}
+.painfix{text-align:center;font-size:21px;margin:30px 0 0;color:var(--dim)}.painfix b{color:var(--ink)}
+h1,h2,.sub{text-wrap:balance}h3.mid{text-align:center;font-size:24px;margin:56px 0 20px}
 .legend .card{border-left:5px solid var(--c);padding:18px 20px}
 .legend b{display:flex;align-items:center;gap:8px;font-size:18px}.legend b:before{content:"";width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
 .legend p{margin:4px 0 0;color:var(--dim);font-size:15px}
@@ -61,7 +69,7 @@ footer{border-top:1px solid var(--line);padding:34px 0 60px;color:var(--dim);fon
 footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 .doc{max-width:820px}.doc h1{font-size:38px;text-align:left}.doc h2{text-align:left;font-size:24px;margin:36px 0 12px}
 .doc li,.doc p{color:#d4d7de}.doc code{background:#1d212b;padding:1px 6px;border-radius:5px;font-size:.9em}
-@media(max-width:860px){.g3,.g4{grid-template-columns:1fr 1fr}.iphone{grid-template-columns:1fr}.iphone h2{text-align:center}nav a.l.hide{display:none}}
+@media(max-width:860px){.g2{grid-template-columns:1fr}.g3,.g4{grid-template-columns:1fr 1fr}.iphone{grid-template-columns:1fr}.iphone h2{text-align:center}nav a.l.hide{display:none}}
 @media(max-width:560px){.g3,.g4{grid-template-columns:1fr}header{padding-top:56px}}
 </style>
 </head>
@@ -76,17 +84,18 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 </div></nav>
 
 <header><div class="wrap">
-<h1>開再多 AI 對話<span>一眼看出誰在等你</span></h1>
-<p class="sub">Claude Code、Codex、Antigravity 的對話排在同一個看板。<br>紅色等你確認、紫色等你決定、綠色已完成。點一下就跳過去。</p>
+<h1>不用翻選單，不用開滿視窗<span>AI 對話，一個看板搞定</span></h1>
+<p class="sub">Claude Code、Codex、Antigravity 的對話全部排在一起，點一下就跳到那一個。<br>誰做完了、誰在等你，看顏色就知道。</p>
 <div class="cta"><a class="btn p" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.62c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-2.99-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.39-.92-2.4-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg>免費下載 Mac 版</a><span class="btn s off"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.62c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-2.99-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.39-.92-2.4-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg>iPhone 版即將上架</span></div>
 <p class="note">macOS 14 以上 · Apple 晶片與 Intel · 已通過 Apple 公證 · v1.8.0</p>
 <div class="shot"><video src="media/mac-zh-Hant.mp4" poster="media/mac-zh-Hant.jpg" autoplay muted loop playsinline></video></div>
 <p class="cap">看板會即時更新：做完的變綠、要你確認的變紅。</p>
 </div></header>
-<section class="pain"><div class="wrap"><h2>同時開好幾個對話，是不是也這樣？</h2><div class="grid g3"><div class="card"><div class="emo">🔍</div><h3>左側選單找半天</h3><p>對話一多，要一個個點開才知道哪個是哪個。</p></div><div class="card"><div class="emo">🪟</div><h3>開成多視窗，螢幕塞爆</h3><p>每個對話一個視窗，越開越亂，重要的反而被蓋住。</p></div><div class="card"><div class="emo">⏳</div><h3>看不出誰做完、誰在等你</h3><p>Claude 卡在等你按允許，你卻以為它還在跑。</p></div></div></div></section>
-<section id="features"><div class="wrap"><h2>AgentJump 把它們排成一個看板</h2>
-<div class="grid g4 legend"><div class="card" style="--c:#ff453a"><b>需要確認</b><p>要你允許才能繼續</p></div><div class="card" style="--c:#a07cf0"><b>待決策</b><p>做完一輪，等你回答</p></div><div class="card" style="--c:#ffb020"><b>作業中</b><p>還在跑，不用管它</p></div><div class="card" style="--c:#32d74b"><b>完成</b><p>可以去看結果了</p></div></div>
-<div class="grid g3" style="margin-top:18px"><div class="card"><h3>一個看板，全部對話</h3><p>桌面版、終端機、VS Code 等編輯器、SSH 遠端、手機開的 Remote Control 對話都在這裡。</p></div><div class="card"><h3>點一下就跳到那個對話</h3><p>不用再翻選單或找視窗，看板上點標題直接切過去。</p></div><div class="card"><h3>需要你時才通知</h3><p>變成「需要確認」或「待決策」才提醒；看過、處理完，通知自動收回。</p></div><div class="card"><h3>額度與花費一起看</h3><p>Claude、Codex 的 5 小時與每週額度、今日花費、對話長度與快取剩餘時間。</p></div><div class="card"><h3>在看板直接允許</h3><p>選用功能：Claude 要執行指令時，在看板或通知上直接按允許、拒絕。</p></div><div class="card"><h3>選單列與桌面小工具</h3><p>選單列顯示各狀態數量，小工具放在桌面隨時看。</p></div></div></div></section>
+<section class="pain"><div class="wrap"><h2>同時開好幾個 AI 對話，<br>怎麼擺都不對</h2><div class="grid g2"><div class="card"><div class="art side" aria-hidden="true"><div class="bar"><span>修正登入錯誤</span><span>修正登入錯誤 (2)</span><span>重構 API</span><span>新對話</span><span>新對話</span><span>更新測試</span></div><div class="q">?</div></div><h3>全放在一個視窗？</h3><p>每次切換都要回左側選單，一個個找剛才那個對話在哪。</p></div><div class="card"><div class="art wins" aria-hidden="true"><i style="left:3%;top:5%"></i><i style="left:50%;top:3%"></i><i style="left:26%;top:14%"></i><i style="left:6%;top:38%"></i><i style="left:51%;top:36%"></i><i style="left:20%;top:30%"></i><i style="left:40%;top:41%"></i></div><h3>那就一個對話開一個視窗？</h3><p>一個螢幕塞滿視窗，疊來疊去，要找的那個永遠被蓋住。</p></div></div><p class="painfix">AgentJump 只留一個看板：<b>全部對話都在上面，點一下就到。</b></p></div></section>
+<section id="features"><div class="wrap"><h2>找對話這件事，從此只要點一下</h2>
+<div class="grid g3"><div class="card"><h3>全部對話都在一個看板</h3><p>桌面版、終端機、VS Code 等編輯器、SSH 遠端、手機開的 Remote Control 對話，不用記得開在哪裡。</p></div><div class="card"><h3>點一下就跳到那個對話</h3><p>點看板上的標題，直接切到那個 App 的那個對話。不翻選單、不找視窗。</p></div><div class="card"><h3>需要你時才通知</h3><p>變成「需要確認」或「待決策」才提醒；看過、處理完，通知自動收回。</p></div><div class="card"><h3>額度與花費一起看</h3><p>Claude、Codex 的 5 小時與每週額度、今日花費、對話長度與快取剩餘時間。</p></div><div class="card"><h3>在看板直接允許</h3><p>選用功能：Claude 要執行指令時，在看板或通知上直接按允許、拒絕。</p></div><div class="card"><h3>選單列與桌面小工具</h3><p>選單列顯示各狀態數量，小工具放在桌面隨時看。</p></div></div>
+<h3 class="mid">連點開確認都省了，看顏色就知道</h3>
+<div class="grid g4 legend"><div class="card" style="--c:#ff453a"><b>需要確認</b><p>要你允許才能繼續</p></div><div class="card" style="--c:#a07cf0"><b>待決策</b><p>做完一輪，等你回答</p></div><div class="card" style="--c:#ffb020"><b>作業中</b><p>還在跑，不用管它</p></div><div class="card" style="--c:#32d74b"><b>完成</b><p>可以去看結果了</p></div></div></div></section>
 <section id="iphone"><div class="wrap iphone">
 <div><h2>以前不想用手機版，<br>現在手機變成遙控器</h2><p style="color:var(--dim)">手機版 Claude、Codex 不好用，是因為在小螢幕上更難找到對的那個對話。AgentJump 把 Mac 上的看板同步到 iPhone：</p><ul><li>看板和 Mac 同步，哪個在等你一目了然</li><li>需要你時才推播，處理完自動收回</li><li>等你確認的對話常駐在動態島與鎖定畫面</li><li>和 Mac 在同一個 Wi-Fi 時，直接在手機上按「允許」</li><li>點一下開到那個對話；長按可改名、移除、開新對話</li></ul>
 <p class="note">資料只存在你自己的 iCloud，不經過其他伺服器。iPhone 版需要搭配 Mac 版使用。</p><div class="cta" style="justify-content:flex-start;margin-top:18px"><span class="btn s off"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.62c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-2.99-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.39-.92-2.4-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg>iPhone 版即將上架</span></div></div>
