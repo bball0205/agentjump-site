@@ -162,6 +162,8 @@
     return { cv, nx, ny, dark };
   }
 
+  // 收成看板的進度 p：0→SUCK 吸進去，SUCK→BURST 停一拍，BURST→1 彈出來排好
+  const SUCK = 0.5, BURST = 0.56;
   function create(canvas, opt) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
     if (!gl) return null;
@@ -257,7 +259,7 @@
       const cw = opt.reduced ? 0 : 1;
       kick *= Math.exp(-dt * 3.2);
       const wantWarp = cw * clamp(kick + (sc.warp || 0), 0, 1.2); warp += (wantWarp - warp) * (1 - Math.exp(-dt * 14));
-      travel += dt * (60 + warp * 5200) * cw;
+      travel += dt * (60 + warp * 5200) * cw * (sc.dir || 1);
       const px = ptr.on ? ptr.x : W * (0.5 + 0.36 * Math.cos(t * 0.5)), py = ptr.on ? ptr.y : H * (0.5 + 0.36 * Math.sin(t * 0.77));
       if (ptr.sx < -999) { ptr.sx = px; ptr.sy = py; }
       const f = 1 - Math.exp(-dt * 11); ptr.sx += (px - ptr.sx) * f; ptr.sy += (py - ptr.sy) * f;
@@ -277,20 +279,23 @@
           const k = small ? 0.6 : clamp(W / 1440, portrait ? 0.95 : 0.7, 1.35); w = 300 * c.s * k; h = 200 * c.s * k;
           rx = c.rx + Math.sin(T * 0.3 + c.ph) * 0.06; ry = c.ry + Math.cos(T * 0.27 + c.ph) * 0.08; rz = c.rz;
           bright = mix(0.1, 1, smooth(-2300, -250, c.z));
-          const q = clamp(sc.p * 1.4 - c.delay * 0.4); alpha = mix(edge, 1, clamp(q * 4));
-          const s1 = clamp(q / 0.5), e1 = s1 * s1 * s1;
-          const s2 = clamp((q - 0.5) / 0.5), e2 = 1 - Math.pow(1 - s2, 4);
+          // 兩段：前半被吸進中間一點（由慢到快），停一拍，後半彈出來排成看板（由快到慢，由上往下一列接一列）
+          const q = clamp(clamp(sc.p / SUCK) * 1.3 - c.delay * 0.3), e1 = Math.pow(q, 3.4); alpha = mix(edge, 1, clamp(q * 4));
+          const line = sc.rows.length ? c.i % sc.rows.length : 0, s2 = clamp(clamp((sc.p - BURST) / (1 - BURST)) * 1.75 - (line / (sc.rows.length || 1)) * 0.62 - c.delay * 0.13), e2 = 1 - Math.pow(1 - s2, 5);
           if (sc.intro < 1) {
             const n = clamp(sc.intro * 1.5 - c.delay * 0.5), e = 1 - Math.pow(1 - n, 4);
             x *= e; y *= e; z = mix(-5200, z, e); rz += (1 - e) * 4; alpha *= smooth(0, 0.25, n);
           }
           if (q > 0) {
-            const tw = e1 * 2.4, cs = Math.cos(tw), sn = Math.sin(tw), X = x * cs - y * sn, Y = x * sn + y * cs;
-            x = mix(X, Math.cos(c.ph) * 40, e1); y = mix(Y, Math.sin(c.ph) * 40, e1); z = mix(z, -1500, e1); rz += tw; bright = mix(bright, 1, e1);
-            lit = e1; push = 1 - s1;
+            const breath = Math.sin(clamp(q / 0.5) * Math.PI), sh = mix(1, 0.1, e1 * e1);   // 先往外鼓一下再被吸走，越靠近中間越小
+            x *= 1 + breath * 0.07; y *= 1 + breath * 0.07; z += breath * 110; w *= sh; h *= sh;
+            const core = e1 * e1 * e1 * (1 - e2); col = mix3(col, [1, 1, 1], core * 0.85);   // 縮成一點時變成白熱的光點，停一拍時再收緊
+            const hold = mix(1, 0.3, clamp((sc.p - SUCK) / (BURST - SUCK)) * (1 - e2)), spread = 12 * hold; w *= hold; h *= hold;
+            const tw = e1 * 3.4, cs = Math.cos(tw), sn = Math.sin(tw), X = x * cs - y * sn, Y = x * sn + y * cs;
+            x = mix(X, Math.cos(c.ph) * spread, e1); y = mix(Y, Math.sin(c.ph) * spread, e1); z = mix(z, -1500, e1); rz += tw; bright = mix(bright, 1, e1);
+            lit = e1; push = 1 - q;
             if (s2 > 0 && sc.rows.length) {
-              const tr = sc.rows[c.i % sc.rows.length];
-              const back = Math.sin(s2 * Math.PI) * 260;
+              const tr = sc.rows[line], back = Math.sin(Math.pow(s2, 0.55) * Math.PI) * 400;
               x = mix(x, tr.x + tr.w / 2 - W / 2, e2); y = mix(y, H / 2 - tr.y - tr.h / 2, e2); z = mix(z, 0, e2) + back;
               w = mix(w, tr.w, e2); h = mix(h, tr.h, e2); rz = mix(rz, Math.round(rz / Math.PI) * Math.PI, e2); if (e2 > 0.995) rz = 0;
               rx = mix(rx, 0, e2); ry = mix(ry, 0, e2); row = smooth(0.35, 0.95, e2); rad = mix(12, tr.r || 14, e2);
@@ -367,5 +372,5 @@
     resize();
     return { frame, resize, kick: (v = 1) => { kick = Math.max(kick, v); }, ptr, count: N, reds: REDS, cards, get size() { return { W, H, warp, quality }; } };
   }
-  window.Space = { create, COLOR, INK, clamp, mix, smooth, mix3 };
+  window.Space = { create, COLOR, INK, clamp, mix, smooth, mix3, SUCK, BURST };
 })();

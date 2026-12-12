@@ -38,9 +38,9 @@
   }
   /// 這一輪跑完：換成下一個狀態
   function finish(r) { if (r.tail) { note(r, r.tail); r.tail = null; } set(r, r.then || 'done'); }
-  let live = false, quiet = 0, calm = 0, opened = null;
+  let live = false, quiet = 0, calm = 0, opened = null, held_ = false;   // opened：正在看的對話；held_：演示中，其他對話先別動
   setInterval(() => {
-    if (!live || document.hidden) return;
+    if (!live || document.hidden || held_) return;
     for (const r of rows) if (r.phase === 'work' && r !== opened && (r.eta -= 1) <= 0) finish(r);
     const rest = (f) => rows.filter((r) => r.phase === 'done' && r !== opened && f(r)).sort((a, b) => a.at - b.at)[0];
     // 沒有人在等授權時，過一會兒讓一個 Claude 對話再開工，接著來要授權；只有 Claude 的授權能在看板上按，所以只讓 Claude 變紅
@@ -76,7 +76,6 @@
     subs.push(draw); draw(); return box;
   }
   rows.forEach((r) => $('rows').append(rowView(r)));
-  rows.filter((r) => r.asks || r.service === 'Codex').forEach((r) => $('phoneRows').append(rowView(r)));
   rows.forEach((r) => $('notchRows').append(rowView(r)));
   const auras = [...document.querySelectorAll('.aura i')];
   const cnodes = ['block', 'ask', 'work', 'done'].map((p) => { const d = el('div'); d.dataset.p = p; const b = el('b'); d.append(b, el('span', '', I.phase[p])); $('counts').append(d); return [p, b]; });
@@ -88,7 +87,6 @@
     });
     // 瀏海背後的光：永遠是現在最急的那個狀態
     const top = ['block', 'ask', 'work', 'done'].find(count); auras.forEach((a) => a.classList.toggle('on', a.dataset.c === top));
-    const w = rows.filter((r) => r.phase === 'block'), is = $('island'); is.classList.toggle('on', w.length > 0); is.textContent = w.length ? I.island.replace('#', w.length) : '';
     document.querySelectorAll('.place').forEach((p) => { const r = byId[p.dataset.row]; p.dataset.p = r.phase; p.querySelector('em').textContent = label(r); });
   });
   emit();
@@ -99,93 +97,96 @@
 
   // ---- 跳到對話：每個工具畫成自己的視窗 ----
   const win = $('win'), frame = $('frame'), body = $('winBody'), act = $('winAct'); let from = null, shutting = false;
-  let run = 0;   // 目前播放的代號：換對話或關視窗就作廢
   const wait = (ms) => new Promise((f) => setTimeout(f, ms));
-  const tail = () => { body.scrollTop = body.scrollHeight; };
+  // 同一套內容畫在三個地方：對話視窗、手機裡的 App、Mac 上的視窗。run 是播放代號，換對話或關掉就作廢
+  const V = { el: win, body, act, run: 0, look: (r) => r.look, up: () => win.open && !shutting, leave: () => shut(), repaint: (r) => paint(r) };
+  const tail = (v) => { v.body.scrollTop = v.body.scrollHeight; };
   const VERB = { codex: { Bash: 'Ran', Edit: 'Edited', Read: 'Read' } };
   // 一行內容：「$ 指令」「@ 工具 檔案」「= 輸出」，其他是對話文字
-  function line(r, s) {
-    const term = r.look === 'term', k = s.slice(0, 2);
+  function line(look, s) {
+    const term = look === 'term', k = s.slice(0, 2);
     if (k === '= ') return el('p', 'out', s.slice(2));
     if (k !== '$ ' && k !== '@ ') return el('p', 'ai', s);
     const [name, arg] = k === '$ ' ? ['Bash', s.slice(2)] : [s.split(' ')[1], s.split(' ').slice(2).join(' ')], n = el('p', 'tool');
-    n.append(el('i'), el('b', '', VERB[r.look]?.[name] || name), term ? `(${arg})` : el('code', '', arg)); return n;
+    n.append(el('i'), el('b', '', VERB[look]?.[name] || name), term ? `(${arg})` : el('code', '', arg)); return n;
   }
   const button = (text, cls, f) => { const b = el('button', cls, text); b.addEventListener('click', f); return b; };
-  function composer(r, text, busy) {
-    if (r.look === 'term') {
+  function composer(look, text, busy) {
+    if (look === 'term') {
       const c = el('div', 'tin'), p = el('p', 'tp'); p.append(el('span', 'tx', text || ''), el('i', 'cur')); c.append(p); return [c, el('p', 'thint', busy ? '' : '? for shortcuts')];
     }
-    const c = el('div', 'comp'), row = el('div', 'crow'); c.append(el('p', 'tx' + (text ? '' : ' ph'), text || I.reply[r.look]));
-    row.append(el('span', 'plus'), el('span', 'mode', r.look === 'codex' || r.look === 'agy' ? '' : I.mode), el('span', busy ? 'send stop' : 'send')); c.append(row); return [c];
+    const c = el('div', 'comp'), row = el('div', 'crow'); c.append(el('p', 'tx' + (text ? '' : ' ph'), text || I.reply[look]));
+    row.append(el('span', 'plus'), el('span', 'mode', look === 'codex' || look === 'agy' ? '' : I.mode), el('span', busy ? 'send stop' : 'send')); c.append(row); return [c];
   }
   // 底部：依狀態換成授權詢問、等你回覆、執行中或輸入框
-  let clock0 = 0, ticker = 0;
-  function foot(r, mode) {
-    clearInterval(ticker); act.textContent = ''; act.dataset.m = mode; const term = r.look === 'term';
+  function foot(v, r, mode) {
+    clearInterval(v.tick); const { act } = v, look = v.look(r), term = look === 'term'; act.textContent = ''; act.dataset.m = mode;
     if (mode === 'block') {
-      const a = ask(r), go = (ok) => decide(r, ok);
+      const a = ask(r), go = (ok) => (v.still ? answer(r, ok) : decide(v, r, ok));
       if (term) {
         const c = el('div', 'task'); c.append(el('p', 'th', 'Bash command'), el('p', 'tc', a.c), el('p', '', 'Do you want to proceed?'));
         c.append(button('1. Yes', 'tq', () => go(true)), button(`2. Yes, and don’t ask again for ${a.c.split(' ').slice(0, 2).join(' ')} commands`, 'tq', () => go(true)), button('3. No, and tell Claude what to do differently (esc)', 'tq', () => go(false)));
         act.append(c);
       } else {
-        const c = el('div', 'perm'), b = el('div', 'pb'); b.append(button(I.deny, 'no', () => go(false)), button(I.once, 'yes', () => go(true))); c.append(el('p', '', I.perm), el('code', '', a.c), b); act.append(c, ...composer(r));
+        const c = el('div', 'perm'), b = el('div', 'pb'); b.append(button(I.deny, 'no', () => go(false)), button(I.once, 'yes', () => go(true))); c.append(el('p', '', I.perm), el('code', '', a.c), b); act.append(c, ...composer(look));
       }
     } else if (mode === 'ask') {
-      const c = el('div', term ? 'task' : 'chips'); r.opts.forEach((o, i) => c.append(button(term ? `${i + 1}. ${o}` : o, term ? 'tq' : 'opt', () => choose(r, o)))); act.append(c, ...composer(r));
+      const c = el('div', term ? 'task' : 'chips'); r.opts.forEach((o, i) => c.append(button(term ? `${i + 1}. ${o}` : o, term ? 'tq' : 'opt', () => choose(v, r, o)))); act.append(c, ...composer(look));
     } else if (mode === 'work') {
-      const s = el('p', 'busy'), tick = () => { const n = Math.round((performance.now() - clock0) / 1000); s.lastChild.textContent = term ? `Running… (${n}s · esc to interrupt)` : `${I.running} ${n}s`; };
-      s.append(el('i', 'spin'), el('span')); clock0 = performance.now(); tick(); ticker = setInterval(tick, 500); act.append(s, ...composer(r, '', true));
-    } else act.append(...composer(r));
-    tail();
+      const s = el('p', 'busy'), t0 = performance.now(), tick = () => { const n = Math.round((performance.now() - t0) / 1000); s.lastChild.textContent = v.still ? I.running : term ? `Running… (${n}s · esc to interrupt)` : `${I.running} ${n}s`; };
+      s.append(el('i', 'spin'), el('span')); tick(); if (!v.still) v.tick = setInterval(tick, 500); act.append(s, ...composer(look, '', true));
+    } else act.append(...composer(look));
+    tail(v);
   }
   /// 把接下來的內容一行一行跑出來；中途換對話或關視窗就停。播完回傳 true
-  async function play(r, lines, me) {
-    const ok = () => me === run && win.open && !shutting;
+  async function play(v, r, lines, me) {
+    const ok = () => me === v.run && v.up(), { body } = v;
     for (const s of lines) {
-      const n = line(r, s); body.append(n); tail();
+      const n = line(v.look(r), s); body.append(n); tail(v);
       if (n.className === 'tool') { n.classList.add('on'); await wait(650); n.classList.remove('on'); }
       else if (n.className === 'out') await wait(260);
-      else if (!reduced) { n.textContent = ''; for (const ch of s.match(/[\x21-\x7e]+\s?|[^]/g)) { n.textContent += ch; tail(); await wait(24); if (!ok()) return false; } await wait(200); }
+      else if (!reduced) { n.textContent = ''; for (const ch of s.match(/[\x21-\x7e]+\s?|[^]/g)) { n.textContent += ch; tail(v); await wait(24); if (!ok()) return false; } await wait(200); }
       if (!ok()) return false;
     }
     return true;
   }
   /// 按了允許或拒絕：先看到它真的跑起來，再自動回到看板（示範不用撐太久）
-  async function decide(r, ok) {
-    const me = ++run, lines = answer(r, ok); win.dataset.p = r.phase; foot(r, 'work');
-    const p = body.querySelector('.pend'); p.className = 'tool on'; await wait(ok ? 900 : 350); p.className = 'tool';
-    if (me === run && await play(r, lines, me)) leave(me);
+  async function decide(v, r, ok) {
+    const me = ++v.run, lines = answer(r, ok); v.el.dataset.p = r.phase; foot(v, r, 'work');
+    const p = v.body.querySelector('.pend'); p.className = 'tool on'; await wait(ok ? 900 : 350); p.className = 'tool';
+    if (me === v.run && await play(v, r, lines, me)) leave(v, me);
   }
-  async function choose(r, text) {
-    const me = ++run; act.querySelector('.chips,.task')?.remove();
-    const tx = act.querySelector('.tx'); tx.classList.remove('ph'); tx.textContent = '';
-    if (!reduced) for (const ch of text) { tx.textContent += ch; await wait(38); if (me !== run) return; }
-    await wait(260); if (me !== run || !win.open) return;
-    const lines = r.after; r.log = [...r.log, '> ' + text, ...lines].slice(-16); set(r, 'work', { eta: 5 }); win.dataset.p = 'work'; space?.kick(0.25);
-    body.append(el('p', 'me', text)); foot(r, 'work'); await wait(450);
-    if (me === run && await play(r, lines, me)) leave(me);
+  async function choose(v, r, text) {
+    const me = ++v.run; v.act.querySelector('.chips,.task')?.remove();
+    const tx = v.act.querySelector('.tx'); tx.classList.remove('ph'); tx.textContent = '';
+    if (!reduced) for (const ch of text) { tx.textContent += ch; await wait(38); if (me !== v.run) return; }
+    await wait(260); if (me !== v.run || !v.up()) return;
+    const lines = r.after; r.log = [...r.log, '> ' + text, ...lines].slice(-16); set(r, 'work', { eta: 5 }); if (v.still) return;
+    v.el.dataset.p = 'work'; space?.kick(0.25); v.body.append(el('p', 'me', text)); foot(v, r, 'work'); await wait(450);
+    if (me === v.run && await play(v, r, lines, me)) leave(v, me);
   }
-  async function leave(me) { clearInterval(ticker); await wait(1000); if (me === run) shut(); }
+  async function leave(v, me) { clearInterval(v.tick); await wait(1000); if (me === v.run) v.leave(); }
+  const heading = (r) => (r.look === 'term' ? `${r.project} — ✳ ${r.title}` : r.look === 'code' ? `${r.file} — ${r.project}` : r.title);
+  function talk(v, r) {
+    const { body } = v, look = v.look(r); v.el.dataset.p = r.phase;
+    body.textContent = ''; body.append(el('p', 'me', r.me)); r.log.forEach((l) => body.append(l.startsWith('> ') ? el('p', 'me', l.slice(2)) : line(look, l)));
+    if (r.phase === 'block') { const n = line(look, '$ ' + ask(r).c); n.className = 'tool pend'; body.append(n); }
+    foot(v, r, r.phase);
+  }
   const CODE = /("[^"]*")|\b(export|default|function|return|const|import|from)\b|(<\/?[A-Z]\w*|<\/?[a-z]\w*|\/?>)/g;
-  function paint(r) {
-    win.dataset.p = r.phase; frame.dataset.k = r.look; $('winIc').dataset.s = r.service; $('winApp').textContent = r.app;
-    $('winTitle').textContent = r.look === 'term' ? `${r.project} — ✳ ${r.title}` : r.look === 'code' ? `${r.file} — ${r.project}` : r.title;
-    const code = $('winCode'); code.textContent = '';
+  function source(code, r) {
+    code.textContent = '';
     (r.code || []).forEach((s) => {
       const m = /^[+-]/.test(s) ? s[0] : '', n = el('span', m === '+' ? 'add' : m ? 'del' : ''); let at = 0; const t = m ? ' ' + s.slice(1) : s;
       t.replace(CODE, (x, str, kw, tag, i) => { n.append(t.slice(at, i), el('i', str ? 'cs' : kw ? 'ck' : 'cg', x)); at = i + x.length; }); n.append(t.slice(at) || ' '); code.append(n);
     });
-    body.textContent = ''; body.append(el('p', 'me', r.me)); r.log.forEach((l) => body.append(l.startsWith('> ') ? el('p', 'me', l.slice(2)) : line(r, l)));
-    if (r.phase === 'block') { const n = line(r, '$ ' + ask(r).c); n.className = 'tool pend'; body.append(n); }
-    foot(r, r.phase);
   }
+  function paint(r) { frame.dataset.k = r.look; $('winIc').dataset.s = r.service; $('winApp').textContent = r.app; $('winTitle').textContent = heading(r); source($('winCode'), r); talk(V, r); }
   /// 打開正在跑的對話：讓它把剩下的跑完，停在結果上
-  async function watch(r) {
-    const me = ++run, lines = r.tail || []; r.tail = null; note(r, lines);
-    await wait(lines.length ? 600 : 2200); if (me !== run || !await play(r, lines, me)) return;
-    await wait(300); if (me === run && win.open) { finish(r); paint(r); }
+  async function watch(v, r) {
+    const me = ++v.run, lines = r.tail || []; r.tail = null; note(r, lines);
+    await wait(lines.length ? 600 : 2200); if (me !== v.run || !await play(v, r, lines, me)) return;
+    await wait(300); if (me === v.run && v.up()) { finish(r); v.repaint(r); }
   }
   const spot = () => {
     let a = from?.isConnected ? from.getBoundingClientRect() : null;
@@ -194,15 +195,15 @@
     return `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})`;
   };
   function open(r, btn) {
-    const a = btn.getBoundingClientRect(); closeNotch(); retract(r.id); run++; opened = r; from = btn; shutting = false; win.classList.remove('closing'); if (!win.open) win.showModal(); body.focus({ preventScroll: true }); paint(r); space?.kick(1);
+    const a = btn.getBoundingClientRect(); closeNotch(); retract(r.id); V.run++; opened = r; from = btn; shutting = false; win.classList.remove('closing'); if (!win.open) win.showModal(); body.focus({ preventScroll: true }); paint(r); space?.kick(1);
     if (!reduced) {
       const b = frame.getBoundingClientRect();
       frame.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.16,1.1,.3,1)' });
     }
-    if (r.phase === 'work') watch(r);
+    if (r.phase === 'work') watch(V, r);
   }
   function shut() {
-    if (!win.open || shutting) return; run++; clearInterval(ticker); if (reduced) { win.close(); return; }
+    if (!win.open || shutting) return; V.run++; clearInterval(V.tick); if (reduced) { win.close(); return; }
     shutting = true; win.classList.add('closing');
     const an = frame.animate([{ transform: 'none', opacity: 1 }, { transform: spot(), opacity: 0.1 }], { duration: 380, easing: 'cubic-bezier(.5,0,.7,.4)', fill: 'forwards' });
     const end = () => { if (!shutting) return; shutting = false; win.close(); an.cancel(); }; an.onfinish = end; setTimeout(end, 600);
@@ -215,7 +216,7 @@
     if (d) { e.preventDefault(); q[(Math.max(0, i) + d + q.length) % q.length].focus(); } else if (e.key === 'Enter' && i < 0) { e.preventDefault(); q[0].click(); }
   });
   win.addEventListener('cancel', (e) => { e.preventDefault(); shut(); });
-  win.addEventListener('close', () => { run++; clearInterval(ticker); opened = null; win.classList.remove('closing'); from?.focus({ preventScroll: true }); flush(); });
+  win.addEventListener('close', () => { V.run++; clearInterval(V.tick); opened = null; win.classList.remove('closing'); from?.focus({ preventScroll: true }); flush(); });
   win.addEventListener('click', (e) => { if (e.target === win) shut(); }); $('winClose').addEventListener('click', shut); $('winBack').addEventListener('click', shut);
 
   // ---- 通知：規則、文字和 App 相同。變成需要確認、待決策、剛做完時跳出；狀態變了或點開看過就收回 ----
@@ -232,7 +233,7 @@
     const b = el('div', 'ban'), main = el('button', 'bm'), txt = el('span', 'bt'), img = el('img'); img.src = document.querySelector('.brand img').src; img.alt = '';
     const src = [r.cli ? 'Claude CLI' : r.service, r.project, r.place].join(' · ');
     txt.append(el('b', '', I.note[r.phase].replace('#', r.title))); if (mac && r.phase === 'block') txt.append(el('span', '', 'Bash  ' + ask(r).c)); txt.append(el('span', '', (r.phase === 'block' ? I.auth + ' — ' : '') + src));
-    main.append(img, txt, el('time', '', I.now)); main.addEventListener('click', () => open(r, main)); b.append(main);
+    main.append(img, txt, el('time', '', I.now)); main.addEventListener('click', () => (mac ? open(r, main) : fromAlert(r))); b.append(main);
     if (mac) {
       const x = button('', 'bx', () => retract(r.id)); x.setAttribute('aria-label', I.close); b.append(x);
       if (r.phase === 'block') {
@@ -251,7 +252,7 @@
   subs.push(() => rows.forEach((r) => {
     const a = was[r.id]; if (a === r.phase) return; was[r.id] = r.phase; retract(r.id); held.delete(r.id);
     if (r === opened || !(r.phase === 'block' || r.phase === 'ask' || (r.phase === 'done' && (a === 'work' || a === 'block')))) return;
-    if (win.open) held.add(r.id); else post(r);
+    if (win.open || held_) held.add(r.id); else post(r);
   }));
 
   // ---- 瀏海 ----
@@ -285,11 +286,18 @@
     gliding = true; const go = (t) => { const k = clamp((t - t0) / ms); scrollTo(0, a + (y - a) * ease(k)); if (k < 1) anim = requestAnimationFrame(go); else gliding = false; };
     anim = requestAnimationFrame(go);
   }
-  ['wheel', 'touchstart'].forEach((n) => addEventListener(n, () => { cancelAnimationFrame(anim); gliding = false; }, { passive: true }));
+  ['wheel', 'touchstart'].forEach((n) => addEventListener(n, () => { cancelAnimationFrame(anim); gliding = false; drive = null; }, { passive: true }));
   const boardY = () => vh() * 1.75;
-  // 收成看板：先加速吸進去，光條飛回來排成看板那一段放慢，讓人看清楚
-  const slowmo = (k) => (k < 0.36 ? 0.45 * Math.pow(k / 0.36, 1.6) : 1 - 0.55 * Math.pow(1 - (k - 0.36) / 0.64, 1.3));
-  const jump = () => { if (!gliding) glide(boardY(), 4800, slowmo); };
+  // 收成看板分三拍：吸進去（位置由慢到快）、停一下、彈出來排好（由快到慢）。時間只決定現在播到哪，快慢寫在 space.js 的隊形裡
+  const { SUCK, BURST } = window.Space, T_IN = 2000, T_HOLD = 360, T_OUT = 1900;
+  let drive = null;
+  const beat = (ms) => (ms < T_IN ? SUCK * ms / T_IN : ms < T_IN + T_HOLD ? SUCK + (BURST - SUCK) * (ms - T_IN) / T_HOLD : Math.min(1, BURST + (1 - BURST) * (ms - T_IN - T_HOLD) / T_OUT));
+  const jump = () => {
+    if (gliding) return; if (reduced) { scrollTo(0, boardY()); return; }
+    const t0 = performance.now() - (p < SUCK ? p / SUCK * T_IN : T_IN + T_HOLD); gliding = true;
+    const go = (now) => { drive = beat(now - t0); scrollTo(0, vh() * (0.04 + 1.5 * drive)); if (drive < 1) anim = requestAnimationFrame(go); else { drive = null; glide(boardY(), 350); } };
+    anim = requestAnimationFrame(go);
+  };
   $('jumpBtn').addEventListener('click', jump);
   document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
     const id = a.getAttribute('href').slice(1), n = $(id); if (!n) return; e.preventDefault(); closeNotch();
@@ -320,11 +328,147 @@
     inp.addEventListener('input', draw); draw();
   });
 
-  // ---- 手機傾斜 ----
-  const hold = $('hold'), phone = $('phone');
+  // ---- 手機與 Mac：畫面、文字與規則照 iPhone App。「跳到 Mac」關＝在手機打開，開＝請 Mac 打開 ----
+  const duo = $('duo'), hold = $('hold'), phone = $('phone'), screen_ = $('screen'), pBoard = $('pBoard'), pChat = $('pChat'), pDialog = $('pDialog'), pAlert = $('pAlert'), finger = $('finger'), mdesk = $('mdesk');
+  const H_ = I.ph, APP = { Claude: 'Claude', Codex: 'ChatGPT', Antigravity: 'Antigravity' };
+  let toMac = false, noRemind = false, act_ = 0, seen = false, toastT = 0, pk = 1;
+  const direct = (r) => r.service === 'Codex' || (r.service === 'Claude' && !r.cli);   // 手機能不能直接開到那個對話（終端機那個沒開 Remote Control）
+  const chipText = (r) => (toMac ? H_.chip_mac : direct(r) ? H_.chip : H_.only.replace('#', APP[r.service]));
+  const DESK = '<svg viewBox="0 0 16 14" aria-hidden="true"><path fill-rule="evenodd" d="M2 .8h12A1.200 1.200 0 0 1 15.200 2v7A1.200 1.200 0 0 1 14 10.200H9.500l.3 1.600h1.400V13H4.800v-1.200h1.400l.3-1.600H2A1.200 1.200 0 0 1 .8 9V2A1.200 1.200 0 0 1 2 .8zm.3 1.500v5.400h11.400V2.300z"/></svg>';
+  const GO = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 8 8 2M3.200 2H8v4.800" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const INFO = '<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.200"/><path d="M6 5.300v3.200M6 3.400v.1" stroke="currentColor" stroke-width="1.400" stroke-linecap="round"/></svg>';
+
+  function phoneRow(r) {
+    const box = el('div', 'pitem'), card = el('button', 'rowbox pcard'), t = el('span', 't'), ic = el('span', 'ic'), m = el('span', 'm'), b = el('span', 'ps'), st = el('span', 'st'), sy = el('span', 'sy'), sx = el('span', 'sx'), tm = el('span', 'tm'), chip = el('span', 'chip');
+    ic.dataset.s = r.service; t.append(el('i', 'dot'), ic, el('span', 'tt', r.title)); m.append(el('b', '', r.project), el('span', '', r.place));
+    if (r.ctx) { const c = el('span', 'ctx', r.ctx + '%'), k = el('span', 'cache' + (r.cache <= 10 ? ' low' : '')); c.style.setProperty('--p', r.ctx); k.innerHTML = svg(BOLT); k.append(H_.min.replace('#', r.cache)); m.append(c, k); }
+    st.append(sy, sx); b.append(st, tm, chip); card.append(t, m, b); card.addEventListener('click', () => tapCard(r, card)); box.append(card);
+    const ap = el('div', 'pap'), inner = el('div'), q = el('div', 'pq'), cmd = el('code'), say = (ok) => { answer(r, ok); toast(ok ? H_.allowed : H_.denied); };
+    q.append(cmd, button(I.deny, 'no', () => say(false)), button(I.allow, 'yes', () => say(true))); inner.append(q); ap.append(inner); box.append(ap);
+    let last = '', mode = null;
+    const draw = () => {
+      if (last !== r.phase) sy.innerHTML = SYM[r.phase];
+      card.dataset.p = r.phase; sx.textContent = r.phase === 'block' ? H_.auth : I.phase[r.phase]; tm.textContent = (r.phase === 'work' ? H_.sent : H_.stopped).replace('#', clock(r.at));
+      if (mode !== toMac) { mode = toMac; chip.innerHTML = toMac ? DESK : direct(r) ? GO : INFO; chip.append(chipText(r)); chip.className = 'chip' + (toMac ? ' tomac' : direct(r) ? '' : ' weak'); }
+      const can = r.phase === 'block'; box.classList.toggle('can', can); inner.inert = !can; if (can) { cmd.textContent = ''; cmd.append(el('b', '', 'Bash'), '  ' + ask(r).c); }
+      if (last && last !== r.phase && !reduced) card.animate([{ filter: 'brightness(1.7)' }, { filter: 'none' }], { duration: 700, easing: 'ease-out' });
+      last = r.phase;
+    };
+    subs.push(draw); draw(); r.item = box; r.card = card; return box;
+  }
+  // 排序和 App 的預設一樣：需要確認、待決策、作業中、完成，待命最後；同一種狀態新的在前
+  const RANK = ['block', 'ask', 'work', 'done', 'idle'], sorted = () => [...rows].sort((a, b) => RANK.indexOf(a.phase) - RANK.indexOf(b.phase) || b.at - a.at);
+  const pRows = $('phoneRows'); sorted().forEach((r) => pRows.append(phoneRow(r)));
+  const order = () => {
+    const want = sorted().map((r) => r.item); if (want.every((n, i) => pRows.children[i] === n)) return;
+    const was = new Map(want.map((n) => [n, n.offsetTop])), y = $('pList').scrollTop; want.forEach((n) => pRows.append(n)); $('pList').scrollTop = y;
+    if (!reduced) want.forEach((n) => { const d = was.get(n) - n.offsetTop; if (d) n.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,.9,.3,1)' }); });
+  };
+  function toast(text) { const n = $('pToast'); n.textContent = text; n.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => n.classList.remove('on'), 2800); }
+
+  // 動態島：App 在前面時是空的；切到別的 App，才顯示有幾個對話在等你
+  const island = () => {
+    const w = rows.filter((r) => r.phase === 'block' || r.phase === 'ask'), is = $('island'), on = w.length > 0 && pChat.classList.contains('on'); is.classList.toggle('on', on);
+    if (on) { const p = w.some((r) => r.phase === 'block') ? 'block' : 'ask'; is.dataset.p = p; is.firstChild.innerHTML = SYM[p]; is.lastChild.textContent = w.length; }
+  };
+  const layers = () => { const over = pDialog.classList.contains('on') || pAlert.classList.contains('on'), chat = pChat.classList.contains('on'); pBoard.inert = over || chat; pChat.inert = !chat; pDialog.inert = !pDialog.classList.contains('on'); pAlert.inert = !pAlert.classList.contains('on'); $('crumb').classList.toggle('on', chat); $('crumb').inert = !chat; island(); };
+  const show = (n, on) => { n.classList.toggle('on', on); layers(); };
+
+  function setMac(on) {
+    toMac = on; $('phoneSwitch').setAttribute('aria-checked', on); $('bigSwitch').setAttribute('aria-checked', on); $('bigState').textContent = on ? H_.on : H_.off; duo.classList.toggle('tomac', on);
+    $('jumpSay').textContent = on ? H_.say_on : H_.say_off; emit();
+  }
+  // 和 App 一樣：第一次打開會先說明需要什麼
+  const pick_ = () => { if (toMac) setMac(false); else if (noRemind) setMac(true); else show(pDialog, true); };
+  $('phoneSwitch').addEventListener('click', pick_); $('bigSwitch').addEventListener('click', () => { if (pChat.classList.contains('on')) goBack(); show(pDialog, false); setMac(!toMac); });
+  $('pdNo').addEventListener('click', () => show(pDialog, false)); $('pdYes').addEventListener('click', () => { show(pDialog, false); setMac(true); });
+  pDialog.addEventListener('click', (e) => { if (e.target === pDialog) show(pDialog, false); });
+  $('pdSkip').addEventListener('click', () => { noRemind = !noRemind; $('pdSkip').setAttribute('aria-checked', noRemind); });
+
+  // 在手機打開：滑到 Claude 或 ChatGPT 的那個對話，左上角出現「回到 AgentJump」
+  const PV = { el: pChat, body: $('pBody'), act: $('pAct'), run: 0, look: (r) => (r.service === 'Codex' ? 'codex' : 'claude'), up: () => pChat.classList.contains('on'), leave: () => goBack(), repaint: (r) => talk(PV, r) };
+  function openOnPhone(r) {
+    retract(r.id); PV.run++; opened = r; pChat.dataset.k = PV.look(r); $('pIc').dataset.s = r.service; $('pTitle').textContent = r.title; talk(PV, r); show(pChat, true); tail(PV);
+    $('jumpSay').textContent = H_.did_phone.replace('#', APP[r.service]); if (r.phase === 'work') watch(PV, r);
+  }
+  function openApp(r) {   // 只能開到 App 首頁
+    PV.run++; pChat.dataset.k = 'claude'; $('pIc').dataset.s = r.service; $('pTitle').textContent = r.service === 'Antigravity' ? 'antigravity.google' : APP[r.service]; $('pBody').textContent = ''; $('pAct').textContent = ''; if (r.service !== 'Antigravity') $('pAct').append(...composer('claude')); show(pChat, true);
+  }
+  function goBack() { if (!pChat.classList.contains('on')) return; PV.run++; clearInterval(PV.tick); opened = null; show(pChat, false); if (!win.open && !held_) flush(); }
+  $('crumb').addEventListener('click', goBack); $('pBack').addEventListener('click', goBack);
+
+  // Mac 的桌面：先有幾個開著的視窗；請它打開時，那個對話的視窗會到最前面
+  const wins = new Map();
+  function macWindow(r) {
+    const f = el('div', 'frame mwin'), bar = el('div', 'wbar'), tl = el('span', 'tl'), ic = el('span', 'ic'), main = el('div', 'wmain'), code = el('pre', 'wcode'), chat = el('div', 'wchat'), body = el('div', 'wbody'), act = el('div', 'wact');
+    tl.append(el('i'), el('i'), el('i')); ic.dataset.s = r.service; bar.append(tl, ic, el('b', '', heading(r))); chat.append(body, act); main.append(code, chat); f.append(bar, main); f.dataset.k = r.look; source(code, r);
+    const v = { el: f, body, act, still: true, run: 0, look: (x) => x.look, up: () => true }; let last = '';
+    const draw = () => { const k = r.phase + r.log.length; if (k !== last) { last = k; talk(v, r); } }; draw(); wins.set(r.id, { f, draw, v }); return f;
+  }
+  ['r4', 'r3', 'r6'].forEach((id) => mdesk.append(macWindow(byId[id]))); mdesk.inert = true;
+  const front = (r) => { const w = wins.get(r.id)?.f || macWindow(r); mdesk.querySelector('.top')?.classList.remove('top'); mdesk.append(w); w.classList.add('top'); wins.get(r.id).draw(); tail(wins.get(r.id).v); $('mfront').textContent = { term: 'Terminal', code: 'Code', codex: 'ChatGPT', agy: 'Antigravity' }[r.look] || 'Claude'; return w; };
+  const mini = ['block', 'ask', 'work', 'done'].map((p) => { const c = el('span', 'cnt'), b = el('b'); c.dataset.c = p; c.append(el('i'), b); $('mnotch').append(c); return [p, b, c]; });
+  subs.push(() => { wins.forEach((w) => w.draw()); mini.forEach(([p, b, c]) => { const n = count(p); b.textContent = n; c.hidden = !n; }); order(); island(); });
+
+  let macT = 0; const tuck = () => { clearTimeout(macT); $('mac').classList.remove('show'); };
+  $('mac').addEventListener('pointerdown', tuck); hold.addEventListener('pointerdown', tuck);
+  async function openOnMac(r, card) {
+    retract(r.id); $('mac').classList.add('show'); clearTimeout(macT); macT = setTimeout(tuck, 4600);   // 窄螢幕平常不放 Mac，開的時候才滑下來
+    const a = card.getBoundingClientRect();
+    if (!reduced) {
+      await wait(30); const d = duo.getBoundingClientRect(), s = mdesk.getBoundingClientRect(), c = card.cloneNode(true), w = card.offsetWidth, h = card.offsetHeight, k = a.width / w, x0 = a.left - d.left, y0 = a.top - d.top, W = s.width * 0.62, x1 = s.left - d.left + s.width * 0.08, y1 = s.top - d.top + s.height * 0.2, at = (x, y, sx, sy, rot) => `translate(${x}px,${y}px) rotate(${rot}deg) scale(${sx},${sy})`;
+      c.className = 'rowbox pcard fly'; c.style.width = w + 'px'; c.style.height = h + 'px'; c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; duo.append(c);
+      const an = c.animate([{ transform: at(x0, y0, k, k, 0), opacity: 1, easing: 'cubic-bezier(.3,0,.8,.5)' }, { transform: at((x0 + x1) / 2 + 20, Math.min(y0, y1) - 46, k * 1.1, k * 1.1, -7), opacity: 1, offset: 0.46, easing: 'cubic-bezier(.2,.5,.2,1)' }, { transform: at(x1, y1, W / w, W / w * 1.5, 0), opacity: 0.15 }], { duration: 760, fill: 'forwards' });
+      await wait(640); const f = front(r); $('mac').dataset.p = r.phase; f.animate([{ transform: 'translateY(18px) scale(.9)', opacity: 0.2, filter: 'brightness(2)' }, { transform: 'none', opacity: 1, filter: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,1.2,.3,1)' }); an.finished.then(() => c.remove());
+    } else front(r);
+    toast(H_.opened.replace('{m}', H_.mac).replace('{t}', r.title)); $('jumpSay').textContent = H_.did_mac;
+  }
+  function tapCard(r, card) {
+    if (toMac) { openOnMac(r, card); return; }
+    if (direct(r)) { openOnPhone(r); return; }
+    const agy = r.service === 'Antigravity'; $('paMsg').textContent = (agy ? H_.no_agy : H_.no_rc).replace('#', r.title); $('paGo').textContent = H_.anyway.replace('#', APP[r.service]); $('paGo').onclick = () => { show(pAlert, false); openApp(r); }; show(pAlert, true);
+  }
+  $('paNo').addEventListener('click', () => show(pAlert, false));
+  // 點手機的通知：那一列可以直接按允許或拒絕時就留在 App，其他照「跳到 Mac」的設定打開
+  function fromAlert(r) { retract(r.id); goBack(); show(pAlert, false); show(pDialog, false); if (r.phase === 'block') $('pList').scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); else tapCard(r, r.card); }
+
+  // ---- 自動演示：一根手指照順序操作這支手機；訪客一碰就停 ----
+  const stop = () => { act_++; held_ = false; finger.classList.remove('on', 'down'); document.querySelectorAll('[data-play]').forEach((b) => b.classList.remove('on')); };
+  async function demo(kind, auto) {
+    stop(); const me = act_, ok = () => me === act_, where = hold.getBoundingClientRect(), aim = innerWidth > 820 ? 56 : 48;
+    if (!auto && (where.top < 30 || where.bottom > innerHeight + 8)) { glide(scrollY + where.top - Math.max(aim, (innerHeight + 38 - where.height) / 2), 700); await wait(760); if (act_ !== me) return false; held_ = true; }   // 先把手機捲到看得見的地方
+    const btn = document.querySelector(`[data-play=${kind}]`); held_ = true; btn.classList.add('on'); phone.style.transform = '';
+    const tap = async (n, ms = 620) => {
+      const s = screen_.getBoundingClientRect(), b = n.getBoundingClientRect(), k = s.width / screen_.offsetWidth; finger.style.transform = `translate(${(b.left + b.width * 0.5 - s.left) / k}px,${(b.top + b.height * 0.5 - s.top) / k}px)`; finger.classList.add('on');
+      await wait(ms); if (!ok()) return false; finger.classList.add('down'); await wait(190); if (!ok()) return false; n.click(); finger.classList.remove('down'); await wait(260); return ok();
+    };
+    show(pDialog, false); show(pAlert, false); if (pChat.classList.contains('on')) { goBack(); await wait(480); if (!ok()) return false; }
+    $('pList').scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); finger.style.transform = 'translate(174px,520px)'; await wait(420); if (!ok()) return false;
+    const want = kind === 'mac';
+    if (toMac !== want) {
+      if (!await tap($('phoneSwitch'), 800)) return false;
+      if (want && pDialog.classList.contains('on')) { await wait(900); if (!ok() || !await tap($('pdYes'), 700)) return false; }
+      await wait(650); if (!ok()) return false;
+    }
+    const r = sorted().find(direct); if (!await tap(r.card, 800)) return false;
+    finger.classList.remove('on'); await wait(want ? 2600 : 2900); if (!ok()) return false;
+    if (!want && !await tap($('crumb'), 700)) return false;
+    await wait(400); if (ok()) { stop(); flush(); } return true;
+  }
+  document.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', () => { seen = true; demo(b.dataset.play); }));
+  [hold, $('bigSwitch')].forEach((n) => n.addEventListener('pointerdown', (e) => { if (e.isTrusted) { seen = true; stop(); } }, true));
+  if (!reduced) new IntersectionObserver(async ([e]) => { if (!e.isIntersecting || seen) return; seen = live = true; await wait(500); if (await demo('phone', true)) { await wait(500); if (!held_) demo('mac', true); } }, { threshold: 0.7 }).observe(hold);
+
+  // 手機和 Mac 的大小：看得完整、又盡量大
+  const fit = () => {
+    const W = duo.clientWidth, wide = innerWidth > 820; pk = clamp((innerHeight - (wide ? 110 : 76)) / 772, 0.74, wide ? 1 : 0.94); if (!wide) pk = Math.min(pk, W / 370);
+    const ms = wide ? clamp((W - 370 * pk + 96) / 784, 0.5, 0.9) : W / 520; duo.style.setProperty('--pk', pk); duo.style.setProperty('--ms', ms);
+  };
+  addEventListener('resize', fit); fit(); setMac(false); layers();
+
   if (fine && !reduced) addEventListener('pointermove', (e) => {
-    const r = hold.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh()) return;
-    phone.style.transform = `rotateY(${clamp((e.clientX - r.left - r.width / 2) / innerWidth, -0.6, 0.6) * 34}deg) rotateX(${clamp((r.top + r.height / 2 - e.clientY) / innerHeight, -0.6, 0.6) * 16}deg)`;
+    const r = hold.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh() || finger.classList.contains('on')) return;
+    phone.style.transform = `rotateY(${clamp((e.clientX - r.left - r.width / 2) / innerWidth, -0.6, 0.6) * 18}deg) rotateX(${clamp((r.top + r.height / 2 - e.clientY) / innerHeight, -0.6, 0.6) * 9}deg)`;
   }, { passive: true });
 
   // ---- 拖進資料夾就下載 ----
@@ -366,12 +510,15 @@
   drawScore();
   const islot = $('iconslot');
 
+  // 星空的速度跟著隊形走：越吸越快、停一拍時靜下來、彈出來那一下最快
+  const rush = (p) => (p < 0.02 || p >= 1 ? 0 : p < SUCK ? Math.pow(p / SUCK, 3) * 0.95 : p < BURST ? 0.03 : 1.15 * Math.exp(-5 * (p - BURST) / (1 - BURST)));
+
   function loop(now) {
     const dt = Math.min(0.05, (now - prev) / 1000); prev = now; t += dt;
     const H = vh(), y = scrollY, vel = Math.abs(y - lastY) / Math.max(dt, 0.008) / H; lastY = y;
     if (space && (canvas.clientWidth !== lastW || canvas.clientHeight !== lastH)) { lastW = canvas.clientWidth; lastH = canvas.clientHeight; space.resize(); }
     if (intro < 1) intro = Math.min(1, intro + dt / 2.1);
-    const pt = reduced ? (y > H * 0.5 ? 1 : 0) : clamp((y - H * 0.04) / (H * 1.5)); p += (pt - p) * (reduced ? 1 : 1 - Math.exp(-dt * 10)); if (Math.abs(pt - p) < 0.0008) p = pt;
+    const pt = reduced ? (y > H * 0.5 ? 1 : 0) : clamp((y - H * 0.04) / (H * 1.5)); if (drive != null) p = drive; else { p += (pt - p) * (reduced ? 1 : 1 - Math.exp(-dt * 10)); if (Math.abs(pt - p) < 0.0008) p = pt; }
     const sr = statesEl.getBoundingClientRect(), fr = finale.getBoundingClientRect(), hr = hero.getBoundingClientRect();
 
     const out = smooth(0.06, 0.3, p), inn = smooth(0.9, 0.99, p);
@@ -406,9 +553,9 @@
           bg: { a: colors[ki], b: colors[Math.min(3, ki + 1)], top: INK, split: sr.top, x: L.left + L.width / 2, y: L.top + L.height / 2, r: wipe > 0 ? wipe * R : -9 } });
       } else if (hr.bottom > 0) {
         canvas.style.visibility = '';
-        const R = []; if (p > 0.3) for (const n of $('rows').children) { const b = n.getBoundingClientRect(); if (b.width && n.offsetParent) R.push({ x: b.left, y: b.top, w: b.width, h: b.height, r: 12, state: n.dataset.p }); }
+        const R = []; if (p > SUCK * 0.8) for (const n of $('rows').children) { const b = n.getBoundingClientRect(); if (b.width && n.offsetParent) R.push({ x: b.left, y: b.top, w: b.width, h: b.height, r: 12, state: n.dataset.p }); }
         const hunt = p < 0.05 && intro >= 1; if (hunt && space.ptr.on && !huntStart) huntStart = t; if (hunt && huntStart && found < reds) huntTime = t - huntStart;
-        const got = space.frame(t, dt, { mode: 'hero', p, rows: R, intro, hunt, warp: Math.max(Math.sin(p * Math.PI) * 0.75 * (p > 0.02 && p < 0.98 ? 1 : 0), (1 - intro) * 0.9, p < 1 ? Math.min(0.3, vel * 0.1) : 0), bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
+        const got = space.frame(t, dt, { mode: 'hero', p, rows: R, intro, hunt, dir: p > 0.02 && p < BURST ? -1 : 1, warp: Math.max(rush(p), (1 - intro) * 0.9, p < 1 && drive == null ? Math.min(0.3, vel * 0.1) : 0), bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
         if (got.length) { found += got.length; drawScore(); verdict.textContent = found === reds ? fill(I.verdict_all, { s: Math.round(huntTime), n: total }) : fill(I.verdict_some, { s: Math.max(1, Math.round(huntTime)), a: found, b: reds }); }
       } else if (fr.top < H) {
         canvas.style.visibility = ''; const s = islot.getBoundingClientRect(); kickFinale *= Math.exp(-dt * 2);
