@@ -33,7 +33,40 @@
   const count = (p) => rows.filter((r) => r.phase === p).length;
   const ask = (r) => r.asks[r.cmd % r.asks.length];
   const note = (r, lines) => { r.log = [...r.log, ...lines].slice(-16); };
-  function set(r, phase, extra) { Object.assign(r, { phase, at: Date.now(), then: '' }, extra); emit(); }
+  function set(r, phase, extra) { Object.assign(r, { phase, at: Date.now(), then: '', mine: false, off: false }, extra); emit(); }
+  // 點狀態膠囊，規則和 App 相同：「完成」「待決策」設為待命（排到最下面），已經是待命的才從狀態板移除；還在進行的不能點，等於點整列
+  // mine＝訪客設的待命；off＝已從狀態板移除；going＝正在淡出
+  const canTap = (r) => !r.off && !r.going && (r.phase === 'ask' || r.phase === 'done' || r.phase === 'idle');
+  // 點的位置在不在膠囊上。用座標判斷：按鈕裡的元素在各家瀏覽器收到的點擊目標不一致；鍵盤和程式觸發的點擊座標是 0，不算
+  const onPill = (e, st) => { const b = st.getBoundingClientRect(), pad = 5; return !!(e.clientX || e.clientY) && b.width > 0 && e.clientX > b.left - pad && e.clientX < b.right + pad && e.clientY > b.top - pad && e.clientY < b.bottom + pad; };
+  /// 回傳做了什麼：'idle' 設為待命、'off' 移除、'wait' 連點兩下不算、'' 這個狀態不能點
+  function tapStatus(r) {
+    if (!canTap(r)) return r.going ? 'wait' : '';
+    if (r.phase !== 'idle') { retract(r.id); set(r, 'idle', { mine: true }); return 'idle'; }
+    if (r.mine && Date.now() - r.at < 1000) return 'wait';   // 剛設為待命就又點到：不要接著把它移除
+    const gone = () => { r.going = false; r.off = true; r.at = Date.now(); emit(); };
+    if (reduced) { gone(); return 'off'; }
+    r.going = true; const out = r.boxes.filter((n) => n.isConnected).map((n) => n.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.97)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' }));
+    setTimeout(() => { gone(); out.forEach((a) => a.cancel()); }, 210); return 'off';   // 用計時器而不是等動畫結束：分頁在背景時動畫不會走完
+  }
+  // 清單排成 want 的順序，不在裡面的拿掉；位置變了的滑過去，回到板上的淡入
+  function reorder(list, want, scroller) {
+    const now = [...list.children]; if (now.length === want.length && want.every((n, i) => now[i] === n)) return;
+    const was = new Map(now.map((n) => [n, n.offsetTop])), y = scroller ? scroller.scrollTop : 0;
+    // 只搬位置不對的；搬動會讓裡面的按鈕失去鍵盤焦點，搬完放回去
+    const held = list.contains(document.activeElement) ? document.activeElement : null;
+    now.forEach((n) => { if (!want.includes(n)) n.remove(); }); want.forEach((n, i) => { if (list.children[i] !== n) list.insertBefore(n, list.children[i] || null); });
+    if (scroller) scroller.scrollTop = y; if (held && held.isConnected && document.activeElement !== held) held.focus({ preventScroll: true });
+    if (reduced || !now.length) return;
+    want.forEach((n) => { const d = was.has(n) ? was.get(n) - n.offsetTop : 0; if (d) n.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,.9,.3,1)' }); else if (!was.has(n)) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' }); });
+  }
+  const rowOf = new WeakMap();
+  /// 膠囊旁邊給鍵盤和螢幕閱讀器用的按鈕（滑鼠和手指直接點膠囊）。回傳更新它的函式：can＝這個狀態現在能不能點
+  function statusButton(r, box, done) {
+    const sb = el('button', 'stb'); box.append(sb); (r.boxes ||= []).push(box);
+    sb.addEventListener('click', () => { const near = box.nextElementSibling || box.previousElementSibling, did = tapStatus(r); done?.(did); if (did === 'off') near?.querySelector('button')?.focus({ preventScroll: true }); });
+    return (can) => { sb.hidden = !can; sb.textContent = can ? (r.phase === 'idle' ? I.tap.off_x : I.tap.idle_x).replace('#', r.title) : ''; };
+  }
   /// 回答授權：允許就繼續跑，拒絕的話 Claude 會停下來問你接下來怎麼做
   function answer(r, ok) {
     const a = ask(r), lines = ok ? a.run : I.denied.log; note(r, ['$ ' + a.c, ...lines]);
@@ -47,16 +80,18 @@
     if (!live || document.hidden || held_) return;
     for (const r of rows) if (r.phase === 'work' && r !== opened && (r.eta -= 1) <= 0) finish(r);
     const rest = (f) => rows.filter((r) => r.phase === 'done' && r !== opened && f(r)).sort((a, b) => a.at - b.at)[0];
+    // 沒有「完成」的可以再開工時，輪到訪客設為待命或移除、放了半分鐘以上的：和 App 一樣，又開始工作就解除待命、回到狀態板
+    const back = (f) => rows.filter((r) => (r.mine || r.off) && !r.going && Date.now() - r.at > 3e4 && f(r)).sort((a, b) => a.at - b.at)[0];
     // 沒有人在等授權時，過一會兒讓一個 Claude 對話再開工，接著來要授權；只有 Claude 的授權能在看板上按，所以只讓 Claude 變紅
     quiet = rows.some((r) => r.phase === 'block' || r.then === 'block') ? 0 : quiet + 1;
-    if (quiet > 5) { const r = rest((x) => x.asks); if (r) { set(r, 'work', { eta: 5, then: 'block' }); quiet = 0; } }
+    if (quiet > 5) { const r = rest((x) => x.asks) || back((x) => x.asks); if (r) { set(r, 'work', { eta: 5, then: 'block' }); quiet = 0; } }
     calm = count('work') ? 0 : calm + 1;
-    if (calm > 9) { const r = rest((x) => !x.asks) || rest(() => true); if (r) { r.tail = I.rows.find((x) => x.id === r.id).tail || null; set(r, 'work', { eta: 8 }); } calm = 0; }
+    if (calm > 9) { const r = rest((x) => !x.asks) || rest(() => true) || back(() => true); if (r) { r.tail = I.rows.find((x) => x.id === r.id).tail || null; set(r, 'work', { eta: 8 }); } calm = 0; }
   }, 1000);
 
   // 一張對話卡片：看板、手機、瀏海共用，版面照 App 的卡片（燈號、服務標誌、標題、專案列、狀態膠囊、時間、允許／拒絕）
   function rowView(r) {
-    const box = el('div', 'rowbox'), b = el('button', 'row'); box.append(b);
+    const box = el('div', 'rowbox'), b = el('button', 'row'); box.append(b); rowOf.set(box, r); const sb = statusButton(r, box);
     const main = el('span', 'main'), t = el('span', 't'), ic = el('span', 'ic'); ic.dataset.s = r.service; ic.setAttribute('role', 'img'); ic.setAttribute('aria-label', r.service); t.append(ic, el('span', 'tt', r.title));
     const m = el('span', 'm'); m.append(el('b', '', r.project), el('span', '', where(r)));
     if (r.ctx) {
@@ -64,7 +99,7 @@
       k.innerHTML = svg(BOLT); k.append(I.cache.replace('#', r.cache)); m.append(c, k);
     }
     main.append(t, m); const side = el('span', 'side'), st = el('span', 'st'), sy = el('span', 'sy'), sx = el('span', 'sx'), tm = el('span', 'tm'); st.append(sy, sx); side.append(st, tm); b.append(el('i', 'dot'), main, side);
-    b.addEventListener('click', () => open(r, b));
+    b.addEventListener('click', (e) => { if (!(onPill(e, st) && tapStatus(r))) open(r, b); });
     const ap = el('div', 'approve'), inner = el('div'), cmd = el('code'), no = el('button', 'no', I.deny), yes = el('button', 'yes', I.allow);
     inner.append(cmd, no, yes); ap.append(inner); box.append(ap);
     no.addEventListener('click', () => answer(r, false)); yes.addEventListener('click', () => answer(r, true));
@@ -72,6 +107,7 @@
     const draw = () => {
       if (last !== r.phase) sy.innerHTML = SYM[r.phase];
       box.dataset.p = r.phase; sx.textContent = label(r); tm.textContent = (r.phase === 'work' ? I.sent : I.stopped).replace('#', clock(r.at));
+      const tap = canTap(r); st.classList.toggle('tap', tap); st.title = !tap ? '' : r.phase === 'idle' ? I.tap.off : I.tap.idle; sb(tap);
       const can = r.phase === 'block'; box.classList.toggle('can', can); no.disabled = yes.disabled = !can; inner.inert = !can;
       if (can) { cmd.textContent = ''; cmd.append(el('b', '', 'Bash'), ' ' + ask(r).c); }
       if (last && last !== r.phase && !reduced) box.animate([{ filter: 'brightness(1.7)' }, { filter: 'none' }], { duration: 700, easing: 'ease-out' });
@@ -79,8 +115,9 @@
     };
     subs.push(draw); draw(); return box;
   }
-  rows.forEach((r) => $('rows').append(rowView(r)));
-  rows.forEach((r) => $('notchRows').append(rowView(r)));
+  // 看板上的順序：待命的排到最下面（新的在前），其他照原本的順序；從狀態板移除的不放
+  const onBoard = () => rows.filter((r) => !r.off).sort((a, b) => (a.phase === 'idle') - (b.phase === 'idle') || (a.phase === 'idle' ? b.at - a.at : 0));
+  [$('rows'), $('notchRows')].forEach((list) => { const m = new Map(rows.map((r) => [r, rowView(r)])), lay = () => reorder(list, onBoard().map((r) => m.get(r))); list.dataset.none = I.none; subs.push(lay); lay(); });
   const auras = [...document.querySelectorAll('.aura i')];
   const cnodes = ['block', 'ask', 'work', 'done'].map((p) => { const d = el('div'); d.dataset.p = p; const b = el('b'); d.append(b, el('span', '', I.phase[p])); $('counts').append(d); return [p, b]; });
   subs.push(() => {
@@ -520,13 +557,16 @@
     const box = el('div', 'pitem'), card = el('button', 'rowbox pcard'), t = el('span', 't'), ic = el('span', 'ic'), m = el('span', 'm'), b = el('span', 'ps'), st = el('span', 'st'), sy = el('span', 'sy'), sx = el('span', 'sx'), tm = el('span', 'tm'), chip = el('span', 'chip');
     ic.dataset.s = r.service; t.append(el('i', 'dot'), ic, el('span', 'tt', r.title)); m.append(el('b', '', r.project), el('span', '', where(r)));
     if (r.ctx) { const c = el('span', 'ctx', r.ctx + '%'), k = el('span', 'cache' + (r.cache <= 10 ? ' low' : '')); c.style.setProperty('--p', r.ctx); k.innerHTML = svg(BOLT); k.append(H_.min.replace('#', r.cache)); m.append(c, k); }
-    st.append(sy, sx); b.append(st, tm, chip); card.append(t, m, b); card.addEventListener('click', () => tapCard(r, card)); box.append(card);
+    st.append(sy, sx); b.append(st, tm, chip); card.append(t, m, b); box.append(card);
+    // 點膠囊和 Mac 一樣；做完用底下的提示說一聲
+    const told = (did) => { if (did === 'idle' || did === 'off') toast(fill(did === 'idle' ? H_.idled : H_.removed, { t: r.title })); return did; };
+    card.addEventListener('click', (e) => { if (!(onPill(e, st) && told(tapStatus(r)))) tapCard(r, card); }); const sb = statusButton(r, box, told);
     const ap = el('div', 'pap'), inner = el('div'), q = el('div', 'pq'), cmd = el('code'), say = (ok) => { answer(r, ok); toast(ok ? H_.allowed : H_.denied); };
     q.append(cmd, button(I.deny, 'no', () => say(false)), button(I.allow, 'yes', () => say(true))); inner.append(q); ap.append(inner); box.append(ap);
     let last = '', mode = null;
     const draw = () => {
       if (last !== r.phase) sy.innerHTML = SYM[r.phase];
-      card.dataset.p = r.phase; sx.textContent = r.phase === 'block' ? H_.auth : I.phase[r.phase]; tm.textContent = (r.phase === 'work' ? H_.sent : H_.stopped).replace('#', clock(r.at));
+      card.dataset.p = r.phase; st.classList.toggle('tap', canTap(r)); sb(canTap(r)); sx.textContent = r.phase === 'block' ? H_.auth : I.phase[r.phase]; tm.textContent = (r.phase === 'work' ? H_.sent : H_.stopped).replace('#', clock(r.at));
       if (mode !== toMac) { mode = toMac; chip.innerHTML = toMac ? DESK : direct(r) ? GO : INFO; chip.append(chipText(r)); chip.className = 'chip' + (toMac ? ' tomac' : direct(r) ? '' : ' weak'); }
       const can = r.phase === 'block'; box.classList.toggle('can', can); inner.inert = !can; if (can) { cmd.textContent = ''; cmd.append(el('b', '', 'Bash'), '  ' + ask(r).c); }
       if (last && last !== r.phase && !reduced) card.animate([{ filter: 'brightness(1.7)' }, { filter: 'none' }], { duration: 700, easing: 'ease-out' });
@@ -535,13 +575,9 @@
     subs.push(draw); draw(); r.item = box; r.card = card; return box;
   }
   // 排序和 App 的預設一樣：需要確認、待決策、作業中、完成，待命最後；同一種狀態新的在前
-  const RANK = ['block', 'ask', 'work', 'done', 'idle'], sorted = () => [...rows].sort((a, b) => RANK.indexOf(a.phase) - RANK.indexOf(b.phase) || b.at - a.at);
-  const pRows = $('phoneRows'); sorted().forEach((r) => pRows.append(phoneRow(r)));
-  const order = () => {
-    const want = sorted().map((r) => r.item); if (want.every((n, i) => pRows.children[i] === n)) return;
-    const was = new Map(want.map((n) => [n, n.offsetTop])), y = $('pList').scrollTop; want.forEach((n) => pRows.append(n)); $('pList').scrollTop = y;
-    if (!reduced) want.forEach((n) => { const d = was.get(n) - n.offsetTop; if (d) n.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,.9,.3,1)' }); });
-  };
+  const RANK = ['block', 'ask', 'work', 'done', 'idle'], sorted = () => rows.filter((r) => !r.off).sort((a, b) => RANK.indexOf(a.phase) - RANK.indexOf(b.phase) || b.at - a.at);
+  const pRows = $('phoneRows'); pRows.dataset.none = I.none; rows.forEach(phoneRow);
+  const order = () => reorder(pRows, sorted().map((r) => r.item), $('pList')); order();
   function toast(text) { const n = $('pToast'); n.textContent = text; n.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => n.classList.remove('on'), 2800); }
 
   // 動態島：App 在前面時是空的；切到別的 App，才顯示有幾個對話在等你
@@ -643,6 +679,7 @@
       if (want && pDialog.classList.contains('on')) { await wait(900); if (!ok() || !await tap($('pdYes'), 700)) return false; }
       await wait(650); if (!ok()) return false;
     }
+    if (!sorted().some(direct)) { rows.forEach((x) => { x.off = false; }); emit(); await wait(450); if (!ok()) return false; }   // 訪客把能開的都移除了：先放回來
     const r = sorted().find(direct); if (!await tap(r.card, 800)) return false;
     finger.classList.remove('on'); await wait(want ? 2600 : GOING + 2500); if (!ok()) return false;
     if (!want && !await tap($('crumb'), 700)) return false;
@@ -692,7 +729,7 @@
     const hs = boxes.map((b) => b.firstElementChild.offsetHeight + (b.classList.contains('can') ? tall(b.lastElementChild.firstElementChild) : 0));
     const cs = getComputedStyle(landed), gap = parseFloat(getComputedStyle(rowsEl).rowGap) || 0, rowsNow = boxes.reduce((n, b) => n + b.offsetHeight, 0) + gap * (boxes.length - 1);
     const room = landed.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - sayEl.offsetHeight - (parseFloat(cs.rowGap) || 0) - (app.offsetHeight - rowsNow);
-    const keep = boxes.map((_, i) => i), urgency = (i) => ['idle', 'done', 'work', 'ask', 'block'].indexOf(rows[i].phase);
+    const keep = boxes.map((_, i) => i), urgency = (i) => ['idle', 'done', 'work', 'ask', 'block'].indexOf(rowOf.get(boxes[i]).phase);
     let total = hs.reduce((n, h) => n + h, 0) + gap * (boxes.length - 1);
     while (total > room && keep.length > 3) {
       const i = keep.reduce((m, k) => (urgency(k) <= urgency(m) ? k : m)); if (urgency(i) > 2) break;   // 只剩要你處理的就不再收
@@ -735,7 +772,7 @@
     const pt = reduced ? (y > H * 0.5 ? 1 : 0) : clamp((y - H * 0.04) / (H * 1.5)); if (drive != null) p = drive; else { p += (pt - p) * (reduced ? 1 : 1 - Math.exp(-dt * 10)); if (Math.abs(pt - p) < 0.0008) p = pt; }
     const sr = statesEl.getBoundingClientRect(), fr = finale.getBoundingClientRect(), hr = hero.getBoundingClientRect();
     pump();
-    if (hr.bottom > 0) { const key = rows.map((r) => r.phase[0]).join('') + innerWidth + '.' + landed.clientHeight + '.' + sayEl.offsetHeight; if (key !== fitKey) { fitKey = key; fitRows(); } }
+    if (hr.bottom > 0) { const key = [...rowsEl.children].map((n) => rowOf.get(n).phase[0]).join('') + innerWidth + '.' + landed.clientHeight + '.' + sayEl.offsetHeight; if (key !== fitKey) { fitKey = key; fitRows(); } }
 
     const out = smooth(0.06, 0.3, p), inn = smooth(0.85, 0.97, p);
     // 彈出那一刻：一圈震波、一下閃光、畫面震一下

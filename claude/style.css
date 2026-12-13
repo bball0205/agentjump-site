@@ -94,6 +94,11 @@ html:not([data-tone=light]) .get{background:#000;color:#fff}
 .side{display:grid;justify-items:end;gap:4px;flex:none;max-width:46%}
 .st{display:flex;align-items:center;gap:6px;max-width:100%;padding:2px 11px 2px 9px;border-radius:99px;font-weight:800;font-size:14px;line-height:22px;color:var(--c);background:color-mix(in srgb,var(--c) 17%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 38%,transparent)}
 .sy{flex:none;display:grid}.sy svg{width:14px;height:14px;fill:currentColor}.sy .cut{fill:none;stroke:var(--bg);stroke-width:1.800;stroke-linecap:round;stroke-linejoin:round}.sx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rowbox[data-p=idle] .st{color:#999}
+/* 狀態膠囊可以點（完成、待決策設為待命，待命移除）：滑過去外框變亮，和 App 一樣。.stb 是給鍵盤和螢幕閱讀器用的按鈕，畫面上看不到，選到時把膠囊框起來 */
+.st.tap{cursor:pointer;transition:box-shadow .15s}@media(hover:hover){.st.tap:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 95%,transparent)}}
+.stb{position:absolute;right:14px;top:9px;width:1px;height:1px;padding:0;overflow:hidden;white-space:nowrap;opacity:0;pointer-events:none}.pitem{position:relative}
+:is(.rowbox,.pitem):has(>.stb:focus-visible) .st{outline:3px solid var(--ask);outline-offset:2px}
+:is(.rows,#notchRows,#phoneRows):empty:before{content:attr(data-none);display:block;padding:28px 0;text-align:center;font-size:13px;color:#8b8f98}
 .tm{font:500 13px/1.3 var(--mono);color:#a3a7b0;white-space:nowrap;padding-right:2px}
 .approve{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s cubic-bezier(.2,1,.3,1);position:relative;z-index:1}.can .approve{grid-template-rows:1fr}
 .approve>div{overflow:hidden;min-height:0;display:flex;align-items:center;gap:8px;padding:0 14px 0 50px}
