@@ -458,7 +458,7 @@ dialog.desk{position:fixed;z-index:12;margin:0}dialog.desk[open]{display:block}.
 @media(max-height:860px) and (min-width:821px) and (max-width:1100px){.rows .rowbox:nth-child(7){display:none}}
 /* ---- hero2（審查用的新版第一畫面）：一進來，視窗湧進來、整批吸進瀏海、燈亮起來，然後停在「桌面清空、瀏海亮燈」這個畫面；往下捲，看板才從瀏海彈出來 ---- */
 /* 新增的樣式一律掛在 #calm 或瀏海底下，不用會和原本撞名的短類別（原本的 .ck 是程式碼關鍵字的顏色） */
-.hero{height:320vh}
+.hero{height:240vh}
 /* 還沒收之前，瀏海和一般 Mac 一樣是空的；收進去之後才亮燈（html.pre 由 app.js 依進度切換） */
 .notch{--hot:0}
 .notch:not(.open){transition:width .55s cubic-bezier(.2,1.700,.3,1),border-radius .3s;box-shadow:0 0 calc(var(--hot)*44px) calc(var(--hot)*9px) rgb(255 255 255/calc(var(--hot)*.95)),0 0 calc(var(--hot)*170px) calc(var(--hot)*52px) rgb(255 176 64/calc(var(--hot)*.62))}
@@ -473,8 +473,9 @@ html:not(.pre) .notch .cnt[data-c=ask]{transition-delay:.17s}html:not(.pre) .not
 #calm{position:absolute;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;text-align:center;padding:74px var(--gut) 34px;opacity:0;visibility:hidden;pointer-events:none}
 #calm.on :is(a,button){pointer-events:auto}
 .peek #calm{opacity:0!important}
-#calm h2{font-size:clamp(44px,7.400vw,128px);line-height:1.040;transform:scale(1.220);filter:blur(16px);transition:transform .75s cubic-bezier(.16,1,.3,1),filter .5s}
-#calm.on h2{transform:none;filter:none}
+/* 標題只在出現時由糊到清楚；離開時單純淡出（大字的模糊每一格都要重畫，離開時不做） */
+#calm h2{font-size:clamp(44px,7.400vw,128px);line-height:1.040}
+#calm.on h2{animation:calmIn .75s cubic-bezier(.16,1,.3,1) both}@keyframes calmIn{from{transform:scale(1.220);filter:blur(16px)}60%{filter:none}to{transform:none;filter:none}}
 #calm .ckick{font-size:clamp(15px,1.300vw,20px);font-weight:600;color:#aeb3bd;margin-bottom:18px;letter-spacing:.04em;opacity:0;transition:opacity .5s .1s}
 #calm .ckick b{color:#fff;font-variant-numeric:tabular-nums}
 #calm.on .ckick{opacity:1}

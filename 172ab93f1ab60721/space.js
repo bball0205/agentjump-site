@@ -90,14 +90,14 @@
   void main(){ float a=vF*(1.-vE*vE)*clamp(uWarp*1.6,0.,1.); o=vec4(uTint*a, 0.); }`;
   const POST_FS = `#version 300 es
   precision highp float; in vec2 v; out vec4 o;
-  uniform sampler2D uTex; uniform float uWarp, uSeed; uniform vec3 uView; uniform vec2 uC;
+  uniform sampler2D uTex; uniform float uWarp, uSeed; uniform vec3 uView; uniform vec3 uC;
   float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233))+uSeed)*43758.5453); }
   void main(){
-    vec2 c=v-uC; float r2=min(dot(c,c),.55);
+    vec2 d=v-uC.xy, c=d*uC.z; float r2=dot(c,c);
     vec3 col;
     if(uWarp<.012){ col=texture(uTex,v).rgb; }
     else {
-      vec2 q=uC+c*(1.-uWarp*.22*r2);
+      vec2 q=uC.xy+d*(1.-uWarp*.22*r2);
       col=vec3(0.); vec3 tot=vec3(0.); float j=h(v*uView.xy);
       for(int i=0;i<11;i++){   // 一邊取放射模糊，一邊依遠近偏紅偏藍，只取樣 11 次
         float k=(float(i)+j)/11.; vec2 s=c*uWarp*.19*k*(.25+r2*2.6);
@@ -373,7 +373,7 @@
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, N);
       gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(post.p); gl.bindVertexArray(vQuad); gl.bindTexture(gl.TEXTURE_2D, ftex); gl.uniform1i(post.u.uTex, 0);
-      gl.uniform1f(post.u.uWarp, warp); gl.uniform2f(post.u.uC, 0.5 + sOx / W, 0.5 + sOy / H); gl.uniform1f(post.u.uSeed, opt.reduced ? 1 : t % 10); gl.uniform3f(post.u.uView, W, H, D);
+      gl.uniform1f(post.u.uWarp, warp); gl.uniform3f(post.u.uC, 0.5 + sOx / W, 0.5 + sOy / H, 1 - 0.45 * sinkK); gl.uniform1f(post.u.uSeed, opt.reduced ? 1 : t % 10); gl.uniform3f(post.u.uView, W, H, D);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
       // 跑不動就降解析度，保住流暢

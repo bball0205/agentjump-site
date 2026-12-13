@@ -397,18 +397,19 @@
     anim = requestAnimationFrame(go);
   }
   ['wheel', 'touchstart'].forEach((n) => addEventListener(n, () => { cancelAnimationFrame(anim); gliding = false; drive = null; }, { passive: true }));
-  const boardY = () => vh() * 1.75;
+  const boardY = () => vh() * 0.7;
   // 收成看板分三拍：吸進去（位置由慢到快）、停一下、彈出來排好（由快到慢）。時間只決定現在播到哪，快慢寫在 space.js 的隊形裡
   const { SUCK, BURST } = window.Space, T_IN = 1750, T_HOLD = 420, T_OUT = 1700;
   let drive = null;
   const CALM = (SUCK + BURST) / 2; let seqP = reduced || scrollY > 100 ? CALM : 0, seqTw = null, seqHunt = false, seqHit = 0;
+  const UP_PRE = 200, UP_T = UP_PRE + T_OUT; let upDir = 0, upHold = 0, upMs = seqP === CALM && scrollY > innerHeight * 0.1 ? UP_T : 0;   // CALM→看板這一段播到第幾毫秒
   const seqIn = () => { seqHunt = false; if (seqP < CALM && !(seqTw && seqTw.to)) seqTw = { t0: performance.now(), from: seqP, to: CALM, dur: Math.max(1, (CALM - seqP) / SUCK * T_IN) }; };
   const seqOut = () => { if (reduced) return; scrollTo(0, 0); seqHunt = true; seqTw = { t0: performance.now(), from: seqP, to: 0, dur: 1100 }; };   // 把視窗放回來，讓人自己找
   const beat = (ms) => (ms < T_IN ? SUCK * ms / T_IN : ms < T_IN + T_HOLD ? SUCK + (BURST - SUCK) * (ms - T_IN) / T_HOLD : Math.min(1, BURST + (1 - BURST) * (ms - T_IN - T_HOLD) / T_OUT));
   const jump = () => {
-    if (gliding) return; if (seqP < CALM) { seqIn(); return; } if (reduced) { scrollTo(0, boardY()); return; }
-    const T_PRE = 240, t0 = performance.now() - (p >= BURST ? T_PRE + (p - BURST) / (1 - BURST) * T_OUT : 0); gliding = true;
-    const go = (now) => { const ms = now - t0; drive = ms < T_PRE ? CALM + (BURST - CALM) * ms / T_PRE : Math.min(1, BURST + (1 - BURST) * (ms - T_PRE) / T_OUT); scrollTo(0, vh() * (0.04 + (drive - CALM) / (1 - CALM))); if (drive < 1) anim = requestAnimationFrame(go); else { drive = null; glide(boardY(), 350); } };
+    if (gliding) return; if (seqP < CALM) { seqIn(); return; } if (seqP >= CALM) { if (reduced) scrollTo(0, boardY()); else { if (performance.now() < upHold) return; upHold = performance.now() + UP_T + 800; setTimeout(() => { if (upDir > 0 && scrollY < boardY() * 0.5) glide(boardY(), 500); }, UP_T + 80); } return; }
+    const t0 = performance.now() - (p < SUCK ? p / SUCK * T_IN : T_IN + T_HOLD); gliding = true;
+    const go = (now) => { drive = beat(now - t0); scrollTo(0, vh() * (0.04 + 1.5 * drive)); if (drive < 1) anim = requestAnimationFrame(go); else { drive = null; glide(boardY(), 350); } };
     anim = requestAnimationFrame(go);
   };
   $('jumpBtn').addEventListener('click', jump);
@@ -786,8 +787,9 @@
     if (seqTw) { const k = Math.min(1, (now - seqTw.t0) / seqTw.dur), was = seqP; seqP = seqTw.from + (seqTw.to - seqTw.from) * k; if (was < SUCK && seqP >= SUCK) seqHit = now; if (k >= 1) seqTw = null; }
     else if (seqP < CALM && !seqHunt && intro >= 0.86) seqIn();   // 一進來：視窗湧進來，接著自動收進瀏海
     if (y > H * 0.06 && seqP < CALM && !(seqTw && seqTw.to && seqTw.dur <= 400)) { seqHunt = false; seqTw = { t0: now, from: seqP, to: CALM, dur: 380 }; }   // 還沒收完就往下捲：快轉收完
-    const pt = reduced ? (y > H * 0.5 ? 1 : CALM) : seqP < CALM ? seqP : CALM + (1 - CALM) * clamp((y - H * 0.04) / H);
-    if (drive != null) p = drive; else if (seqP < CALM || seqTw) p = seqP; else { p += (pt - p) * (reduced ? 1 : 1 - Math.exp(-dt * 10)); if (Math.abs(pt - p) < 0.0008) p = pt; }
+    // 收好之後：往下捲過一小段就彈出看板，捲回頂端就收回瀏海。這一段照時間播，不跟著捲動一格一格走
+    if (seqP >= CALM && !seqTw) { upDir = now < upHold || y > H * (upDir > 0 ? 0.05 : 0.1) ? 1 : -1; upMs = reduced ? (upDir > 0 ? UP_T : 0) : clamp((upMs + dt * 1000 * (upDir > 0 ? 1 : -2.2)) / UP_T) * UP_T; }
+    p = seqP < CALM || seqTw ? seqP : upMs < UP_PRE ? CALM + (BURST - CALM) * upMs / UP_PRE : BURST + (1 - BURST) * (upMs - UP_PRE) / T_OUT;
     const sr = statesEl.getBoundingClientRect(), fr = finale.getBoundingClientRect(), hr = hero.getBoundingClientRect();
     pump();
     if (hr.bottom > 0) { const key = [...rowsEl.children].map((n) => rowOf.get(n).phase[0]).join('') + innerWidth + '.' + landed.clientHeight + '.' + sayEl.offsetHeight; if (key !== fitKey) { fitKey = key; fitRows(); } }
@@ -798,7 +800,7 @@
     notch.style.setProperty('--hot', (reduced ? 0 : p < SUCK ? Math.pow(clamp((p / SUCK - 0.6) / 0.4), 3) : seqHit ? Math.exp(-(now - seqHit) / 260) : 0).toFixed(3));
     const calmK = smooth(SUCK + 0.012, SUCK + 0.04, p) * (1 - smooth(BURST - 0.035, BURST - 0.004, p)); calmEl.style.opacity = calmK; calmEl.style.visibility = calmK > 0.01 ? 'visible' : 'hidden'; calmEl.classList.toggle('on', calmK > 0.25); calmEl.inert = calmK < 0.5;
     // 彈出那一刻：一圈震波、一下閃光、畫面震一下
-    const hit = drive != null && p >= BURST && p < 1 ? after(p) : seqHit && !reduced && now - seqHit < 1400 ? (now - seqHit) / 1000 : -1; boom.style.opacity = hit < 0 ? 0 : Math.exp(-4.5 * hit); if (hit >= 0) { boom.style.setProperty('--r', 0.04 + 1.5 * (1 - Math.exp(-5 * hit))); boom.style.setProperty('--f', Math.exp(-12 * hit)); }
+    const hit = upDir > 0 && !reduced && p >= BURST && p < 1 ? after(p) : seqHit && !reduced && now - seqHit < 1400 ? (now - seqHit) / 1000 : -1; boom.style.opacity = hit < 0 ? 0 : Math.exp(-4.5 * hit); if (hit >= 0) { boom.style.setProperty('--r', 0.04 + 1.5 * (1 - Math.exp(-5 * hit))); boom.style.setProperty('--f', Math.exp(-12 * hit)); }
     const sk = hit < 0 ? 0 : 13 * Math.exp(-8 * hit); canvas.style.transform = sk > 0.3 ? `translate(${Math.sin(now * 0.11) * sk}px,${Math.cos(now * 0.14) * sk}px)` : '';
     chaos.style.opacity = 1 - out; chaos.style.transform = `scale(${1 - out * 0.35})`; chaos.inert = p > 0.2; chaos.style.visibility = out >= 1 ? 'hidden' : '';
     landed.style.setProperty('--in', inn); landed.classList.toggle('on', inn > 0.02); landed.inert = inn < 0.5;
@@ -842,7 +844,7 @@
           }
         }
         const hunt = p < 0.05 && intro >= 1; if (hunt && space.ptr.on && !huntStart) huntStart = t; if (hunt && huntStart && found < reds) huntTime = t - huntStart;
-        const nr = notch.getBoundingClientRect(); const got = space.frame(t, dt, { mode: 'hero', p, rows: R, intro, hunt, field, sink: { x: nr.left + nr.width / 2, y: nr.top + 19 }, snap: p > 0 && p < 1, dir: p > 0.02 && p < BURST ? -1 : 1, warp: Math.max(rush(p), (1 - intro) * 0.9, p < 1 && drive == null ? Math.min(0.3, vel * 0.1) : 0), bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
+        const nr = notch.getBoundingClientRect(); const got = space.frame(t, dt, { mode: 'hero', p, rows: R, intro, hunt, field, sink: { x: nr.left + nr.width / 2, y: nr.top + 19 }, snap: p > 0 && p < 1, dir: p > 0.02 && p < BURST ? -1 : 1, warp: Math.max(rush(p), (1 - intro) * 0.9, 0), bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
         if (got.length) { found += got.length; drawScore(); verdict.textContent = found === reds ? fill(I.verdict_all, { s: Math.round(huntTime), n: total }) : fill(I.verdict_some, { s: Math.max(1, Math.round(huntTime)), a: found, b: reds }); }
       } else if (fr.top < H) {
         canvas.style.visibility = ''; const s = islot.getBoundingClientRect(); kickFinale *= Math.exp(-dt * 2);
