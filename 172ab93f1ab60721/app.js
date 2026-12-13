@@ -132,7 +132,7 @@
   const onBoard = () => rows.filter((r) => !r.off).sort((a, b) => (a.phase === 'idle') - (b.phase === 'idle') || (a.phase === 'idle' ? b.at - a.at : 0));
   [$('rows'), $('notchRows')].forEach((list) => { const m = new Map(rows.map((r) => [r, rowView(r)])), lay = () => reorder(list, onBoard().map((r) => m.get(r))); list.dataset.none = I.none; subs.push(lay); lay(); });
   const auras = [...document.querySelectorAll('.aura i')];
-  subs.push(() => document.querySelectorAll('[data-cn]').forEach((n) => { const c = count(n.dataset.cn); n.textContent = c; n.parentNode.hidden = !c; }));   // 和瀏海一樣：數量是 0 的那一盞不顯示
+  subs.push(() => document.querySelectorAll('[data-cn]').forEach((n) => { const c = count(n.dataset.cn); n.textContent = c; n.parentNode.hidden = !c; }));
   const cnodes = ['block', 'ask', 'work', 'done'].map((p) => { const d = el('div'); d.dataset.p = p; const b = el('b'); d.append(b, el('span', '', I.phase[p])); $('counts').append(d); return [p, b]; });
   subs.push(() => {
     cnodes.forEach(([p, b]) => { const n = count(p); if (b.textContent !== String(n)) { b.textContent = n; b.parentNode.classList.toggle('zero', !n); } });
@@ -399,13 +399,16 @@
   ['wheel', 'touchstart'].forEach((n) => addEventListener(n, () => { cancelAnimationFrame(anim); gliding = false; drive = null; }, { passive: true }));
   const boardY = () => vh() * 1.75;
   // 收成看板分三拍：吸進去（位置由慢到快）、停一下、彈出來排好（由快到慢）。時間只決定現在播到哪，快慢寫在 space.js 的隊形裡
-  const { SUCK, BURST } = window.Space, T_IN = 1750, T_HOLD = 3000, T_OUT = 1700;
+  const { SUCK, BURST } = window.Space, T_IN = 1750, T_HOLD = 420, T_OUT = 1700;
   let drive = null;
+  const CALM = (SUCK + BURST) / 2; let seqP = reduced || scrollY > 100 ? CALM : 0, seqTw = null, seqHunt = false, seqHit = 0;
+  const seqIn = () => { seqHunt = false; if (seqP < CALM && !(seqTw && seqTw.to)) seqTw = { t0: performance.now(), from: seqP, to: CALM, dur: Math.max(1, (CALM - seqP) / SUCK * T_IN) }; };
+  const seqOut = () => { if (reduced) return; scrollTo(0, 0); seqHunt = true; seqTw = { t0: performance.now(), from: seqP, to: 0, dur: 1100 }; };   // 把視窗放回來，讓人自己找
   const beat = (ms) => (ms < T_IN ? SUCK * ms / T_IN : ms < T_IN + T_HOLD ? SUCK + (BURST - SUCK) * (ms - T_IN) / T_HOLD : Math.min(1, BURST + (1 - BURST) * (ms - T_IN - T_HOLD) / T_OUT));
   const jump = () => {
-    if (gliding) return; if (reduced) { scrollTo(0, boardY()); return; }
-    const t0 = performance.now() - (p < SUCK ? p / SUCK * T_IN : T_IN + T_HOLD); gliding = true;
-    const go = (now) => { drive = beat(now - t0); scrollTo(0, vh() * (0.04 + 1.5 * drive)); if (drive < 1) anim = requestAnimationFrame(go); else { drive = null; glide(boardY(), 350); } };
+    if (gliding) return; if (seqP < CALM) { seqIn(); return; } if (reduced) { scrollTo(0, boardY()); return; }
+    const T_PRE = 240, t0 = performance.now() - (p >= BURST ? T_PRE + (p - BURST) / (1 - BURST) * T_OUT : 0); gliding = true;
+    const go = (now) => { const ms = now - t0; drive = ms < T_PRE ? CALM + (BURST - CALM) * ms / T_PRE : Math.min(1, BURST + (1 - BURST) * (ms - T_PRE) / T_OUT); scrollTo(0, vh() * (0.04 + (drive - CALM) / (1 - CALM))); if (drive < 1) anim = requestAnimationFrame(go); else { drive = null; glide(boardY(), 350); } };
     anim = requestAnimationFrame(go);
   };
   $('jumpBtn').addEventListener('click', jump);
@@ -773,26 +776,30 @@
   // 星空的速度跟著隊形走：蓄力時幾乎不動、吸入時一路加速到最快、停一拍時全靜、彈出那一下再衝一次
   const after = (p) => (p - BURST) / (1 - BURST) * T_OUT / 1000;   // 彈出後過了幾秒
   const rush = (p) => (p < 0.02 || p >= 1 ? 0 : p < SUCK ? Math.pow(clamp((p / SUCK - 0.5) * 2), 3) * 1.2 : p < BURST ? 0 : 1.2 * Math.exp(-5.5 * after(p)));
-  const boom = $('boom'), calmEl = $('calm');
+  const boom = $('boom'), calmEl = $('calm'); $('calmGo').addEventListener('click', jump); $('calmHunt').addEventListener('click', seqOut);
 
   function loop(now) {
     const dt = Math.min(0.05, (now - prev) / 1000); prev = now; t += dt;
     const H = vh(), y = scrollY, vel = Math.abs(y - lastY) / Math.max(dt, 0.008) / H; lastY = y;
     if (space && (canvas.clientWidth !== lastW || canvas.clientHeight !== lastH)) { lastW = canvas.clientWidth; lastH = canvas.clientHeight; space.resize(); }
     if (intro < 1) intro = Math.min(1, intro + dt / 2.1);
-    const pt = reduced ? (y > H * 0.5 ? 1 : 0) : clamp((y - H * 0.04) / (H * 1.5)); if (drive != null) p = drive; else { p += (pt - p) * (reduced ? 1 : 1 - Math.exp(-dt * 10)); if (Math.abs(pt - p) < 0.0008) p = pt; }
+    if (seqTw) { const k = Math.min(1, (now - seqTw.t0) / seqTw.dur), was = seqP; seqP = seqTw.from + (seqTw.to - seqTw.from) * k; if (was < SUCK && seqP >= SUCK) seqHit = now; if (k >= 1) seqTw = null; }
+    else if (seqP < CALM && !seqHunt && intro >= 0.86) seqIn();   // 一進來：視窗湧進來，接著自動收進瀏海
+    if (y > H * 0.06 && seqP < CALM && !(seqTw && seqTw.to && seqTw.dur <= 400)) { seqHunt = false; seqTw = { t0: now, from: seqP, to: CALM, dur: 380 }; }   // 還沒收完就往下捲：快轉收完
+    const pt = reduced ? (y > H * 0.5 ? 1 : CALM) : seqP < CALM ? seqP : CALM + (1 - CALM) * clamp((y - H * 0.04) / H);
+    if (drive != null) p = drive; else if (seqP < CALM || seqTw) p = seqP; else { p += (pt - p) * (reduced ? 1 : 1 - Math.exp(-dt * 10)); if (Math.abs(pt - p) < 0.0008) p = pt; }
     const sr = statesEl.getBoundingClientRect(), fr = finale.getBoundingClientRect(), hr = hero.getBoundingClientRect();
     pump();
     if (hr.bottom > 0) { const key = [...rowsEl.children].map((n) => rowOf.get(n).phase[0]).join('') + innerWidth + '.' + landed.clientHeight + '.' + sayEl.offsetHeight; if (key !== fitKey) { fitKey = key; fitRows(); } }
 
     const out = smooth(0.06, 0.3, p), inn = smooth(0.85, 0.97, p);
-    // hero2：收進瀏海之前燈是暗的；撞進去那一刻瀏海發亮，接著中間出現那句話
+    // hero2：收進瀏海之前燈是暗的；撞進去那一刻瀏海發亮，接著出現新的第一畫面
     const pre = p < SUCK * 0.985 && !peek; if (root.classList.contains('pre') !== pre) root.classList.toggle('pre', pre);
-    notch.style.setProperty('--hot', (reduced ? 0 : p < SUCK ? Math.pow(clamp((p / SUCK - 0.6) / 0.4), 3) : Math.exp(-(p - SUCK) / (BURST - SUCK) * 9)).toFixed(3));
-    const calmK = smooth(SUCK + 0.012, SUCK + 0.04, p) * (1 - smooth(BURST - 0.035, BURST - 0.004, p)); calmEl.style.opacity = calmK; calmEl.style.visibility = calmK > 0.01 ? 'visible' : 'hidden'; calmEl.classList.toggle('on', calmK > 0.25);
+    notch.style.setProperty('--hot', (reduced ? 0 : p < SUCK ? Math.pow(clamp((p / SUCK - 0.6) / 0.4), 3) : seqHit ? Math.exp(-(now - seqHit) / 260) : 0).toFixed(3));
+    const calmK = smooth(SUCK + 0.012, SUCK + 0.04, p) * (1 - smooth(BURST - 0.035, BURST - 0.004, p)); calmEl.style.opacity = calmK; calmEl.style.visibility = calmK > 0.01 ? 'visible' : 'hidden'; calmEl.classList.toggle('on', calmK > 0.25); calmEl.inert = calmK < 0.5;
     // 彈出那一刻：一圈震波、一下閃光、畫面震一下
-    const hit = drive != null && p >= BURST && p < 1 ? after(p) : -1; boom.style.opacity = hit < 0 ? 0 : Math.exp(-4.5 * hit); if (hit >= 0) { boom.style.setProperty('--r', 0.04 + 1.5 * (1 - Math.exp(-5 * hit))); boom.style.setProperty('--f', Math.exp(-12 * hit)); }
-    const hit0 = drive != null && p >= SUCK && p < BURST ? (p - SUCK) / (BURST - SUCK) * T_HOLD / 1000 : -1, sk = Math.max(hit < 0 ? 0 : 13 * Math.exp(-8 * hit), hit0 < 0 ? 0 : 11 * Math.exp(-7 * hit0)); canvas.style.transform = sk > 0.3 ? `translate(${Math.sin(now * 0.11) * sk}px,${Math.cos(now * 0.14) * sk}px)` : '';
+    const hit = drive != null && p >= BURST && p < 1 ? after(p) : seqHit && !reduced && now - seqHit < 1400 ? (now - seqHit) / 1000 : -1; boom.style.opacity = hit < 0 ? 0 : Math.exp(-4.5 * hit); if (hit >= 0) { boom.style.setProperty('--r', 0.04 + 1.5 * (1 - Math.exp(-5 * hit))); boom.style.setProperty('--f', Math.exp(-12 * hit)); }
+    const sk = hit < 0 ? 0 : 13 * Math.exp(-8 * hit); canvas.style.transform = sk > 0.3 ? `translate(${Math.sin(now * 0.11) * sk}px,${Math.cos(now * 0.14) * sk}px)` : '';
     chaos.style.opacity = 1 - out; chaos.style.transform = `scale(${1 - out * 0.35})`; chaos.inert = p > 0.2; chaos.style.visibility = out >= 1 ? 'hidden' : '';
     landed.style.setProperty('--in', inn); landed.classList.toggle('on', inn > 0.02); landed.inert = inn < 0.5;
     if (p > 0.9) live = true;
@@ -835,7 +842,7 @@
           }
         }
         const hunt = p < 0.05 && intro >= 1; if (hunt && space.ptr.on && !huntStart) huntStart = t; if (hunt && huntStart && found < reds) huntTime = t - huntStart;
-        const nr = notch.getBoundingClientRect(); const got = space.frame(t, dt, { mode: 'hero', p, rows: R, intro, hunt, field, sink: reduced ? null : { x: nr.left + nr.width / 2, y: nr.top + 19 }, snap: p > 0 && p < 1, dir: p > 0.02 && p < BURST ? -1 : 1, warp: Math.max(rush(p), (1 - intro) * 0.9, p < 1 && drive == null ? Math.min(0.3, vel * 0.1) : 0), bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
+        const nr = notch.getBoundingClientRect(); const got = space.frame(t, dt, { mode: 'hero', p, rows: R, intro, hunt, field, sink: { x: nr.left + nr.width / 2, y: nr.top + 19 }, snap: p > 0 && p < 1, dir: p > 0.02 && p < BURST ? -1 : 1, warp: Math.max(rush(p), (1 - intro) * 0.9, p < 1 && drive == null ? Math.min(0.3, vel * 0.1) : 0), bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
         if (got.length) { found += got.length; drawScore(); verdict.textContent = found === reds ? fill(I.verdict_all, { s: Math.round(huntTime), n: total }) : fill(I.verdict_some, { s: Math.max(1, Math.round(huntTime)), a: found, b: reds }); }
       } else if (fr.top < H) {
         canvas.style.visibility = ''; const s = islot.getBoundingClientRect(); kickFinale *= Math.exp(-dt * 2);

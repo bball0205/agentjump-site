@@ -456,33 +456,50 @@ dialog.desk{position:fixed;z-index:12;margin:0}dialog.desk[open]{display:block}.
 @media(max-width:1240px),(max-height:700px){.sample{display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 @media(max-height:860px) and (min-width:821px) and (max-width:1100px){.rows .rowbox:nth-child(7){display:none}}
-
-/* ---- hero2（審查用的新版第一畫面）：視窗不是收成看板，而是整批吸進瀏海；畫面清空，瀏海上的燈一盞一盞亮起來，再從瀏海彈出看板 ---- */
+/* ---- hero2（審查用的新版第一畫面）：一進來，視窗湧進來、整批吸進瀏海、燈亮起來，然後停在「桌面清空、瀏海亮燈」這個畫面；往下捲，看板才從瀏海彈出來 ---- */
+/* 新增的樣式一律掛在 #calm 或瀏海底下，不用會和原本撞名的短類別（原本的 .ck 是程式碼關鍵字的顏色） */
+.hero{height:320vh}
 /* 還沒收之前，瀏海和一般 Mac 一樣是空的；收進去之後才亮燈（html.pre 由 app.js 依進度切換） */
 .notch{--hot:0}
 .notch:not(.open){transition:width .55s cubic-bezier(.2,1.700,.3,1),border-radius .3s;box-shadow:0 0 calc(var(--hot)*44px) calc(var(--hot)*9px) rgb(255 255 255/calc(var(--hot)*.95)),0 0 calc(var(--hot)*170px) calc(var(--hot)*52px) rgb(255 176 64/calc(var(--hot)*.62))}
 .pre .notch:not(.open){width:184px}
-.cnt{transition:opacity .2s,transform .6s cubic-bezier(.2,1.900,.4,1)}
+.notch .cnt{transition:opacity .2s,transform .6s cubic-bezier(.2,1.900,.4,1)}
 .pre .notch:not(.open) .cnt{opacity:0;transform:scale(.1)}
-html:not(.pre) .cnt[data-c=ask]{transition-delay:.17s}html:not(.pre) .cnt[data-c=work]{transition-delay:.34s}html:not(.pre) .cnt[data-c=done]{transition-delay:.51s}
+html:not(.pre) .notch .cnt[data-c=ask]{transition-delay:.17s}html:not(.pre) .notch .cnt[data-c=work]{transition-delay:.34s}html:not(.pre) .notch .cnt[data-c=done]{transition-delay:.51s}
 .pre .aura{opacity:0}
 /* 震波從瀏海出來，不是從畫面正中間 */
 .boom:before,.boom:after{top:19px}
-/* 中間那一拍：桌面是空的，只剩一句話和四盞燈的意思 */
-.calm{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:60px var(--gut) 30px;opacity:0;visibility:hidden;pointer-events:none}
-.peek .calm{opacity:0!important}
-.calm h2{font-size:clamp(46px,8vw,140px);line-height:1.040;transform:scale(1.220);filter:blur(16px);transition:transform .75s cubic-bezier(.16,1,.3,1),filter .5s}
-.calm.on h2{transform:none;filter:none}
-.ck{font-size:clamp(15px,1.300vw,20px);font-weight:600;color:#aeb3bd;margin-bottom:18px;letter-spacing:.04em;opacity:0;transition:opacity .5s .1s}.calm.on .ck{opacity:1}
-.cl{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 12px;margin-top:34px;max-width:min(92vw,900px)}
-.cl span{display:inline-flex;align-items:center;gap:9px;padding:9px 17px 9px 13px;border-radius:99px;background:color-mix(in srgb,var(--c) 15%,#0b0c10);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent);font-weight:600;font-size:clamp(15px,1.250vw,19px);opacity:0;transform:translateY(-46px) scale(.6);transition:opacity .3s,transform .65s cubic-bezier(.2,1.500,.4,1)}
-.cl span:before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
-.cl b{font:700 1.150em/1 ui-rounded,"SF Pro Rounded",var(--body);font-variant-numeric:tabular-nums;margin-right:-3px}
-.cl span[hidden]{display:none}
-.calm.on .cl span{opacity:1;transform:none;transition-delay:.22s}.calm.on .cl span:nth-child(2){transition-delay:.35s}.calm.on .cl span:nth-child(3){transition-delay:.48s}.calm.on .cl span:nth-child(4){transition-delay:.61s}
-/* 瀏海正下方的小箭頭：告訴人燈在上面 */
-.cup{position:absolute;top:50px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;font-weight:600;color:#d6d8dd;opacity:0;transition:opacity .4s .9s}
-.cup:before{content:"";width:0;height:0;border:7px solid transparent;border-top:0;border-bottom:9px solid #d6d8dd;animation:cupBob 1s ease-in-out infinite alternate}
-.calm.on .cup{opacity:1}@keyframes cupBob{to{transform:translateY(-5px)}}
-@media(max-width:480px){.pre .notch:not(.open){width:132px}.calm h2{font-size:clamp(40px,12.500vw,64px)}.cl span{padding:7px 13px 7px 10px}}
-@media(max-height:560px){.ck,.cup{display:none}.cl{margin-top:18px}}
+/* 新的第一畫面：桌面是空的，只有一句話、四盞燈的意思、和接下來能做的事 */
+#calm{position:absolute;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;text-align:center;padding:74px var(--gut) 34px;opacity:0;visibility:hidden;pointer-events:none}
+#calm.on :is(a,button){pointer-events:auto}
+.peek #calm{opacity:0!important}
+#calm h2{font-size:clamp(44px,7.400vw,128px);line-height:1.040;transform:scale(1.220);filter:blur(16px);transition:transform .75s cubic-bezier(.16,1,.3,1),filter .5s}
+#calm.on h2{transform:none;filter:none}
+#calm .ckick{font-size:clamp(15px,1.300vw,20px);font-weight:600;color:#aeb3bd;margin-bottom:18px;letter-spacing:.04em;opacity:0;transition:opacity .5s .1s}
+#calm .ckick b{color:#fff;font-variant-numeric:tabular-nums}
+#calm.on .ckick{opacity:1}
+#calm .clead{font-size:clamp(16px,1.350vw,21px);line-height:1.65;max-width:34em;margin-top:22px;color:#d6d8dd;text-wrap:balance;opacity:0;transform:translateY(12px);transition:opacity .5s .28s,transform .6s .28s}
+#calm.on .clead{opacity:1;transform:none}
+#calm .clights{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 12px;margin-top:26px;max-width:min(92vw,900px)}
+#calm .clights span{display:inline-flex;align-items:center;gap:9px;padding:9px 17px 9px 13px;border-radius:99px;background:color-mix(in srgb,var(--c) 15%,#0b0c10);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent);font-weight:600;font-size:clamp(15px,1.250vw,19px);opacity:0;transform:translateY(-46px) scale(.6);transition:opacity .3s,transform .65s cubic-bezier(.2,1.500,.4,1)}
+#calm .clights span:before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
+#calm .clights b{font:700 1.150em/1 ui-rounded,"SF Pro Rounded",var(--body);font-variant-numeric:tabular-nums;margin-right:-3px}
+#calm .clights span[hidden]{display:none}
+#calm.on .clights span{opacity:1;transform:none;transition-delay:.22s}#calm.on .clights span:nth-child(2){transition-delay:.35s}#calm.on .clights span:nth-child(3){transition-delay:.48s}#calm.on .clights span:nth-child(4){transition-delay:.61s}
+#calm .cact{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 16px;margin-top:30px;opacity:0;transition:opacity .5s .75s}
+#calm.on .cact{opacity:1}
+#calm .solid{margin-top:0}
+#calm .cgo{display:inline-flex;align-items:center;gap:14px;min-height:56px;padding:0 12px 0 24px;border-radius:14px;font-weight:700;font-size:18px;color:#fff;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff3d;transition:background .18s}
+#calm .cgo:hover{background:#ffffff26}
+#calm .cgo kbd{font:600 13px/1 var(--body);padding:8px 10px;border-radius:8px;background:#ffffff1f;color:#d6d8dd}
+#calm .chunt{margin-top:18px;padding:6px 4px;font-size:14px;font-weight:600;color:#9aa0aa;text-decoration:underline;text-underline-offset:4px;opacity:0;transition:opacity .5s .95s,color .18s}
+#calm.on .chunt{opacity:1}#calm .chunt:hover{color:#fff}
+/* 瀏海正下方的小箭頭：告訴人燈在上面，可以點開 */
+#calm .cup{position:absolute;top:50px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;font-weight:600;color:#d6d8dd;white-space:nowrap;opacity:0;transition:opacity .4s .9s}
+#calm .cup:before{content:"";width:0;height:0;border:7px solid transparent;border-top:0;border-bottom:9px solid #d6d8dd;animation:cupBob 1s ease-in-out infinite alternate}
+#calm.on .cup{opacity:1}@keyframes cupBob{to{transform:translateY(-5px)}}
+@media(hover:none){#calm .cgo kbd{display:none}#calm .cgo{padding:0 24px}}
+@media(prefers-reduced-motion:reduce){#calm .chunt{display:none}}
+@media(max-width:480px){.pre .notch:not(.open){width:132px}#calm{padding-top:84px}#calm h2{font-size:clamp(38px,11.500vw,60px)}#calm .clead{font-size:15.500px;margin-top:16px}#calm .clights{margin-top:20px;gap:8px}#calm .clights span{padding:7px 13px 7px 10px}#calm .cact{margin-top:22px}#calm :is(.solid,.cgo){min-height:50px;font-size:17px}}
+@media(max-height:700px){#calm .ckick,#calm .chunt{display:none}#calm .clights{margin-top:18px}#calm .cact{margin-top:20px}}
+@media(max-height:560px){#calm .cup,#calm .clead{display:none}}
