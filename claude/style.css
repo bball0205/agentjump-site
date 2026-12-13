@@ -220,7 +220,7 @@ h1{font-size:clamp(40px,6.300vw,112px);line-height:1.08}
 .ipts{grid-column:1/-1;display:grid;gap:clamp(36px,6vh,64px);border-top:1px solid var(--line);padding-top:clamp(30px,4.500vh,48px)}
 .ishots{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px 18px}
 .ishots h3{margin-top:18px;font-size:19px;line-height:1.35;font-weight:700}.ishots li>p{margin-top:6px;font-size:15px;line-height:1.6;color:var(--dim);max-width:24em}
-.shot{position:relative;height:212px;border-radius:26px;overflow:hidden;background:#0b0d11;box-shadow:inset 0 0 0 1px #ffffff1f;font:500 12.500px/1.35 ui-rounded,"SF Pro Rounded",var(--body);color:#fff;cursor:default;user-select:none;-webkit-user-select:none}
+.shot{position:relative;height:228px;border-radius:26px;overflow:hidden;background:#0b0d11;box-shadow:inset 0 0 0 1px #ffffff1f;font:500 12.500px/1.35 ui-rounded,"SF Pro Rounded",var(--body);color:#fff;cursor:default;user-select:none;-webkit-user-select:none}
 .shot .sv{position:absolute;inset:0;width:min(100%,330px);margin:0 auto}.shot :is(b,i,em,u){font-style:normal;text-decoration:none}.shot .el{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shot svg{display:block;flex:none;width:15px;height:15px;fill:currentColor}
 /* 鎖定畫面：桌布和上面那支手機同一張，壓暗一點 */
@@ -229,13 +229,13 @@ h1{font-size:clamp(40px,6.300vw,112px);line-height:1.08}
 .nt{position:absolute;left:10px;right:10px;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:9px;align-items:center;height:52px;padding:0 11px;border-radius:17px;background:#1c1e24f5;box-shadow:inset 0 0 0 1px #ffffff1a,0 8px 24px #0006}
 .nt img{width:30px;height:30px}.nt b{font-size:13px;font-weight:700}.nt i{font-size:11.500px;color:#ffffffa6}.nt em{align-self:start;margin-top:10px;font-size:11px;color:#ffffff8c}
 .nt-a{bottom:72px;opacity:0;--k:ntA;--t:4.400s}.nt-b{bottom:12px}
-.isl{position:absolute;left:50%;top:12px;margin-left:-66px;display:flex;justify-content:space-between;align-items:center;width:132px;height:30px;padding:0 11px;border-radius:99px;background:#000;color:var(--block);font-weight:700;font-size:14px;--k:islW;--t:3s}.isl>*{--k:islC;--t:3s}
-.la{position:absolute;left:10px;right:10px;top:54px;padding:11px 13px 3px;border-radius:20px;background:#15171cf5;box-shadow:inset 0 0 0 1px #ffffff1a;--k:laIn;--t:3s}
+.isl{position:absolute;left:50%;top:14px;margin-left:-66px;display:flex;justify-content:space-between;align-items:center;width:132px;height:30px;padding:0 11px;border-radius:99px;background:#000;color:var(--block);font-weight:700;font-size:14px;--k:islW;--t:3s}.isl>*{--k:islC;--t:3s}
+.la{position:absolute;left:10px;right:10px;top:62px;padding:11px 13px 3px;border-radius:20px;background:#15171cf5;box-shadow:inset 0 0 0 1px #ffffff1a;--k:laIn;--t:3s}
 .la>p{display:flex;align-items:center;gap:7px;height:18px;font-size:13px}.la>p svg{color:var(--block)}.la>p b{font-weight:700}.la>p i{margin-left:auto;flex:none;font-size:10.500px;font-weight:700;color:#ffffff80}
 .lr{display:flex;align-items:center;gap:9px;height:44px}.la>p+.lr{margin-top:6px}.lr+.lr{border-top:1px solid #ffffff14}.lr:before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
 .lr span{flex:1}.lr b{font-size:12.500px;font-weight:700}.lr i{font-size:10.500px;color:#ffffff8c}.lr:after{content:"";flex:none;width:6px;height:6px;margin-right:2px;border:solid #ffffff73;border-width:1.500px 1.500px 0 0;transform:rotate(45deg)}
 /* App 裡的卡片：和上面手機裡的卡片同一個樣子 */
-.s-ok .sv,.s-menu .sv{padding:14px 10px 0}.s-ok .sv{padding-top:28px}
+.s-ok .sv,.s-menu .sv{padding:14px 10px 0}.s-ok .sv{padding-top:36px}
 .ac{position:relative;border-radius:12px;overflow:hidden;padding:10px 11px 10px 18px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 38%,#16181d),color-mix(in srgb,var(--c) 6%,#16181d));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 22%,#ffffff0d),inset 5px 0 var(--c)}
 .ac>*{position:relative}.wk{position:absolute!important;inset:0;--c:var(--work);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 38%,#16181d),color-mix(in srgb,var(--c) 6%,#16181d));box-shadow:inset 5px 0 var(--c);opacity:0;--k:wkOn;--t:5.400s}
 .at{display:flex;align-items:center;gap:8px;height:20px}.at b{font-size:13.500px;font-weight:700}.d{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}.s-ok .d{--k:dotW;--t:5.400s}
@@ -244,11 +244,11 @@ h1{font-size:clamp(40px,6.300vw,112px);line-height:1.08}
 .aq{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:80px;margin-top:8px;padding:10px;border-radius:11px;overflow:hidden;background:color-mix(in srgb,var(--block) 10%,#16181d);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--block) 45%,transparent);--k:aqFold;--t:5.400s}
 .aq code{grid-column:1/-1;height:18px;font:500 12px/18px var(--mono);white-space:pre}.aq :is(.yes,.no){display:grid;place-items:center;min-height:34px;margin:0;padding:0;font-size:14px}.aq .yes{--k:yesHit;--t:5.400s}
 .lift{transform:scale(1.020);--k:lift;--t:3.400s}
-.cm{width:min(100%,220px);margin-top:9px;border-radius:13px;overflow:hidden;background:#26282ef7;box-shadow:inset 0 0 0 1px #ffffff14,0 14px 36px #000b;transform-origin:24% 0;--k:cmIn;--t:3.400s}
-.cm p{display:flex;align-items:center;justify-content:space-between;gap:10px;height:34px;padding:0 13px;font-size:13.500px}.cm p+p{border-top:1px solid #ffffff1f}.cm .red{color:var(--block)}.cm svg{fill:none;stroke:currentColor;stroke-width:1.400;stroke-linecap:round;stroke-linejoin:round}
+.cm{width:min(100%,236px);margin-top:9px;border-radius:13px;overflow:hidden;background:#26282ef7;box-shadow:inset 0 0 0 1px #ffffff14,0 14px 36px #000b;transform-origin:24% 0;--k:cmIn;--t:3.400s}
+.cm p{display:flex;align-items:center;justify-content:space-between;gap:10px;height:32px;padding:0 13px;font-size:13.500px}.cm p+p{border-top:1px solid #ffffff1f}.cm .red{color:var(--block)}.cm svg{fill:none;stroke:currentColor;stroke-width:1.400;stroke-linecap:round;stroke-linejoin:round}
 /* 示意的手指：和上面演示用的那一顆一樣 */
 .fg{position:absolute;z-index:3;width:34px;height:34px;border-radius:50%;background:#ffffff59;box-shadow:0 0 0 1.500px #ffffffb3,0 6px 18px #0009;opacity:0;pointer-events:none}
-.s-ok .fg{left:calc(75% - 26px);top:130px;--k:tapOk;--t:5.400s}.s-menu .fg{left:calc(42% - 17px);top:31px;--k:tapHold;--t:3.400s}
+.s-ok .fg{left:calc(75% - 26px);top:138px;--k:tapOk;--t:5.400s}.s-menu .fg{left:calc(42% - 17px);top:31px;--k:tapHold;--t:3.400s}
 /* 平常停在最後的畫面。app.js 幫每一張加上 wait（停在第一格）再換成 go（播一次）；減少動態效果時不加，就一直是最後的畫面 */
 .ishots li:is(.wait,.go) .an{animation:var(--k) var(--t) cubic-bezier(.3,.9,.3,1) var(--d,0s) both}.ishots li.wait .an{animation-play-state:paused}
 @keyframes ntA{0%,8%{opacity:0;transform:translateY(26px) scale(.96)}20%,68%{opacity:1;transform:none}80%,to{opacity:0;transform:scale(.9)}}
@@ -274,7 +274,7 @@ h1{font-size:clamp(40px,6.300vw,112px);line-height:1.08}
 .bigsw i{position:relative;flex:none;width:68px;height:40px;border-radius:99px;background:#ffffff2e;transition:background .25s}.bigsw i:before{content:"";position:absolute;left:4px;top:4px;width:32px;height:32px;border-radius:50%;background:#fff;transition:transform .3s cubic-bezier(.3,1.300,.5,1)}
 .bigsw:hover{box-shadow:inset 0 0 0 1px #ffffff70}.bigsw[aria-checked=true]{background:color-mix(in srgb,var(--done) 17%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--done) 60%,transparent)}.bigsw[aria-checked=true] i{background:var(--done)}.bigsw[aria-checked=true] i:before{transform:translateX(28px)}.bigsw[aria-checked=true] span{color:#8fe9b0}
 #jumpSay{margin-top:14px;min-height:5em;font-size:16px;color:#d6d8dd}
-.plays{display:grid;gap:8px}.plays button{position:relative;display:flex;align-items:center;gap:12px;min-height:50px;padding:0 18px;border-radius:14px;font-weight:600;font-size:16px;box-shadow:inset 0 0 0 1px #ffffff2e;overflow:hidden}.plays button:hover{background:#ffffff14}.plays svg{width:12px;height:14px;fill:currentColor}.plays .on{background:var(--white);color:#000}
+.plays{display:grid;gap:8px}.plays button{position:relative;display:flex;align-items:center;gap:12px;min-height:50px;padding:8px 18px;line-height:1.35;text-wrap:balance;border-radius:14px;font-weight:600;font-size:16px;box-shadow:inset 0 0 0 1px #ffffff2e;overflow:hidden}.plays button:hover{background:#ffffff14}.plays svg{flex:none;width:12px;height:14px;fill:currentColor}.plays .on{background:var(--white);color:#000}
 
 /* 一台 Mac 加一支手機。大小由 --ms、--pk 決定（app.js 的 fit 依視窗算） */
 .duo{position:relative;display:flex;align-items:center;justify-content:center;min-height:calc(772px*var(--pk,1))}
