@@ -77,18 +77,19 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 </div></nav>
 <section><div class="wrap doc"><h1>Política de privacidad</h1>
 <p>Última actualización: diciembre de 2026</p>
-<p>AgentJump es una app para Mac con una app complementaria para iPhone. No tenemos servidores propios y no recopilamos, vendemos ni compartimos datos personales. No hay analíticas, publicidad, rastreo ni informes de fallos.</p>
+<p>AgentJump es una app para Mac con una app complementaria para iPhone. No recopilamos, vendemos ni compartimos datos personales. No hay analíticas, publicidad, rastreo ni informes de fallos. Solo tenemos un pequeño servidor, que se usa únicamente para mantener al día el aviso fijo del iPhone. Nunca recibe los títulos ni el contenido de los chats y no guarda nada.</p>
 <h2>App para iPhone</h2>
 <ul>
-<li><b>Sin recopilación de datos.</b> La app no requiere cuenta y no envía nada al desarrollador.</li>
+<li><b>Sin recopilación de datos.</b> La app no requiere cuenta y no guardamos ninguna información sobre ti ni sobre tus chats.</li>
 <li><b>iCloud.</b> Tu Mac guarda el panel (títulos de los chats, nombres de proyecto, estado y límites de uso) en la base de datos privada de <i>tu propio</i> iCloud (CloudKit), y tu iPhone la lee. Solo se puede acceder con tu cuenta de Apple. Las notificaciones se envían a través de iCloud.</li>
+<li><b>Aviso fijo.</b> Cuando un chat empieza a esperarte o deja de hacerlo, tu Mac le pide a Apple, a través de nuestro servidor, que actualice el aviso fijo del iPhone (Dynamic Island y pantalla bloqueada). Solo se envían el token de notificaciones de ese aviso, cuántos chats te esperan, si cada uno pide permiso o tiene una duda, desde cuándo espera y un código que no revela de qué chat se trata. Nunca se envían títulos, nombres de proyecto ni contenido de los chats; el iPhone lee los títulos de tu propio iCloud. El servidor está alojado en Cloudflare, reenvía la petición a Apple y no guarda copia ni registro. Para desactivarlo, elige «Solo notificación» en los ajustes de la app para iPhone.</li>
 <li><b>Red local.</b> Cuando el iPhone y el Mac están en la misma red Wi-Fi, la app se conecta directamente al Mac para actualizarse al instante, abrir chats y responder a las solicitudes de permiso. Estos mensajes van cifrados y firmados con una clave que crea tu Mac y que solo se comparte a través de tu iCloud. Por defecto, las solicitudes de permiso nunca se guardan en el iPhone ni en iCloud. Si activas la opción de responder desde otra red Wi-Fi (desactivada por defecto), las solicitudes pendientes se guardan cifradas en tu propio iCloud y se eliminan en cuanto se responden o se retiran.</li>
 <li><b>Permisos.</b> Las notificaciones y la red local son opcionales. Si no los concedes, la app sigue mostrando el panel desde iCloud.</li>
 </ul>
 <h2>App para Mac</h2>
 <ul>
 <li>Lee, solo en tu Mac, los registros de sesión de Claude Code, Codex y Antigravity para mostrar el estado, los títulos, la longitud del contexto, el tiempo de caché y el uso. El contenido de los chats no se muestra ni se sube.</li>
-<li>Solo se conecta a la red para acceder a los hosts SSH que ya tengas configurados; consultar los límites de tu plan de Claude en claude.ai si has iniciado sesión; buscar actualizaciones en este sitio web, y sincronizar con tu propio iCloud si tienes activada la sincronización con el iPhone.</li>
+<li>Solo se conecta a la red para acceder a los hosts SSH que ya tengas configurados; consultar los límites de tu plan de Claude en claude.ai si has iniciado sesión; buscar actualizaciones en este sitio web; sincronizar con tu propio iCloud si tienes activada la sincronización con el iPhone, y actualizar el aviso fijo a través del servidor descrito más arriba.</li>
 <li>Los ajustes y los registros se quedan en tu Mac. Puedes exportar tú el diagnóstico desde el menú Ayuda.</li>
 </ul>
 <p>La lista completa y detallada (en chino) está en la <a href="../privacy.html">versión china de esta página</a>.</p>

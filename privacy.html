@@ -78,16 +78,17 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <section><div class="wrap doc">
 <h1>隱私權說明</h1>
 <p>最後更新：2026 年 12 月</p>
-<p>AgentJump 包含 Mac App 與搭配使用的 iPhone App。我們沒有自己的伺服器，不收集、不出售、不分享任何個人資料，也沒有分析、廣告、追蹤或當機回報。</p>
+<p>AgentJump 包含 Mac App 與搭配使用的 iPhone App。我們不收集、不出售、不分享任何個人資料，也沒有分析、廣告、追蹤或當機回報。我們只有一台轉送伺服器，專門用來即時更新 iPhone 上的常駐顯示。它收不到對話標題和內容，也不保存任何資料。</p>
 <h2>iPhone App</h2>
 <ul>
-<li><b>不收集資料。</b>不需要帳號，不會傳任何東西給開發者。</li>
+<li><b>不收集資料。</b>不需要帳號，我們也不會保存任何關於你或你的對話的資料。</li>
 <li><b>iCloud。</b>看板內容（對話標題、專案名稱、狀態與額度）由你的 Mac 寫進<i>你自己的</i> iCloud 私人資料庫（CloudKit），再由 iPhone 讀取，只有你的 Apple 帳號讀得到。通知也經由 iCloud 推播。</li>
+<li><b>常駐顯示的即時更新。</b>等你處理的對話有增減時，你的 Mac 會透過我們的轉送伺服器，請 Apple 更新 iPhone 動態島與鎖定畫面上的常駐顯示。送出的只有：常駐顯示的推播代碼、有幾個對話在等你、各是需要確認還是待決策、從什麼時候開始等，以及看不出是哪個對話的代號。標題、專案名稱和對話內容都不會送出，標題由 iPhone 從你自己的 iCloud 讀取。伺服器架在 Cloudflare 上，轉送給 Apple 之後不保留內容，也不留紀錄。在 iPhone App 的設定選「只有通知」，就不會再送出。</li>
 <li><b>區域網路。</b>iPhone 和 Mac 在同一個 Wi-Fi 時，App 直接連到你的 Mac，即時更新看板、開啟對話、回答授權請求。這些訊息都用 Mac 產生、只經過你 iCloud 交給 iPhone 的金鑰加密與簽章。授權請求預設不寫進 iCloud，iPhone 也不存檔。如果你打開「不在同一個 Wi-Fi 也能回答」（預設關閉），等你確認的請求會加密放進你自己的 iCloud，回答或收回後就刪除。</li>
 <li><b>權限。</b>通知與區域網路都是選用；拒絕時仍可從 iCloud 看看板。</li>
 </ul>
 <h2>Mac App（完整說明）</h2>
-<p>AgentJump 在你的 Mac 上執行，沒有自己的伺服器，也沒有任何分析、追蹤或當機回報。</p>
+<p>AgentJump 在你的 Mac 上執行，沒有任何分析、追蹤或當機回報。我們只有一台轉送伺服器，用來即時更新 iPhone 上的常駐顯示（見「會連到網路的情況」），它收不到對話標題和內容，也不保存資料。</p>
 <h3>讀取哪些資料（只在本機）</h3>
 <ul>
 <li><strong>Claude 桌面 App 的工作階段紀錄</strong>（<code>~/Library/Application Support/Claude/claude-code-sessions</code>）：標題、專案資料夾、建立與活動時間、狀態。</li>
@@ -112,6 +113,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <li><strong>Codex SSH 主機</strong>：狀態板會透過你既有的 SSH 設定，將 App 隨附的 Python 查詢程式送到已設定的 Codex 主機執行，讀取該帳號的對話識別碼、標題、專案路徑、活動時間與回合狀態，並在主機上檢查工作階段紀錄是否有尚未回答的提問卡（只傳回是或否）。這些資料傳回你的 Mac，供狀態板、通知與 Widget 使用。程式由 SSH 的標準輸入送入，無須安裝遠端服務。Claude 桌面 App 裡設定的 Windows 主機也會以同樣方式讀取 Codex 對話，改用隨附的 PowerShell 程式，另外會讀取那台電腦的 Codex Remote Control 環境識別碼，存在這台 Mac 上，用來開啟對應的對話。可在「設定 › 遠端與程序」關閉 SSH 監看。</li>
 <li><strong>Codex SSH 專案捷徑</strong>：點開捷徑時，狀態板使用已設定的 SSH 連線，在對應的專案資料夾建立空白 Codex 對話，再用回傳的對話識別碼開啟桌面 App。</li>
 <li><strong>claude.ai 方案額度</strong>：偵測到有組織代碼的 Claude 訂閱帳號時，狀態板可能會連到 claude.ai 查詢同一組織的訂閱方案與額度。顯示帳號的線上額度需要登入。登入狀態存在 macOS 的網頁資料中，可在設定中登出清除。</li>
+<li><strong>iPhone 常駐顯示的即時更新</strong>（開了 iPhone 同步、手機也選了「通知＋常駐」才有）：需要確認或待決策的對話有增減時，狀態板會送一則請求到我們架在 Cloudflare 的轉送伺服器，由它轉給 Apple 的推播服務更新手機上的卡片。內容只有這張卡片的推播代碼（由 iPhone 寫在你自己的 iCloud）、對話數量、各自的狀態與開始等待的時間，以及用你 iCloud 裡的金鑰算出來、看不出是哪個對話的代號。標題、專案名稱和對話內容不會送出。伺服器轉送後不保留內容，也不留紀錄。連不上時，改由你自己的 iCloud 更新，只是比較慢。</li>
 <li><strong>檢查更新</strong>：只有編譯時設定了更新來源才會讀取那個網址。</li>
 </ul>
 <h3>會改動的東西（都需要你開啟或按下）</h3>

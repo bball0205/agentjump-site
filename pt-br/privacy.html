@@ -77,18 +77,19 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 </div></nav>
 <section><div class="wrap doc"><h1>Política de Privacidade</h1>
 <p>Última atualização: dezembro de 2026</p>
-<p>O AgentJump é um app para Mac com um app complementar para iPhone. Não operamos nenhum servidor e não coletamos, vendemos nem compartilhamos dados pessoais. Não há análise de uso, publicidade, rastreamento nem relatórios de falhas.</p>
+<p>O AgentJump é um app para Mac com um app complementar para iPhone. Não coletamos, vendemos nem compartilhamos dados pessoais. Não há análise de uso, publicidade, rastreamento nem relatórios de falhas. Temos apenas um pequeno servidor, usado somente para manter a Atividade ao Vivo do seu iPhone em dia. Ele nunca recebe títulos nem o conteúdo das conversas e não guarda nada.</p>
 <h2>App para iPhone</h2>
 <ul>
-<li><b>Nenhuma coleta de dados.</b> O app não tem conta e não envia nada ao desenvolvedor.</li>
+<li><b>Nenhuma coleta de dados.</b> O app não tem conta, e não guardamos nenhuma informação sobre você nem sobre as suas conversas.</li>
 <li><b>iCloud.</b> O painel (títulos das conversas, nomes dos projetos, status e limites de uso) é gravado pelo seu Mac no banco de dados privado do <i>seu próprio</i> iCloud (CloudKit) e lido pelo seu iPhone. Só a sua Conta Apple tem acesso. As notificações são entregues pelo iCloud.</li>
+<li><b>Atividade ao Vivo.</b> Quando uma conversa passa a esperar por você ou é resolvida, o seu Mac pede à Apple, por meio do nosso servidor, que atualize a Atividade ao Vivo no iPhone. São enviados apenas o token de notificação da Atividade ao Vivo, quantas conversas estão esperando, se cada uma pede aprovação ou decisão, desde quando ela espera e um código que não revela qual é a conversa. Títulos, nomes de projetos e conteúdo das conversas nunca são enviados; o iPhone lê os títulos no seu próprio iCloud. O servidor fica na Cloudflare, repassa o pedido à Apple e não guarda cópia nem registro. Para desativar, escolha “Só notificação” nos ajustes do app no iPhone.</li>
 <li><b>Rede local.</b> Quando o iPhone e o Mac estão na mesma rede Wi-Fi, o app se conecta direto ao Mac para atualizar na hora, abrir conversas e responder a pedidos de aprovação. Essas mensagens são criptografadas e assinadas com uma chave criada pelo seu Mac e compartilhada somente pelo seu iCloud. Por padrão, os pedidos de aprovação nunca são guardados no iPhone nem no iCloud. Se você ativar a resposta fora da mesma rede Wi-Fi (desativada por padrão), os pedidos pendentes ficam criptografados no seu próprio iCloud e são apagados assim que forem respondidos ou retirados.</li>
 <li><b>Permissões.</b> Notificações e Rede Local são opcionais. Se você recusar, o app continua mostrando o painel pelo iCloud.</li>
 </ul>
 <h2>App para Mac</h2>
 <ul>
 <li>Lê, somente no seu Mac, os registros de sessão do Claude Code, do Codex e do Antigravity para mostrar status, títulos, tamanho do contexto, tempo de cache e uso. O conteúdo das conversas não é exibido nem enviado.</li>
-<li>Só usa a internet para: acessar hosts SSH que você já configurou; consultar os limites do plano do Claude no claude.ai quando você fez login; buscar atualizações neste site; e sincronizar com o seu próprio iCloud, se a sincronização com o iPhone estiver ativada.</li>
+<li>Só usa a internet para: acessar hosts SSH que você já configurou; consultar os limites do plano do Claude no claude.ai quando você fez login; buscar atualizações neste site; sincronizar com o seu próprio iCloud, se a sincronização com o iPhone estiver ativada; e atualizar a Atividade ao Vivo pelo servidor descrito acima.</li>
 <li>Os ajustes e registros ficam no seu Mac. Você mesmo pode exportar o diagnóstico pelo menu Ajuda.</li>
 </ul>
 <p>A lista completa e detalhada (em chinês) está na <a href="../privacy.html">versão em chinês desta página</a>.</p>

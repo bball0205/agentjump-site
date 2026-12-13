@@ -77,18 +77,19 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 </div></nav>
 <section><div class="wrap doc"><h1>Datenschutzerklärung</h1>
 <p>Zuletzt aktualisiert: Dezember 2026</p>
-<p>AgentJump besteht aus einer Mac-App und einer dazugehörigen iPhone-App. Wir betreiben keine Server und erheben, verkaufen oder teilen keine personenbezogenen Daten. Es gibt keine Analyse, keine Werbung, kein Tracking und keine Absturzberichte an uns.</p>
+<p>AgentJump besteht aus einer Mac-App und einer dazugehörigen iPhone-App. Wir erheben, verkaufen oder teilen keine personenbezogenen Daten. Es gibt keine Analyse, keine Werbung, kein Tracking und keine Absturzberichte an uns. Wir betreiben nur einen kleinen Server, der die Live-Aktivität auf deinem iPhone aktuell hält. Chattitel und Chatinhalte bekommt er nie, und er speichert nichts.</p>
 <h2>iPhone-App</h2>
 <ul>
-<li><b>Keine Datenerhebung.</b> Die App hat kein Benutzerkonto und sendet nichts an den Entwickler.</li>
+<li><b>Keine Datenerhebung.</b> Die App hat kein Benutzerkonto, und wir speichern keine Informationen über dich oder deine Chats.</li>
 <li><b>iCloud.</b> Dein Mac schreibt das Board (Chattitel, Projektnamen, Status und Nutzungslimits) in <i>deine eigene</i> private iCloud-Datenbank (CloudKit), dein iPhone liest es von dort. Zugriff hat nur dein Apple Account. Mitteilungen werden über iCloud zugestellt.</li>
+<li><b>Live-Aktivität.</b> Sobald ein Chat auf dich wartet oder erledigt ist, bittet dein Mac Apple über unseren Server, die Live-Aktivität auf deinem iPhone zu aktualisieren. Übertragen werden nur das Push-Token der Live-Aktivität, die Anzahl der wartenden Chats, ob jeweils eine Freigabe oder eine Rückfrage ansteht, seit wann der Chat wartet, und ein Code, der nicht verrät, um welchen Chat es geht. Titel, Projektnamen und Chatinhalte werden nie übertragen; die Titel liest dein iPhone aus deiner eigenen iCloud. Der Server läuft bei Cloudflare, leitet die Anfrage an Apple weiter und behält weder Kopie noch Protokoll. Wenn du das nicht möchtest, wähle in den Einstellungen der iPhone-App „Nur Mitteilung“.</li>
 <li><b>Lokales Netzwerk.</b> Sind iPhone und Mac im selben WLAN, verbindet sich die App direkt mit dem Mac, um das Board sofort zu aktualisieren, Chats zu öffnen und Freigabeanfragen zu beantworten. Diese Nachrichten sind verschlüsselt und signiert. Den Schlüssel erzeugt dein Mac, weitergegeben wird er nur über deine iCloud. Freigabeanfragen werden standardmäßig weder auf dem iPhone noch in iCloud gespeichert. Aktivierst du das Antworten außerhalb des WLANs (standardmäßig aus), liegen offene Anfragen verschlüsselt in deiner eigenen iCloud und werden gelöscht, sobald sie beantwortet oder zurückgezogen sind.</li>
 <li><b>Berechtigungen.</b> Mitteilungen und lokales Netzwerk sind optional. Auch wenn du ablehnst, zeigt die App das Board aus iCloud an.</li>
 </ul>
 <h2>Mac-App</h2>
 <ul>
 <li>Liest ausschließlich auf deinem Mac die Chatdaten von Claude Code, Codex und Antigravity, um Status, Titel, Kontextlänge, Cache-Restzeit und Nutzung anzuzeigen. Chatinhalte werden weder angezeigt noch hochgeladen.</li>
-<li>Geht nur in diesen Fällen online: für SSH-Hosts, die du bereits eingerichtet hast; für die Plan-Limits von Claude auf claude.ai, wenn du dort angemeldet bist; für die Suche nach Updates auf dieser Website; und für die Synchronisierung mit deiner eigenen iCloud, wenn du sie fürs iPhone aktiviert hast.</li>
+<li>Geht nur in diesen Fällen online: für SSH-Hosts, die du bereits eingerichtet hast; für die Plan-Limits von Claude auf claude.ai, wenn du dort angemeldet bist; für die Suche nach Updates auf dieser Website; für die Synchronisierung mit deiner eigenen iCloud, wenn du sie fürs iPhone aktiviert hast; und für die Live-Aktivität über den oben beschriebenen Server.</li>
 <li>Einstellungen und Protokolle bleiben auf deinem Mac. Diagnosedaten kannst du selbst über das Menü „Hilfe“ exportieren.</li>
 </ul>
 <p>Die vollständige, ausführliche Liste gibt es auf Chinesisch, in der <a href="../privacy.html">chinesischen Version dieser Seite</a>.</p>

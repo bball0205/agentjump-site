@@ -77,18 +77,19 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 </div></nav>
 <section><div class="wrap doc"><h1>Politique de confidentialité</h1>
 <p>Dernière mise à jour : décembre 2026</p>
-<p>AgentJump est une app Mac accompagnée d’une app iPhone. Nous n’exploitons aucun serveur et ne collectons, ne vendons ni ne partageons aucune donnée personnelle. L’app ne contient ni statistiques, ni publicité, ni suivi, ni rapports de plantage.</p>
+<p>AgentJump est une app Mac accompagnée d’une app iPhone. Nous ne collectons, ne vendons ni ne partageons aucune donnée personnelle. L’app ne contient ni statistiques, ni publicité, ni suivi, ni rapports de plantage. Nous n’exploitons qu’un petit serveur, qui sert uniquement à tenir à jour l’affichage persistant de votre iPhone. Il ne reçoit jamais le titre ni le contenu des conversations et n’enregistre rien.</p>
 <h2>App iPhone</h2>
 <ul>
-<li><b>Aucune collecte de données.</b> L’app ne demande aucun compte et n’envoie rien au développeur.</li>
+<li><b>Aucune collecte de données.</b> L’app ne demande aucun compte, et nous ne conservons aucune information sur vous ni sur vos conversations.</li>
 <li><b>iCloud.</b> Le tableau (titres des conversations, noms des projets, états et quotas) est enregistré par votre Mac dans la base de données privée de <i>votre propre</i> iCloud (CloudKit), puis lu par votre iPhone. Seul votre compte Apple peut y accéder. Les notifications passent par iCloud.</li>
+<li><b>Affichage persistant.</b> Dès qu’une conversation vous attend ou ne vous attend plus, votre Mac demande à Apple, via notre serveur relais, de mettre à jour l’affichage persistant de votre iPhone (Dynamic Island et écran verrouillé). Seuls sont transmis le jeton de notification de cet affichage, le nombre de conversations en attente, leur état (à valider ou à trancher), l’heure depuis laquelle elles attendent et un code qui ne permet pas de savoir de quelle conversation il s’agit. Les titres, les noms des projets et le contenu des conversations ne sont jamais transmis ; votre iPhone lit les titres dans votre propre iCloud. Hébergé chez Cloudflare, le serveur transmet la demande à Apple sans en garder ni copie ni trace. Pour désactiver cet envoi, choisissez « Notification seule » dans les réglages de l’app iPhone.</li>
 <li><b>Réseau local.</b> Quand l’iPhone et le Mac sont sur le même Wi-Fi, l’app se connecte directement au Mac pour les mises à jour instantanées, l’ouverture des conversations et les réponses aux demandes d’autorisation. Ces échanges sont chiffrés et signés avec une clé créée par votre Mac et partagée uniquement via votre iCloud. Par défaut, les demandes d’autorisation ne sont jamais enregistrées sur l’iPhone ni dans iCloud. Si vous activez la réponse hors du Wi-Fi de votre Mac (désactivée par défaut), les demandes en attente sont conservées chiffrées dans votre propre iCloud, puis supprimées dès qu’elles ont reçu une réponse ou sont retirées.</li>
 <li><b>Autorisations.</b> Les notifications et l’accès au réseau local sont facultatifs. En cas de refus, l’app affiche tout de même le tableau depuis iCloud.</li>
 </ul>
 <h2>App Mac</h2>
 <ul>
 <li>L’app lit, uniquement sur votre Mac, les données locales de Claude Code, Codex et Antigravity pour afficher l’état, le titre, la longueur du contexte, la durée du cache et la consommation. Le contenu des conversations n’est ni affiché ni envoyé ailleurs.</li>
-<li>L’app se connecte au réseau uniquement pour : joindre les hôtes SSH que vous avez déjà configurés ; consulter les quotas de votre forfait Claude sur claude.ai si un compte y est connecté ; rechercher les mises à jour sur ce site ; et synchroniser avec votre propre iCloud si la synchronisation avec l’iPhone est activée.</li>
+<li>L’app se connecte au réseau uniquement pour : joindre les hôtes SSH que vous avez déjà configurés ; consulter les quotas de votre forfait Claude sur claude.ai si un compte y est connecté ; rechercher les mises à jour sur ce site ; synchroniser avec votre propre iCloud si la synchronisation avec l’iPhone est activée ; et mettre à jour l’affichage persistant via le serveur relais décrit plus haut.</li>
 <li>Les réglages et les journaux restent sur votre Mac. Vous pouvez exporter vous-même un diagnostic depuis le menu Aide.</li>
 </ul>
 <p>La liste complète et détaillée est en chinois, sur la <a href="../privacy.html">version chinoise de cette page</a>.</p>
