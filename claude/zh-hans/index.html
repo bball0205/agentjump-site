@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" data-script="cjk" data-tone="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AgentJump｜一堆 Agent 同时在跑，哪个卡住了？</title>
+<meta name="description" content="Claude Code、Codex、Antigravity 的对话全部收进一个看板，看颜色就知道哪个在等你，点一下直接跳过去。Mac 版免费下载，iPhone 版已上架 App Store。">
+<meta name="theme-color" content="#090a0c">
+<meta property="og:title" content="AgentJump｜一堆 Agent 同时在跑，哪个卡住了？">
+<meta property="og:description" content="Claude Code、Codex、Antigravity 的对话全部收进一个看板，看颜色就知道哪个在等你，点一下直接跳过去。Mac 版免费下载，iPhone 版已上架 App Store。">
+<meta property="og:image" content="https://agentjump.app/claude/og-zh-Hans.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://agentjump.app/zh-hans/">
+<link rel="alternate" hreflang="zh-Hant" href="https://agentjump.app/"><link rel="alternate" hreflang="en" href="https://agentjump.app/en/"><link rel="alternate" hreflang="ja" href="https://agentjump.app/ja/"><link rel="alternate" hreflang="ko" href="https://agentjump.app/ko/"><link rel="alternate" hreflang="de" href="https://agentjump.app/de/"><link rel="alternate" hreflang="fr" href="https://agentjump.app/fr/"><link rel="alternate" hreflang="es" href="https://agentjump.app/es/"><link rel="alternate" hreflang="pt-BR" href="https://agentjump.app/pt-br/"><link rel="alternate" hreflang="zh-Hans" href="https://agentjump.app/zh-hans/"><link rel="alternate" hreflang="x-default" href="https://agentjump.app/en/">
+
+<link rel="icon" href="../../media/icon.png">
+<link rel="apple-touch-icon" href="../../media/icon.png">
+<link rel="stylesheet" href="../style.css?v=d7ff725f77">
+</head>
+<body>
+<a class="skip" href="#board">跳到看板</a>
+<canvas id="space" aria-hidden="true"></canvas>
+
+<div class="aura" aria-hidden="true"><i data-c="block"></i><i data-c="ask"></i><i data-c="work"></i><i data-c="done"></i></div>
+<div class="bar">
+  <div class="left">
+    <a class="brand" href="#top"><img src="../../media/icon.png" alt="" width="22" height="22">AgentJump</a>
+    <nav class="nav" aria-label="页面导航"><a href="#board">看板</a><a href="#states">四种颜色</a><a href="#places">支持范围</a><a href="#memory">内存</a><a href="#iphone">iPhone</a><a href="#faq">常见问题</a></nav>
+  </div>
+  <div class="notch" id="notch">
+    <div class="pill">
+      <button class="hit" id="notchBtn" aria-expanded="false" aria-controls="notchDrop" aria-label="展开刘海里的对话列表"></button>
+      <span class="ear"><span class="nname" aria-hidden="true">AgentJump</span><span class="cnt" data-c="block"><i></i><b></b></span><span class="cnt" data-c="ask"><i></i><b></b></span></span>
+      <span class="cam" aria-hidden="true"></span>
+      <span class="ear"><span class="cnt" data-c="work"><i></i><b></b></span><span class="cnt" data-c="done"><i></i><b></b></span>
+        <span class="nbtns"><button id="nBoard" aria-label="显示看板" data-tip="显示看板"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.500" y="2.500" width="13" height="4.800" rx="1.300"/><rect x="1.500" y="8.700" width="6" height="4.800" rx="1.300"/><rect x="8.500" y="8.700" width="6" height="4.800" rx="1.300"/></svg></button><button id="nGear" aria-label="设置，安装 App 后可用" data-tip="设置，安装 App 后可用"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M6.800 1h2.400l.4 1.900 1.300.6 1.700-1 1.700 1.700-1 1.700.5 1.300 1.900.4v2l-1.900.4-.5 1.300 1 1.700-1.700 1.700-1.700-1-1.300.6-.4 1.900H6.800l-.4-1.900-1.300-.6-1.700 1L1.700 13l1-1.700-.5-1.300-1.900-.4v-2l1.900-.4.5-1.300-1-1.700 1.700-1.700 1.700 1 1.300-.6zM8 5.700a2.800 2.800 0 1 0 0 5.600 2.800 2.800 0 0 0 0-5.600z"/></svg></button></span></span>
+    </div>
+    <div class="drop" id="notchDrop"><div><div id="notchRows"></div></div></div>
+  </div>
+  <div class="right"><span class="sys" aria-hidden="true"><svg viewBox="0 0 16 12"><path d="M8 9.200 10 11.300 8 12 6 11.300zM8 5.600c1.600 0 3 .6 4 1.700l-1.500 1.600a3.500 3.500 0 0 0-5 0L4 7.300a5.600 5.600 0 0 1 4-1.700zM8 1.500c2.700 0 5.200 1.100 7 2.800l-1.500 1.600a7.900 7.900 0 0 0-11 0L1 4.300a10 10 0 0 1 7-2.800z"/></svg><i class="bat"></i><time id="sysTime"></time></span><details class="langs"><summary aria-label="选择语言"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.500a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM1.500 8h13M8 1.500c2.300 2 2.800 4.300 2.800 6.500S10.300 12.500 8 14.500C5.700 12.500 5.200 10.200 5.200 8S5.700 3.500 8 1.500z" fill="none" stroke="currentColor" stroke-width="1.200"/></svg><span>简体中文</span></summary><div><a href=".././" hreflang="zh-Hant" lang="zh-Hant" data-lang="zh-Hant">繁體中文</a><a href="../en/" hreflang="en" lang="en" data-lang="en">English</a><a href="../ja/" hreflang="ja" lang="ja" data-lang="ja">日本語</a><a href="../ko/" hreflang="ko" lang="ko" data-lang="ko">한국어</a><a href="../de/" hreflang="de" lang="de" data-lang="de">Deutsch</a><a href="../fr/" hreflang="fr" lang="fr" data-lang="fr">Français</a><a href="../es/" hreflang="es" lang="es" data-lang="es">Español</a><a href="../pt-br/" hreflang="pt-BR" lang="pt-BR" data-lang="pt-BR">Português</a><a href="../zh-hans/" hreflang="zh-Hans" lang="zh-Hans" data-lang="zh-Hans" aria-current=page>简体中文</a></div></details><a class="get" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip">下载</a></div>
+</div>
+<div class="veil" id="veil">
+  <div class="vnote"><h2>看板关了，<br>照样看得见。</h2><p>刘海平时只显示数量。鼠标移上去，整个列表就展开；移开，自动收起。</p><p class="fine">没有刘海的 Mac 和外接显示器，会显示在菜单栏正中间。</p></div>
+  <div class="vtips"><h3>装好之后，在刘海上</h3><ul><li>点任意一行，跳到那个对话</li><li>点左侧的状态灯，在同一项目中新建对话</li><li>点右键，可以重命名、搁置或从看板移除</li><li>点完允许或拒绝，列表还开着，接着处理下一个</li></ul></div>
+</div>
+
+<main id="top">
+<section class="hero" id="hero">
+  <div class="stage">
+    <div class="chaos" id="chaos">
+      <h1>一堆 Agent 同时在跑，<br>哪个卡住了？</h1>
+      <p class="lead" id="lead"><span class="mouse">你眼前有 <span data-n="total"></span> 个窗口，其中 <b><span data-n="reds"></span> 个停了下来，等你点允许</b>。<br>移动鼠标照一照，把它们找出来。</span><span class="touch">你眼前有 <span data-n="total"></span> 个窗口，其中 <b><span data-n="reds"></span> 个停了下来，等你点允许</b>。点点看，把它们找出来。</span></p>
+      <div class="cta">
+        <button class="jump" id="jumpBtn"><span>不找了，收进一个看板</span><kbd>空格键</kbd></button>
+        <a class="plain" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip">免费下载 Mac 版</a>
+      </div>
+      <p class="score" id="score" aria-live="polite"></p>
+    </div>
+    <i class="boom" id="boom" aria-hidden="true"></i>
+    <div class="landed" id="board">
+      <svg class="wallpic" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="wSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1a2b"/><stop offset=".45" stop-color="#1d3a53"/><stop offset=".72" stop-color="#3b6880"/></linearGradient><radialGradient id="wSun" cx="1060" cy="640" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a9cdd6" stop-opacity=".75"/><stop offset=".4" stop-color="#6fa0b2" stop-opacity=".35"/><stop offset="1" stop-color="#6fa0b2" stop-opacity="0"/></radialGradient>
+        <linearGradient id="w1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b7b92"/><stop offset="1" stop-color="#2f566c"/></linearGradient><linearGradient id="w2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#315a72"/><stop offset="1" stop-color="#1c394d"/></linearGradient><linearGradient id="w3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3c52"/><stop offset="1" stop-color="#0f2333"/></linearGradient><linearGradient id="w4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#112737"/><stop offset="1" stop-color="#091520"/></linearGradient></defs>
+        <path fill="url(#wSky)" d="M0 0h1600v1000H0z"/><path fill="url(#wSun)" d="M0 0h1600v1000H0z"/>
+        <path fill="url(#w1)" d="M0 690C130 640 210 560 330 590s190 70 300 20 190-110 320-50 170 60 290 10 230-70 360 20v410H0z"/><path fill="url(#w2)" d="M0 730c160-20 250-90 400-50s250 90 420 40 260-100 420-40 240 50 360 10v310H0z"/><path fill="url(#w3)" d="M0 790c200 30 310-60 500-30s300 100 520 50 330-70 580-10v200H0z"/><path fill="url(#w4)" d="M0 880c220-50 420 20 640 20s420-80 960-30v130H0z"/></svg>
+      <div class="say">
+        <h2>全在一个看板，<br>扫一眼就够。</h2>
+        <p id="verdict">红色和紫色在等你，黄色还在忙，绿色已经做完。点任意一行，直接跳到那个对话。</p>
+        <a class="solid" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip">免费下载 Mac 版</a>
+        <p class="fine">macOS 14 或更高版本，支持 Apple 芯片和 Intel，已通过 Apple 公证 · v1.8.0</p>
+      </div>
+      <div class="app" id="app" aria-label="AgentJump 看板演示">
+        <div class="atitle" aria-hidden="true"><span class="tl"><i></i><i></i><i></i></span><b>AgentJump</b></div>
+        <div class="apphead">
+          <div class="limits">
+            <div><i><span class="ic" data-s="Claude" role="img" aria-label="Claude"></span>MAX</i><span>5H <b>38%</b></span><u style="--w:38%"></u><span>周 <b>61%</b></span><u style="--w:61%"></u></div>
+            <div><i><span class="ic" data-s="Codex" role="img" aria-label="Codex"></span>PLUS</i><span>5H <b>12%</b></span><u style="--w:12%"></u><span>周 <b>27%</b></span><u style="--w:27%"></u></div>
+          </div>
+          <div class="counts" id="counts"></div>
+        </div>
+        <div class="rows" id="rows"></div>
+        <a class="afoot" href="#memory"><b>内存</b><span data-m="0"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1v2M8 1v2M11 1v2M5 13v2M8 13v2M11 13v2M1 5h2M1 8h2M1 11h2M13 5h2M13 8h2M13 11h2" fill="none" stroke="currentColor" stroke-width="1.300" stroke-linecap="round"/><rect x="3" y="3" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.300"/><rect x="5.800" y="5.800" width="4.400" height="4.400" rx=".8" fill="currentColor"/></svg><s>演示用 MacBook Pro</s><em></em></span><span data-m="1"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 1v2M8 1v2M11 1v2M5 13v2M8 13v2M11 13v2M1 5h2M1 8h2M1 11h2M13 5h2M13 8h2M13 11h2" fill="none" stroke="currentColor" stroke-width="1.300" stroke-linecap="round"/><rect x="3" y="3" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.300"/><rect x="5.800" y="5.800" width="4.400" height="4.400" rx=".8" fill="currentColor"/></svg><s>dev-server</s><em></em></span></a>
+      </div>
+      <p class="sample">以上是演示数据，每一行、每个按钮都能点，连“已完成”“已搁置”也可以。“允许/拒绝”是可选功能，只有 Claude 的对话会出现。</p>
+      <div class="dock" id="dock">
+        <span class="di finder" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#1f9df5" d="M0 0h27c-4 7-6 15-6 23h6c0 9 1 17 3 25H0z"/><path fill="#e9f3fb" d="M27 0h21v48H30c-2-8-3-16-3-25h-6c0-8 2-16 6-23z"/><path fill="none" stroke="#10283c" stroke-width="2.400" stroke-linecap="round" d="M13 14v5M36 14v5M9 31c8 7.500 22 7.500 30 0M27 0c-4 7-6 15-6 23h6c0 9 1 17 3 25"/></svg></span>
+        <button class="di" data-look="claude" data-s="Claude" aria-label="Claude"><i class="ic" data-s="Claude"></i></button>
+        <button class="di" data-look="codex" data-s="Codex" aria-label="ChatGPT"><i class="ic" data-s="Codex"></i></button>
+        <button class="di" data-look="agy" data-s="Antigravity" aria-label="Antigravity"><i class="ic" data-s="Antigravity"></i></button>
+        <button class="di" data-look="code" aria-label="Visual Studio Code"><svg viewBox="0 0 24 24"><path fill="#0a84d8" d="M23.150 2.587 18.210.21a1.494 1.494 0 0 0-1.705.29l-9.460 8.630-4.120-3.128a.999.999 0 0 0-1.276.057L.327 7.261A1 1 0 0 0 .326 8.740L3.899 12 .326 15.260a1 1 0 0 0 .001 1.479L1.650 17.940a.999.999 0 0 0 1.276.057l4.120-3.128 9.460 8.630a1.492 1.492 0 0 0 1.704.290l4.942-2.377A1.500 1.500 0 0 0 24 20.060V3.939a1.500 1.500 0 0 0-.850-1.352zm-5.146 14.861L10.826 12l7.178-5.448z"/></svg></button>
+        <button class="di" data-look="term" aria-label="Terminal"><svg viewBox="0 0 24 24"><path d="m5 7 5 4.500L5 16M12 17h7" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <u></u><span class="di aj" aria-hidden="true"><img src="../../media/icon.png" alt=""></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="states" id="states">
+  <div class="stage">
+    <div class="lights" id="lights" role="group" aria-label="四种颜色"><button data-p="block" aria-label="待确认" aria-pressed="false"></button><button data-p="ask" aria-label="待回复" aria-pressed="false"></button><button data-p="work" aria-label="运行中" aria-pressed="false"></button><button data-p="done" aria-label="已完成" aria-pressed="false"></button></div>
+    <div class="panel" data-p="block"><h2 class="huge" aria-label="待确认"><span aria-hidden="true" style="--i:0">待</span><span aria-hidden="true" style="--i:1">确</span><span aria-hidden="true" style="--i:2">认</span></h2><p>它想执行命令，等你点了允许才会继续。Claude 的对话可以直接在看板、通知或 iPhone 上点，不用切窗口。</p></div><div class="panel" data-p="ask"><h2 class="huge" aria-label="待回复"><span aria-hidden="true" style="--i:0">待</span><span aria-hidden="true" style="--i:1">回</span><span aria-hidden="true" style="--i:2">复</span></h2><p>做完一轮，有问题要问你。点一下跳过去，回答完它就接着干。</p></div><div class="panel" data-p="work"><h2 class="huge" aria-label="运行中"><span aria-hidden="true" style="--i:0">运</span><span aria-hidden="true" style="--i:1">行</span><span aria-hidden="true" style="--i:2">中</span></h2><p>还在忙，不用管它。去喝杯咖啡，需要你的时候会通知你。</p></div><div class="panel" data-p="done"><h2 class="huge" aria-label="已完成"><span aria-hidden="true" style="--i:0">已</span><span aria-hidden="true" style="--i:1">完</span><span aria-hidden="true" style="--i:2">成</span></h2><p>做完了，可以去看结果。看过之后，通知会自动清掉。暂时用不到？点一下“已完成”就能搁置。</p></div>
+  </div>
+</section>
+
+<section class="places" id="places">
+  <h2>不管在哪儿开的，<br>都能找到。</h2>
+  <p class="intro">不用记那个对话开在哪个 App、哪个标签页、哪台电脑。点一行试试。</p>
+  <div class="list" id="placeList"><button class="place" data-row="r1"><strong>桌面 App</strong><span>Claude、Codex、Antigravity 的桌面 App</span><em></em></button><button class="place" data-row="r6"><strong>终端</strong><span>Claude CLI、Codex CLI、agy。点一下，切到它所在的标签页</span><em></em></button><button class="place" data-row="r3"><strong>编辑器</strong><span>VS Code、Cursor 的 Claude Code 扩展，JetBrains 内置终端</span><em></em></button><button class="place" data-row="r4"><strong>SSH 远程</strong><span>开发机、树莓派、WSL，沿用你现有的 SSH 配置</span><em></em></button><button class="place" data-row="r5"><strong>手机 App</strong><span>在 Claude 或 ChatGPT App 里发起的 Remote Control 对话</span><em></em></button></div>
+  <div class="gauge">
+    <div class="gtext"><h3>额度见底之前，<br>心里有数。</h3><p>Claude 和 Codex 的 5 小时与每周额度、今日花费、对话长度、缓存剩余时间，都在同一个看板上。超过 75% 变黄，超过 90% 变红，拖动试试。</p></div>
+    <div class="gbars"><label class="g"><span>Claude，5 小时</span><b>93%</b><input type="range" min="0" max="100" value="93" aria-label="Claude，5 小时"></label><label class="g"><span>Claude，每周</span><b>61%</b><input type="range" min="0" max="100" value="61" aria-label="Claude，每周"></label><label class="g"><span>Codex，5 小时</span><b>12%</b><input type="range" min="0" max="100" value="12" aria-label="Codex，5 小时"></label><label class="g"><span>Codex，每周</span><b>82%</b><input type="range" min="0" max="100" value="82" aria-label="Codex，每周"></label><p class="fine">演示数据</p></div>
+  </div>
+</section>
+
+<section class="memory" id="memory">
+  <h2>闲着的对话，<br>别白占内存。</h2>
+  <p class="intro">每个打开的对话，背后都有进程占着内存，闲着也一样。看板会标出每个对话占了多少、每台电脑用了多少，本机和 SSH 远程都能看到。移除用不到的对话时，顺手把它的进程也结束掉。点“移除”试试。</p>
+  <div class="mem" id="mem">
+    <div class="mside">
+      <div class="mtabs" id="memTabs" role="group" aria-label="选择一台电脑"></div>
+      <p class="mused" id="memUsed"></p>
+      <div class="msay" id="memSay" aria-live="polite"></div>
+      <p class="mtally" id="memTally" hidden><b></b><span></span><button id="memReset"></button></p>
+    </div>
+    <div class="mmain">
+      <div class="mgrid" id="memGrid" aria-hidden="true"></div>
+      <ul class="mkey"><li><i data-k="other"></i>其他程序与系统</li><li><i data-k="done"></i>对话进程</li><li><i data-k="free"></i>空闲</li><li>演示数据</li></ul>
+      <div class="mrows" id="memRows"></div>
+    </div>
+  </div>
+  <ul class="mpts"><li>每张卡片都标出对话占用的内存，连它启动的工具和命令一起算</li><li>看板底栏显示每台电脑的整体占用，本机和 SSH 主机都有，到 75% 变黄、90% 变红</li><li>Claude 的对话各有各的进程，移除哪个，就只结束哪个</li><li>Codex 的对话共用一组进程，等最后一个移除时，才会问你要不要退出 Codex</li><li>只结束确认空闲的对话。运行中、等你确认、后台还有命令在跑的，一律不动。对话记录都会保留，点开就能继续</li><li>之后还要用的，先搁置：点一下“已完成”，卡片移到最下面，进程留着。再点一下“已搁置”才会移除，放着超过设定时间也会自动移除</li></ul>
+</section>
+
+<section class="iphone" id="iphone">
+  <div class="words">
+    <h2>人走开了，<br>手机接着管。</h2>
+    <p class="intro">这台手机可以点，和 App 里一样。点卡片后在哪里打开，由“跳到 Mac”决定。</p>
+    <div class="jumpctl">
+      <button class="bigsw" id="bigSwitch" role="switch" aria-checked="false"><b>跳到 Mac</b><span id="bigState"></span><i></i></button>
+      <p id="jumpSay" aria-live="polite"></p>
+      <div class="plays">
+        <button data-play="phone"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1.200v11.600L11.500 7z"/></svg>演示：关闭“跳到 Mac”时点卡片</button>
+        <button data-play="mac"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1.200v11.600L11.500 7z"/></svg>演示：打开“跳到 Mac”时点卡片</button>
+      </div>
+    </div>
+  </div>
+  <div class="duo" id="duo">
+    <div class="mac" id="mac" aria-hidden="true">
+      <div class="lid"><div class="mscreen">
+        <div class="mdesk" id="mdesk"></div>
+        <div class="mbar"><b id="mfront">AgentJump</b><span class="mnotch" id="mnotch"></span><time>9:41</time></div>
+      </div></div>
+      <div class="deck"></div>
+    </div>
+    <div class="hold" id="hold"><div class="scale"><div class="phone" id="phone"><div class="screen" id="screen">
+      <div class="wall" aria-hidden="true"></div>
+      <div class="pboard" id="pBoard">
+        <div class="ptop"><span class="pmem"><b>内存</b><span><i data-m="0"><s>演示用 MacBook Pro</s><em></em></i><i data-m="1"><s>dev-server</s><em></em></i></span></span>
+          <button class="psw" id="phoneSwitch" role="switch" aria-checked="false">跳到 Mac<i></i></button>
+          <span class="pgear" aria-hidden="true"><svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="m6.700.8-.4 1.800-1.300.7-1.700-.6L2 5l1.400 1.200v1.500L2 9l1.300 2.300 1.700-.6 1.300.7.4 1.900h2.600l.4-1.900 1.300-.7 1.700.6L14 9l-1.400-1.300V6.200L14 5l-1.300-2.300-1.700.6-1.300-.7L9.300.8zM8 4.700a2.300 2.300 0 1 1 0 4.600 2.300 2.300 0 0 1 0-4.600z"/></svg></span></div>
+        <div class="plist" id="pList" tabindex="-1">
+          <div class="plimits" aria-hidden="true"><span class="pm"><span><i class="ic" data-s="Claude"></i><em>5H</em><b>38%</b><time>17:54</time></span><u style="--w:38%"></u></span><span class="pm"><span><i class="ic" data-s="Claude"></i><em>周</em><b>61%</b><time>周二 20:24</time></span><u style="--w:61%"></u></span><span class="pm"><span><i class="ic" data-s="Codex"></i><em>5H</em><b>12%</b><time>19:36</time></span><u style="--w:12%"></u></span><span class="pm"><span><i class="ic" data-s="Codex"></i><em>周</em><b>27%</b><time>周四 15:36</time></span><u style="--w:27%"></u></span></div>
+          <div id="phoneRows"></div>
+        </div>
+        <p class="ptoast" id="pToast" role="status"></p>
+      </div>
+      <div class="pchat frame" id="pChat">
+        <div class="phead"><span class="pmenu" aria-hidden="true"><svg viewBox="0 0 20 14"><path d="M2 3h16M2 11h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><b id="pTitle"></b><span class="pmenu" aria-hidden="true"><svg viewBox="0 0 20 14"><path d="M3 7h.1M10 7h.1M17 7h.1" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span></div>
+        <div class="wbody" id="pBody" tabindex="-1"></div><div class="wact" id="pAct"></div>
+        <div class="splash" id="pSplash" aria-hidden="true"><span class="ic" id="pIc"></span></div>
+      </div>
+      <div class="pover" id="pDialog" role="dialog" aria-labelledby="pdT"><div class="pdlg">
+        <h3 id="pdT">在 Mac 上打开对话</h3><p>启用后，点卡片会在 Mac 上打开对话。</p><hr><h4>需要满足 3 个条件</h4><ul><li><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.500 8a11 11 0 0 1 15 0M5.200 11a7 7 0 0 1 9.600 0M8 13.800a3 3 0 0 1 4 0M10 16.200v.1"/></svg></i><span><b>连接同一个 Wi-Fi</b>iPhone 和 Mac 要在同一网络</span></li><li><i><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.500" y="3.500" width="15" height="10" rx="1.500"/><path d="M7.500 17h5M10 13.500V17"/></svg></i><span><b>Mac 上的 AgentJump 已打开</b>还没安装的话，请先在 Mac 上安装</span></li><li><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.500 16 5v4.500c0 3.800-2.500 6.500-6 8-3.500-1.500-6-4.200-6-8V5z"/><rect x="7.500" y="8.800" width="5" height="4" rx=".8"/><path d="M8.500 8.800V7.600a1.500 1.500 0 0 1 3 0v1.200"/></svg></i><span><b>允许访问“本地网络”</b>iPhone 询问时，请选择“允许”</span></li></ul>
+        <div class="pdb"><button id="pdNo">取消</button><button id="pdYes">启用</button></div>
+        <button class="pdskip" id="pdSkip" role="checkbox" aria-checked="false"><i></i>不再提醒</button>
+      </div></div>
+      <div class="pover" id="pAlert" role="alertdialog" aria-labelledby="paT"><div class="palert"><h3 id="paT">无法直接打开这个对话</h3><p id="paMsg"></p><button id="paGo"></button><button id="paNo">以后再说</button></div></div>
+      <span class="apptag" id="tagA" aria-hidden="true"><img src="../../media/icon.png" alt="">AgentJump</span><span class="apptag" id="tagB" aria-hidden="true"><i><span class="ic"></span></i><b></b></span>
+      <div class="status" aria-hidden="true"><span>9:41</span><span class="island" id="island"><i></i><b></b></span><span class="sig"><svg viewBox="0 0 18 12"><path d="M0 8h3v4H0zM5 5.500h3V12H5zM10 3h3v9h-3zM15 0h3v12h-3z"/></svg><svg viewBox="0 0 16 12"><path d="M8 9.200 10 11.300 8 12 6 11.300zM8 5.600c1.600 0 3 .6 4 1.700l-1.500 1.600a3.500 3.500 0 0 0-5 0L4 7.300a5.600 5.600 0 0 1 4-1.700zM8 1.500c2.700 0 5.200 1.100 7 2.800l-1.500 1.600a7.900 7.900 0 0 0-11 0L1 4.300a10 10 0 0 1 7-2.800z"/></svg><i class="batt"></i></span></div>
+      <button class="crumb" id="crumb" aria-label="回到 AgentJump"><i></i>AgentJump</button>
+      <div class="banners inphone" id="phoneBanners" aria-live="polite"></div>
+      <i class="finger" id="finger" aria-hidden="true"></i>
+    </div></div></div></div>
+  </div>
+  <div class="ipts">
+    <ul class="ishots" id="ishots"><li><div class="shot s-push" aria-hidden="true"><div class="sv"><time class="lk">9:41</time><div class="nt nt-a an"><img src="../../media/icon.png" alt=""><span><b class="el">待确认：修复 Safari 结账页跳转问题</b><i class="el">需要授权 — Claude · shop-web · 本机</i></span><em>现在</em></div><div class="nt nt-b"><img src="../../media/icon.png" alt=""><span><b class="el">待回复：订单导出改成流式 CSV</b><i class="el">Claude · order-api · 本机</i></span><em>2 分钟前</em></div></div></div><h3>需要你时才推送</h3><p>看板和 Mac 同步。对话处理完，通知自动清掉。</p></li><li><div class="shot s-isl" aria-hidden="true"><div class="sv"><span class="isl an"><i class="an"><svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 1.300c.6 0 1 .3 1.300.8l6 10.600c.6 1-.1 2.100-1.200 2.100H1.900c-1.100 0-1.800-1.100-1.200-2.100l6-10.600c.3-.5.7-.8 1.300-.8zM7.100 5.300l.25 4.500h1.300l.25-4.500zM8 10.900a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg></i><b class="an">2</b></span><div class="la an"><p><svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="M3.500 1.500h9a2.300 2.300 0 0 1 2.300 2.300v6a2.300 2.300 0 0 1-2.300 2.300H8.300L5 15v-2.900H3.500a2.300 2.300 0 0 1-2.300-2.300v-6a2.300 2.300 0 0 1 2.300-2.300zM7.200 3.700l.2 4h1.200l.2-4zM8 8.600a.9.9 0 1 0 0 1.800.9.9 0 0 0 0-1.800z"/></svg><b class="el">2 个对话等你处理</b><i>AgentJump</i></p><div class="lr" data-p="block"><span><b class="el">修复 Safari 结账页跳转问题</b><i class="el">待确认 · Claude · MacBook Pro</i></span></div><div class="lr" data-p="ask"><span><b class="el">订单导出改成流式 CSV</b><i class="el">待回复 · Claude · MacBook Pro</i></span></div></div></div></div><h3>等你的对话，不会漏掉</h3><p>通知一划掉就忘了。停下来等你的对话，会一直留在灵动岛和锁定屏幕上，处理完才消失。</p></li><li><div class="shot s-ok" aria-hidden="true"><div class="sv"><div class="ac" data-p="block"><u class="wk an"></u><p class="at"><i class="d an"></i><b class="el">修复 Safari 结账页跳转问题</b></p><p class="as"><span class="pl pn an" data-p="block">需要授权</span><span class="pl pw an" data-p="work">运行中</span></p><div class="aq an"><code class="el"><b>Bash</b>  npm run test -- checkout</code><span class="no">拒绝</span><span class="yes an">允许</span></div></div><i class="fg an"></i></div></div><h3>在手机上点允许或拒绝</h3><p>Claude 要执行命令时，只要和 Mac 在同一个 Wi-Fi，直接点就行。</p></li><li><div class="shot s-menu" aria-hidden="true"><div class="sv"><div class="ac lift an" data-p="done"><p class="at"><i class="d an"></i><b class="el">给数据库 migration 加索引</b></p><p class="as"><span class="pl" data-p="done">已完成</span></p></div><div class="cm an"><p class=""><span class="el">在此项目中新建对话</span><svg viewBox="0 0 16 16"><path d="M3.300 2h9.400A1.800 1.800 0 0 1 14.500 3.800v5.900a1.800 1.800 0 0 1-1.800 1.800H8.200L5 14.200v-2.700H3.300a1.800 1.800 0 0 1-1.800-1.800V3.800A1.800 1.800 0 0 1 3.300 2zM8 4.600v4.300M5.850 6.750h4.300"/></svg></p><p class=""><span class="el">重命名对话…</span><svg viewBox="0 0 16 16"><path d="m2.500 13.500.7-3.200 7.600-7.600a1.200 1.200 0 0 1 1.700 0l.8.800a1.200 1.200 0 0 1 0 1.700l-7.600 7.600zM9.600 3.900l2.500 2.500"/></svg></p><p class=""><span class="el">搁置（先不结束进程）</span><svg viewBox="0 0 16 16"><path d="M13.600 10.100A6 6 0 0 1 5.900 2.400a6 6 0 1 0 7.700 7.700z"/></svg></p><p class="red"><span class="el">从看板移除…</span><svg viewBox="0 0 16 16"><path d="M9 12.500H3.300a1.800 1.800 0 0 1-1.800-1.800V4.800A1.800 1.800 0 0 1 3.300 3h9.400a1.800 1.800 0 0 1 1.800 1.800V8M10.600 12.500h4.200"/></svg></p></div><i class="fg an"></i></div></div><h3>长按卡片</h3><p>重命名、搁置、移除，或在同一项目中新建对话。</p></li></ul>
+    <div class="iget">
+      <img src="../../media/icon.png" alt="" width="96" height="96">
+      <div class="igt">
+        <h3>iPhone 版已上架 App Store</h3>
+        <ul class="igf"><li>免费</li><li>iOS 17 或更高版本</li><li>需要搭配 Mac 版</li></ul>
+        <p class="igb"><a class="storebtn" href="https://apps.apple.com/app/agentjump/id6846205418">在 App Store 下载 iPhone 版</a><span>数据只保存在你自己的 iCloud 里，不经过其他服务器。</span></p>
+      </div>
+      <div class="iqr" aria-hidden="true"><svg viewBox="0 0 29 29" shape-rendering="crispEdges"><path d="M0 0h7v1h-7zM12 0h1v1h-1zM15 0h5v1h-5zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h2v1h-2zM12 1h1v1h-1zM17 1h1v1h-1zM20 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h2v1h-2zM12 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h2v1h-2zM11 3h2v1h-2zM17 3h1v1h-1zM19 3h1v1h-1zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM11 4h1v1h-1zM13 4h3v1h-3zM18 4h3v1h-3zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h2v1h-2zM11 5h1v1h-1zM13 5h3v1h-3zM18 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM8 7h1v1h-1zM11 7h3v1h-3zM15 7h1v1h-1zM19 7h2v1h-2zM0 8h1v1h-1zM2 8h5v1h-5zM9 8h1v1h-1zM11 8h2v1h-2zM14 8h1v1h-1zM16 8h2v1h-2zM19 8h1v1h-1zM22 8h5v1h-5zM1 9h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM11 9h1v1h-1zM15 9h2v1h-2zM19 9h4v1h-4zM24 9h1v1h-1zM28 9h1v1h-1zM0 10h2v1h-2zM3 10h2v1h-2zM6 10h4v1h-4zM12 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h2v1h-2zM2 11h1v1h-1zM4 11h2v1h-2zM7 11h1v1h-1zM9 11h1v1h-1zM14 11h2v1h-2zM18 11h2v1h-2zM21 11h2v1h-2zM24 11h2v1h-2zM27 11h1v1h-1zM2 12h3v1h-3zM6 12h1v1h-1zM8 12h4v1h-4zM15 12h1v1h-1zM17 12h1v1h-1zM23 12h1v1h-1zM25 12h2v1h-2zM0 13h1v1h-1zM3 13h1v1h-1zM10 13h2v1h-2zM13 13h2v1h-2zM19 13h6v1h-6zM28 13h1v1h-1zM0 14h1v1h-1zM3 14h1v1h-1zM5 14h2v1h-2zM8 14h2v1h-2zM11 14h6v1h-6zM18 14h1v1h-1zM21 14h1v1h-1zM24 14h3v1h-3zM0 15h2v1h-2zM3 15h3v1h-3zM7 15h1v1h-1zM11 15h3v1h-3zM18 15h3v1h-3zM24 15h1v1h-1zM27 15h1v1h-1zM0 16h2v1h-2zM3 16h2v1h-2zM6 16h1v1h-1zM8 16h3v1h-3zM14 16h1v1h-1zM16 16h4v1h-4zM23 16h1v1h-1zM25 16h2v1h-2zM0 17h1v1h-1zM2 17h3v1h-3zM15 17h1v1h-1zM17 17h3v1h-3zM22 17h3v1h-3zM26 17h1v1h-1zM28 17h1v1h-1zM0 18h1v1h-1zM2 18h5v1h-5zM8 18h2v1h-2zM17 18h1v1h-1zM20 18h2v1h-2zM24 18h1v1h-1zM26 18h1v1h-1zM0 19h1v1h-1zM7 19h1v1h-1zM9 19h2v1h-2zM12 19h1v1h-1zM14 19h3v1h-3zM20 19h2v1h-2zM24 19h1v1h-1zM27 19h1v1h-1zM0 20h1v1h-1zM3 20h1v1h-1zM6 20h3v1h-3zM11 20h2v1h-2zM17 20h1v1h-1zM20 20h5v1h-5zM26 20h3v1h-3zM8 21h1v1h-1zM13 21h2v1h-2zM17 21h2v1h-2zM20 21h1v1h-1zM24 21h5v1h-5zM0 22h7v1h-7zM9 22h1v1h-1zM11 22h1v1h-1zM13 22h2v1h-2zM18 22h3v1h-3zM22 22h1v1h-1zM24 22h3v1h-3zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM12 23h2v1h-2zM19 23h2v1h-2zM24 23h1v1h-1zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM8 24h2v1h-2zM11 24h1v1h-1zM14 24h1v1h-1zM17 24h1v1h-1zM20 24h5v1h-5zM26 24h1v1h-1zM28 24h1v1h-1zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM8 25h1v1h-1zM11 25h3v1h-3zM18 25h1v1h-1zM23 25h1v1h-1zM25 25h2v1h-2zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM8 26h1v1h-1zM11 26h1v1h-1zM14 26h2v1h-2zM19 26h2v1h-2zM22 26h6v1h-6zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h2v1h-2zM12 27h2v1h-2zM15 27h1v1h-1zM18 27h1v1h-1zM20 27h2v1h-2zM23 27h3v1h-3zM27 27h1v1h-1zM0 28h7v1h-7zM8 28h3v1h-3zM12 28h1v1h-1zM15 28h2v1h-2zM18 28h2v1h-2zM21 28h1v1h-1zM24 28h1v1h-1zM26 28h1v1h-1z"/></svg><span>用 iPhone 相机扫码</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="faq" id="faq">
+  <h2>常见问题</h2>
+  <div><details><summary>收费吗？</summary><p>Mac 版和 iPhone 版都免费，没有广告。</p></details><details><summary>会读取我的对话内容吗？</summary><p>只在你的 Mac 上读取状态、标题和用量，用来显示看板，不会上传，也没有统计分析或跟踪。<a href="../../zh-hans/privacy.html">查看完整的隐私政策</a></p></details><details><summary>iPhone 版在哪里下载？</summary><p>在 App Store 搜索“AgentJump”，或者<a href="https://apps.apple.com/app/agentjump/id6846205418">直接前往 App Store</a>。免费，需要 iOS 17 或更高版本，搭配 Mac 版使用。</p></details><details><summary>需要另外安装什么吗？</summary><p>不用，装好就能用。通知、辅助功能等权限都是可选的，App 会一步步带你打开。</p></details><details><summary>结束进程、释放内存，会不会把对话弄丢？</summary><p>不会。只是结束那个对话的后台进程，把占用的内存还给电脑。对话记录完整保留，之后点开会自动重新启动，从原来的地方接着来。还在运行或等你确认的对话不会被结束；不想要这个功能，也可以在设置里关掉。</p></details><details><summary>灰色的“已搁置”是什么？</summary><p>就是暂时用不到的对话。点一下卡片右侧的“已完成”或“待回复”，它就会被搁置，移到最下面，进程先留着；等它再次开始工作，会自动回到原来的状态。不再需要的，再点一下“已搁置”就从看板移除；放着超过设定时间（默认 6 小时），也会自动移除并释放内存。原本是“待回复”的例外：问题还没回答，所以不会自动移除，移除前也一定会先问你。</p></details><details><summary>支持哪些工具？</summary><p>Claude Code（桌面版、终端、编辑器扩展、SSH、Remote Control）、OpenAI Codex（桌面版、CLI、SSH）、Google Antigravity。</p></details><details><summary>遇到问题怎么办？</summary><p>发邮件到 <a href="mailto:bball0205@gmail.com?subject=AgentJump">bball0205@gmail.com</a>，也可以从 App 的“帮助”菜单导出诊断信息，一起附上。</p></details></div>
+</section>
+
+<section class="finale" id="install">
+  <div class="iconslot" id="iconslot" aria-hidden="true">
+    <svg viewBox="0 0 100 100"><g fill="#0a0b0d">
+      <circle cx="13" cy="15" r="3.2"/><rect x="26" y="12" width="40" height="6" rx="3"/><rect x="80" y="8" width="4" height="9" rx="2"/><circle cx="82" cy="21" r="2.2"/>
+      <circle cx="13" cy="50" r="3.2"/><rect x="26" y="47" width="40" height="6" rx="3"/><path d="M83.5 41.5 76.5 51.5h4.6l-1.6 8 7.5-10.6h-4.7z"/>
+      <circle cx="13" cy="85" r="3.2"/><rect x="26" y="82" width="40" height="6" rx="3"/><path d="m76.5 85.5 4 4 7.500-8.500" fill="none" stroke="#0a0b0d" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/>
+    </g></svg>
+    <img src="../../media/icon.png" alt="">
+  </div>
+  <div class="put">
+    <h2>拖进去，<br>就装好了。</h2>
+    <p class="intro">把图标拖进文件夹，就会开始下载。真正安装时也是这个动作：解压、拖进“应用程序”、打开。不用配置，不用登录，它会自动找到这台 Mac 上的对话。</p>
+    <div class="drag" id="drag">
+      <a class="pick" id="pick" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip" draggable="false"><img src="../../media/icon.png" alt="" draggable="false"><span>AgentJump</span></a>
+      <svg class="arrow" viewBox="0 0 120 40" aria-hidden="true"><path d="M4 28C34 6 74 6 106 22M106 22 92 10M106 22 89 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="folder" id="folder"><svg viewBox="0 0 120 96" aria-hidden="true"><path d="M6 18a10 10 0 0 1 10-10h26c4 0 6 2 8 5l4 6h50a10 10 0 0 1 10 10v8H6z" fill="#3f8fe0"/><rect x="6" y="28" width="108" height="62" rx="10" fill="#62b0f7"/><rect x="6" y="28" width="108" height="3" rx="1.500" fill="#9bd0ff"/><path d="m60 43-14 30M60 43l14 30M43 63h34" stroke="#2f7ccb" stroke-width="5" stroke-linecap="round" fill="none"/></svg><span>应用程序</span></div>
+    </div>
+    <p class="done" id="dropped" role="status"></p>
+    <a class="solid" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip">免费下载 Mac 版</a>
+    <p class="fine">macOS 14 或更高版本，支持 Apple 芯片和 Intel，已通过 Apple 公证 · v1.8.0</p>
+    <p><a class="also" href="https://apps.apple.com/app/agentjump/id6846205418">还有 iPhone 版，在 App Store 免费下载</a></p>
+  </div>
+</section>
+</main>
+<footer>
+  <p>© 2026 AgentJump · AgentJump 是独立开发的工具，与 Anthropic、OpenAI、Google 没有隶属或合作关系。Claude、Codex、Antigravity 是各自公司的商标。</p>
+  <p><a href="../../zh-hans/privacy.html">隐私政策</a> <a href="mailto:bball0205@gmail.com?subject=AgentJump">问题反馈</a></p>
+  <p class="flangs"><a href=".././" hreflang="zh-Hant" lang="zh-Hant" data-lang="zh-Hant">繁體中文</a><a href="../en/" hreflang="en" lang="en" data-lang="en">English</a><a href="../ja/" hreflang="ja" lang="ja" data-lang="ja">日本語</a><a href="../ko/" hreflang="ko" lang="ko" data-lang="ko">한국어</a><a href="../de/" hreflang="de" lang="de" data-lang="de">Deutsch</a><a href="../fr/" hreflang="fr" lang="fr" data-lang="fr">Français</a><a href="../es/" hreflang="es" lang="es" data-lang="es">Español</a><a href="../pt-br/" hreflang="pt-BR" lang="pt-BR" data-lang="pt-BR">Português</a><a href="../zh-hans/" hreflang="zh-Hans" lang="zh-Hans" data-lang="zh-Hans" aria-current=page>简体中文</a></p>
+</footer>
+
+<div class="banners" id="banners" aria-live="polite"></div>
+<dialog id="rmAsk" class="malert" aria-labelledby="rmT" aria-describedby="rmP"><img src="../../media/icon.png" alt="" width="56" height="56"><h3 id="rmT"></h3><p id="rmP"></p><div><button id="rmNo"></button><button id="rmGo"></button></div></dialog>
+<dialog id="win" aria-labelledby="winTitle">
+  <div class="frame" id="frame">
+    <div class="wbar"><button class="tl" id="winClose" aria-label="回到看板"><i></i><i></i><i></i></button><span class="ic" id="winIc"></span><b id="winTitle"></b><span id="winApp"></span></div>
+    <div class="wmain">
+      <pre class="wcode" id="winCode" aria-hidden="true"></pre>
+      <div class="wchat"><div class="wbody" id="winBody" tabindex="-1"></div><div class="wact" id="winAct"></div></div>
+    </div>
+  </div>
+  <button class="wback" id="winBack">回到看板</button>
+</dialog>
+<script type="application/json" id="i18n">{"phase": {"block": "待确认", "ask": "待回复", "work": "运行中", "done": "已完成", "idle": "已搁置"}, "auth": "需要授权", "none": "没有进行中的对话", "tap": {"idle": "点按搁置", "off": "点按从看板移除", "idle_x": "搁置“#”", "off_x": "从看板移除“#”"}, "ask": {"title": "要从看板移除“#”吗？", "pending": "这个对话还有问题等你回复。", "yes": "移除", "no": "取消", "note": "只是不在看板上显示，Claude 里的对话记录不受影响（单独打开的对话窗口会一并关闭）。它在本机上的空闲进程也会结束，以释放内存。等这个对话再次开始执行任务时，会自动重新出现。", "note_cli": "会结束终端里的这个 Claude CLI 以释放内存，并关闭它的标签页（如果窗口里只有这一个标签页，则关闭窗口）。对话记录会保留，可以用 claude --resume 继续。"}, "note": {"block": "待确认：#", "ask": "待回复：#", "done": "已完成：#"}, "now": "现在", "options": "选项", "close": "关闭通知", "ph": {"mac": "演示用 MacBook Pro", "on": "已打开", "off": "已关闭", "auth": "需要授权", "min": "# 分钟", "stopped": "# 停下", "sent": "# 发送", "chip": "打开对话", "chip_mac": "在 Mac 上打开", "only": "仅打开 #", "opened": "已在 {m} 上打开“{t}”", "idled": "“{t}”已搁置，移到最下面", "removed": "已从看板移除“{t}”", "allowed": "已允许 Bash", "denied": "已拒绝 Bash", "anyway": "仍然打开 #", "no_agy": "“#”是 Mac 上的 Antigravity 对话，手机上没有 Antigravity App。可以打开“跳到 Mac”，在 Mac 上查看，也可以打开 Antigravity 网站。", "say_off": "关闭：点卡片，直接在手机的 Claude 或 ChatGPT 里打开那个对话。", "say_on": "打开：点卡片，Mac 会把那个对话的窗口切到最前面，手机停在原来的画面。", "did_phone": "从 AgentJump 跳到了手机上的 # App，直接进入这个对话。Mac 没有变化。", "did_app": "跳到了手机上的 #，但打不开这个对话。打开“跳到 Mac”，就能在 Mac 上看。", "did_mac": "Mac 已经把这个对话切到最前面。"}, "allow": "允许", "deny": "拒绝", "cache": "缓存剩余 # 分钟", "stopped": "# 停下", "sent": "# 发送", "perm": "要让 Claude 执行这条命令吗？", "once": "允许一次", "mode": "每次询问", "running": "运行中", "reply": {"claude": "回复 Claude", "code": "回复 Claude", "codex": "要求后续更改", "agy": "输入消息"}, "denied": {"log": ["= 用户拒绝了这次请求", "好的，先不执行。接下来怎么做？"], "opts": ["先总结一下改动", "换个做法"], "after": ["$ git diff --stat", "= 3 files changed, 42 insertions(+), 17 deletions(-)", "改动总结好了，命令还没有执行。"]}, "score": "已找到 {a}/{b}", "score_all": "{s} 秒全部找到！现在按空格键，看看不用找是什么感觉。", "score_all_touch": "{s} 秒全部找到！现在收进看板，看看不用找是什么感觉。", "verdict_some": "刚才 {s} 秒找到了 {a} 个，还有几个在等你。收进看板之后，红色的就在眼前，点一下直接跳过去。", "verdict_all": "你花了 {s} 秒，才从 {n} 个窗口里把它们找齐。收进看板之后，扫一眼就够，点一下直接跳过去。", "dropped": "开始下载 AgentJump.zip", "mem": {"hosts": [{"name": "演示用 MacBook Pro", "kind": "本机", "place": "本机", "total": 16384, "other": 9472, "codex": 1792, "remote": false, "items": [{"s": "Claude", "p": "shop-web", "mb": 768, "busy": false, "t": "修复 Safari 结账页跳转问题"}, {"s": "Claude", "p": "order-api", "mb": 1024, "busy": false, "t": "订单导出改成流式 CSV"}, {"s": "Claude", "p": "shop-web", "mb": 1536, "busy": true, "t": "优化首页 Lighthouse 分数"}, {"s": "Claude", "p": "mobile-app", "mb": 512, "busy": false, "t": "修复 CI 失败的单元测试"}, {"s": "Codex", "p": "docs", "mb": 0, "busy": false, "t": "给 API 文档补上示例"}, {"s": "Codex", "p": "order-api", "mb": 0, "busy": false, "t": "升级依赖"}]}, {"name": "dev-server", "kind": "SSH 远程", "place": "dev-server", "total": 8192, "other": 3328, "codex": 1024, "remote": true, "items": [{"s": "Claude", "p": "infra", "mb": 640, "busy": false, "t": "数据库备份改成每天定时跑"}, {"s": "Claude", "p": "order-api", "mb": 1152, "busy": true, "t": "结账 API 压测"}, {"s": "Claude", "p": "order-api", "mb": 896, "busy": false, "t": "升级到 Node 22"}, {"s": "Codex", "p": "order-api", "mb": 0, "busy": false, "t": "给数据库 migration 加索引"}]}], "used": "已用 {u}，共 {t}", "cell": "每格 {n}", "shared": "#（共用）", "remove": "移除", "remove_x": "移除“#”", "busy": "运行中，不会动", "gone": "已释放 #", "hidden": "已移除，内存不变", "quit_tag": "Codex 已退出", "freed": "已腾出 {m}", "reset": "重新来过", "start": "“{h}”已经用了 {p}%。把做完的对话移除，看看能腾出多少。", "free": "已结束“{t}”的进程，{m} 还给了“{h}”。对话记录还在，点开就能继续。", "busy_say": "“{t}”还在运行，它的进程会留着。只结束确认空闲的对话。", "more": "“{t}”已从看板移除，但内存还没变：同一台电脑上的 Codex 对话共用一组进程，要等最后一个也移除，Codex 才会退出。", "quit": "“{h}”上最后一个 Codex 对话也移除了，Codex 随之退出，腾出 {m} 内存。", "quit_local": "在 App 里会先征求你的同意再退出，并关闭 Codex App 的所有窗口。已保存的对话可以重新打开。", "quit_remote": "在 App 里会先征求你的同意，并通过 SSH 确认后台服务已经空闲才关闭。已保存的对话可以重新打开。"}, "titles": ["修复登录报错", "修复登录报错 (2)", "新对话", "重构 API", "新对话", "更新测试", "结账页跳转", "新对话 (3)", "修 CI", "订单导出", "写发布说明"], "stale": ["修复登录报错", "新对话", "重构 API", "新对话", "更新测试", "修复登录报错 (2)", "新对话"], "rows": [{"id": "r1", "service": "Claude", "title": "修复 Safari 结账页跳转问题", "project": "shop-web", "place": "本机", "ctx": 28, "cache": 52, "app": "Claude", "look": "claude", "me": "Safari 里结完账会跳回购物车，帮我修一下", "log": ["@ Read src/checkout.ts", "找到了。Safari 会拦截异步调用之后的 window.open，我改成先拿到 URL 再跳转。", "@ Edit src/checkout.ts", "= +9 −14", "改好了，跑一遍结账测试确认一下。"], "asks": [{"c": "npm run test -- checkout", "run": ["= ✓ goes to the receipt after payment  214 ms", "= ✓ stays in the cart if payment fails  96 ms", "= 18 passed  3.2 s", "测试全过了，Safari 现在也能正确跳到收据页。"]}, {"c": "git push origin fix/safari-redirect", "run": ["= * [new branch]  fix/safari-redirect", "已经推上去了，可以提 PR 了。"]}], "mb": 768}, {"id": "r2", "service": "Claude", "title": "订单导出改成流式 CSV", "project": "order-api", "place": "本机", "ctx": 36, "cache": 47, "app": "Claude", "look": "claude", "me": "导出十万条订单会爆内存，改成流式的", "log": ["@ Edit src/export/orders.ts", "= +38 −21", "导出已经改成边查边写，内存占用不会再涨。", "分页有两种方案：游标分页更快，页码分页可以跳页。用哪种？"], "opts": ["用游标分页", "用页码分页"], "after": ["@ Edit src/export/paging.ts", "= +26 −8", "$ npm test -- export", "= 24 passed  5.1 s", "改好了，导出十万条只占 48 MB 内存。"], "asks": [{"c": "npm run bench:export", "run": ["= 100000 rows  6.4 s  48 MB", "导出耗时降到了原来的三分之一。"]}], "mb": 1024}, {"id": "r3", "service": "Claude", "title": "优化首页 Lighthouse 分数", "project": "shop-web", "place": "本机", "ctx": 45, "cache": 41, "app": "VS Code", "look": "code", "file": "app/page.tsx", "code": ["export default function Home() {", "  return (", "    \u003cmain>", "-     \u003cimg src=\"/hero.png\" />", "+     \u003cImage src=\"/hero.avif\" alt=\"\"", "+       width={1280} height={720} priority />", "      \u003cHeadline />", "-     \u003cFontLoader files={all} />", "+     \u003cFontLoader files={all} defer />", "      \u003cProductGrid limit={12} />", "    \u003c/main>", "  );", "}"], "me": "首页加载太慢了，看看哪里能优化", "log": ["$ npm run build", "= First Load JS  312 kB", "首屏图片没写尺寸，另外有两个字体文件可以延后加载。", "@ Edit app/page.tsx"], "tail": ["= +3 −2", "$ npm run build", "= First Load JS  184 kB", "首页的 JS 少了四成，图片加载时页面也不会再抖动。"], "asks": [{"c": "npx lighthouse http://localhost:3000", "run": ["= Performance  96", "= Accessibility  100", "分数从 71 提到了 96。"]}], "mb": 1536}, {"id": "r4", "service": "Codex", "title": "给数据库 migration 加索引", "project": "order-api", "place": "dev-server", "app": "dev-server", "look": "codex", "me": "orders 查询变慢了，把该加的索引加上", "log": ["慢查询都是按 customer_id 加 created_at 过滤的，我加了一个联合索引。", "$ npx prisma migrate dev --name add_orders_index", "= Your database is now in sync with your schema.", "开发库已经应用，同一条查询从 1.8 秒降到了 40 毫秒。"], "tail": ["$ npm test -- orders", "= 31 passed  4.0 s", "订单相关的测试也都过了。"], "mb": 1024}, {"id": "r5", "service": "Claude", "title": "写 v2.3 的发布说明", "project": "docs", "place": "本机", "ctx": 14, "cache": 18, "app": "Remote Control", "look": "claude", "me": "把这周合并的改动整理成发布说明", "log": ["$ git log --oneline v2.2..HEAD", "= 37 commits", "分成了新功能、修复、升级注意事项三部分，已经写进 CHANGELOG.md。"]}, {"id": "r6", "service": "Claude", "cli": true, "title": "修复 CI 失败的单元测试", "project": "mobile-app", "place": "本机", "ctx": 59, "cache": 3, "app": "", "look": "term", "me": "CI 挂了，看看是哪几个测试", "log": ["$ swift test", "= 212 passed, 3 failed", "三个都是时区问题，测试里写死了 UTC+8。", "@ Update Tests/CartTests.swift", "= Added 3 lines, removed 3 lines"], "asks": [{"c": "swift test --filter CartTests", "run": ["= Test Suite 'CartTests' passed", "= Executed 18 tests, with 0 failures", "固定时区之后，全部通过。"]}], "mb": 512}, {"id": "r7", "service": "Antigravity", "title": "设计系统改用颜色 token", "project": "design-system", "place": "本机", "app": "Antigravity", "look": "agy", "me": "把写死的色值换成 token", "log": ["@ Edit src/theme/colors.ts", "= +84 −84", "一共替换了 84 处，组件外观没有变化。"]}], "store": "https://apps.apple.com/app/agentjump/id6846205418"}</script>
+<script src="../space.js?v=d7ff725f77" defer></script>
+<script src="../app.js?v=d7ff725f77" defer></script>
+</body>
+</html>

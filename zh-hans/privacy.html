@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>隐私政策｜AgentJump</title>
+<link rel="alternate" hreflang="zh-Hant" href="https://agentjump.app/privacy.html"><link rel="alternate" hreflang="en" href="https://agentjump.app/en/privacy.html"><link rel="alternate" hreflang="ja" href="https://agentjump.app/ja/privacy.html"><link rel="alternate" hreflang="ko" href="https://agentjump.app/ko/privacy.html"><link rel="alternate" hreflang="de" href="https://agentjump.app/de/privacy.html"><link rel="alternate" hreflang="fr" href="https://agentjump.app/fr/privacy.html"><link rel="alternate" hreflang="es" href="https://agentjump.app/es/privacy.html"><link rel="alternate" hreflang="pt-BR" href="https://agentjump.app/pt-br/privacy.html"><link rel="alternate" hreflang="zh-Hans" href="https://agentjump.app/zh-hans/privacy.html"><link rel="alternate" hreflang="x-default" href="https://agentjump.app/en/privacy.html">
+<link rel="icon" href="../media/icon.png">
+<style>
+:root{--bg:#0b0d12;--card:#151821;--line:#262a35;--ink:#f3f4f6;--dim:#a2a8b5;--red:#ff453a;--purple:#a07cf0;--yellow:#ffb020;--green:#32d74b}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#7fb3ff;text-decoration:none}a:hover{text-decoration:underline}
+:lang(zh-Hans){font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif}:lang(ja){font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}:lang(ko){font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+nav{position:sticky;top:0;z-index:9;background:rgba(11,13,18,.78);backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:58px}
+nav .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--ink);margin-right:auto}
+nav .brand img{width:28px;height:28px;border-radius:7px}
+nav a.l{color:var(--dim);font-size:15px}nav a.l:hover{color:var(--ink);text-decoration:none}
+header{padding:84px 0 40px;text-align:center;position:relative;overflow:hidden}
+header:before{content:"";position:absolute;inset:-200px -20% auto;height:620px;background:radial-gradient(closest-side,rgba(255,69,58,.18),transparent),radial-gradient(closest-side at 70% 60%,rgba(50,215,75,.12),transparent);z-index:-1}
+h1{font-size:clamp(38px,6vw,64px);line-height:1.12;margin:0 0 20px;letter-spacing:-.02em}
+h1 span{display:block;background:linear-gradient(90deg,#ff6b5e,#ffb020 45%,#32d74b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--dim);font-size:19px;max-width:720px;margin:0 auto 34px}
+.cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 26px;border-radius:999px;font-weight:650;font-size:17px;border:1px solid transparent}
+.btn.p{background:#f3f4f6;color:#0b0d12}.btn.p:hover{background:#fff;text-decoration:none}
+.btn.s{border-color:#3a3f4c;color:var(--ink)}.btn.s:hover{background:#1b1f29;text-decoration:none}
+.btn.off{opacity:.6;pointer-events:none}
+.note{color:var(--dim);font-size:14px;margin-top:14px}
+.shot{margin:46px auto 0;max-width:960px;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.shot video,.shot img{display:block;width:100%;height:auto}
+.cap{color:var(--dim);font-size:14px;text-align:center;margin-top:12px}
+section{padding:72px 0}
+h2{font-size:clamp(28px,4vw,40px);line-height:1.25;margin:0 0 30px;text-align:center;letter-spacing:-.01em}
+.grid{display:grid;gap:18px}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+.card h3{margin:8px 0 6px;font-size:19px}.card p{margin:0;color:var(--dim);font-size:15.5px}
+.g2{grid-template-columns:1fr 1fr}.pain .card h3{font-size:22px;margin-top:20px}
+.art{height:230px;border-radius:12px;background:#0d0f15;border:1px solid var(--line);position:relative;overflow:hidden}
+.art.side .bar{position:absolute;inset:0 auto 0 0;width:52%;background:#12151d;border-right:1px solid var(--line);padding:12px;display:grid;gap:6px;align-content:start}
+.art.side .bar span{display:block;padding:3px 10px;border-radius:7px;color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#191d27}
+.art.side .q{position:absolute;left:52%;right:0;top:0;bottom:0;display:grid;place-items:center;font-size:64px;font-weight:700;color:#3a4050}
+.art.wins i{position:absolute;width:46%;height:56%;border-radius:8px;background:#191d27;border:1px solid #39404f;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.art.wins i:before{content:"";position:absolute;left:8px;top:8px;width:7px;height:7px;border-radius:50%;background:#ff5f57;box-shadow:12px 0 #febc2e,24px 0 #28c840}
+.art.wins i:after{content:"";position:absolute;left:10px;right:24%;top:30px;height:44%;background:repeating-linear-gradient(#2c3240 0 6px,transparent 6px 15px)}
+.painfix{text-align:center;font-size:21px;margin:30px 0 0;color:var(--dim)}.painfix b{color:var(--ink)}
+h1,h2,.sub{text-wrap:balance}h3.mid{text-align:center;font-size:24px;margin:56px 0 20px}
+.legend .card{border-left:5px solid var(--c);padding:18px 20px}
+.legend b{display:flex;align-items:center;gap:8px;font-size:18px}.legend b:before{content:"";width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
+.legend p{margin:4px 0 0;color:var(--dim);font-size:15px}
+.iphone{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center}
+.iphone h2{text-align:left}
+.iphone ul{list-style:none;padding:0;margin:20px 0}
+.iphone li{padding:9px 0 9px 32px;position:relative;border-bottom:1px solid var(--line)}
+.iphone li:before{content:"✓";position:absolute;left:4px;color:var(--green);font-weight:700}
+.phone{max-width:330px;margin:0 auto;border-radius:46px;padding:12px;background:#1c1f27;border:1px solid #3a3f4c;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.phone video{display:block;width:100%;border-radius:36px}
+.steps .n{display:inline-flex;width:34px;height:34px;border-radius:50%;align-items:center;justify-content:center;background:#232733;font-weight:700}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:0 0 12px}
+summary{cursor:pointer;font-weight:650}details p{color:var(--dim);margin:10px 0 0}
+footer{border-top:1px solid var(--line);padding:34px 0 60px;color:var(--dim);font-size:14px}
+footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
+.doc{max-width:820px}.doc h1{font-size:38px;text-align:left}.doc h2{text-align:left;font-size:24px;margin:36px 0 12px}
+.doc li,.doc p{color:#d4d7de}.doc code{background:#1d212b;padding:1px 6px;border-radius:5px;font-size:.9em}
+@media(max-width:860px){.g2{grid-template-columns:1fr}.g3,.g4{grid-template-columns:1fr 1fr}.iphone{grid-template-columns:1fr}.iphone h2{text-align:center}nav a.l.hide{display:none}}
+@media(max-width:560px){.g3,.g4{grid-template-columns:1fr}header{padding-top:56px}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+<a class="brand" href="./"><img src="../media/icon.png" alt="">AgentJump</a>
+<a class="l hide" href="./#board">看板</a>
+<a class="l hide" href="./#iphone">iPhone</a>
+<a class="l" href="./#install">下载</a>
+</div></nav>
+<section><div class="wrap doc"><h1>隐私政策</h1>
+<p>最后更新：2026 年 12 月</p>
+<p>AgentJump 是一款 Mac App，并配有 iPhone App。我们没有自己的服务器，不会收集、出售或共享任何个人数据，也没有统计分析、广告、跟踪或崩溃上报。</p>
+<h2>iPhone App</h2>
+<ul>
+<li><b>不收集数据。</b>App 没有账号系统，也不会向开发者发送任何内容。</li>
+<li><b>iCloud。</b>看板内容（对话标题、项目名称、状态和用量额度）由你的 Mac 写入<i>你自己的</i> iCloud 私有数据库（CloudKit），再由 iPhone 读取。只有你的 Apple 账户可以访问。通知通过 iCloud 推送。</li>
+<li><b>本地网络。</b>iPhone 和 Mac 在同一个 Wi-Fi 时，App 会直接连接你的 Mac，用于即时更新、打开对话和回答授权请求。这些消息经过加密和签名，密钥由你的 Mac 生成，只通过你的 iCloud 共享。默认情况下，授权请求不会保存在 iPhone 或 iCloud 上。如果你打开“不在同一个 Wi‑Fi 时也可以回答”（默认关闭），待处理的请求会加密保存在你自己的 iCloud 里，回答或撤回后即删除。</li>
+<li><b>权限。</b>通知和本地网络权限都是可选的。即使拒绝，App 仍会通过 iCloud 显示看板。</li>
+</ul>
+<h2>Mac App</h2>
+<ul>
+<li>仅在你的 Mac 上读取 Claude Code、Codex 和 Antigravity 的会话记录，用来显示状态、标题、上下文长度、缓存时间和用量。对话内容不会显示，也不会上传。</li>
+<li>只在以下情况联网：连接你已经配置好的 SSH 主机；登录 claude.ai 后查询 Claude 套餐额度；从本网站检查更新；以及打开 iPhone 同步后，同步到你自己的 iCloud。</li>
+<li>设置和日志都保存在你的 Mac 上。你可以从“帮助”菜单自行导出诊断信息。</li>
+</ul>
+<p>完整的详细清单（繁体中文）请见<a href="../privacy.html">本页的繁体中文版</a>。</p>
+<h2>联系我们</h2>
+<p>如有问题，请发邮件到 <a href="mailto:bball0205@gmail.com?subject=AgentJump">bball0205@gmail.com</a>。</p>
+</div></section>
+<footer><div class="wrap">
+<span>© 2026 AgentJump · AgentJump 是独立开发的工具，与 Anthropic、OpenAI、Google 没有隶属或合作关系。Claude、Codex、Antigravity 是各自公司的商标。</span>
+<span><a href="../privacy.html" lang="zh-Hant">繁體中文</a> · <a href="../en/privacy.html" lang="en">English</a> · <a href="../ja/privacy.html" lang="ja">日本語</a> · <a href="../ko/privacy.html" lang="ko">한국어</a> · <a href="../de/privacy.html" lang="de">Deutsch</a> · <a href="../fr/privacy.html" lang="fr">Français</a> · <a href="../es/privacy.html" lang="es">Español</a> · <a href="../pt-br/privacy.html" lang="pt-BR">Português</a> · <a href="../zh-hans/privacy.html" lang="zh-Hans">简体中文</a></span>
+</div></footer>
+</body>
+</html>

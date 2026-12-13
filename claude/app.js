@@ -9,7 +9,8 @@
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
   // 記憶體大小的寫法和 App 相同：不到 1 GB 用 MB，其餘用 GB。卡片上「本機 768 MB」這一段也和 App 一樣，Codex 是整台共用的合計
-  const mtext = (mb) => (mb < 1000 ? Math.round(mb) + ' MB' : (mb / 1024).toFixed(1) + ' GB');
+  const [MB, GB] = root.lang === 'fr' ? [' Mo', ' Go'] : [' MB', ' GB'];
+  const mtext = (mb) => (mb < 1000 ? Math.round(mb) + MB : (mb / 1024).toLocaleString(root.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + GB);
   const where = (r) => r.place + (r.mb ? ' ' + (r.service === 'Codex' ? I.mem.shared.replace('#', mtext(r.mb)) : mtext(r.mb)) : '');
   // 狀態圖示：和 App 看板同一組意思（三角驚嘆號、問號泡泡、閃電、勾、月亮）
   const svg = (d) => `<svg viewBox="0 0 16 16" aria-hidden="true">${d}</svg>`;
@@ -274,6 +275,9 @@
   $('board').addEventListener('click', (e) => { if (win.classList.contains('desk') && !e.target.closest('.app,.dock,a')) shut(); });
   addEventListener('resize', () => { if (win.classList.contains('desk')) seat(); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && win.open && win.classList.contains('desk') && !e.defaultPrevented && !peek && !rmAsk.open) { e.preventDefault(); shut(); } });
+  // 語言選單：記住選過的語言，點別處就收起來
+  document.querySelectorAll('[data-lang]').forEach(a => a.addEventListener('click', () => { try { localStorage.setItem('lang', a.dataset.lang); } catch {} }));
+  document.addEventListener('click', e => { const m = document.querySelector('.langs[open]'); if (m && !m.contains(e.target)) m.open = false; });
   setInterval(() => { $('sysTime').textContent = new Date().toLocaleString(root.lang, { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }); }, 5000);
   $('sysTime').textContent = new Date().toLocaleString(root.lang, { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 
