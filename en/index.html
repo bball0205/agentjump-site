@@ -1,114 +1,214 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-tone="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AgentJump — All your AI agent chats on one board</title>
-<meta name="description" content="Stop hunting through the sidebar or filling your screen with windows. Every Claude Code and Codex chat sits on one board, one click away. Free for Mac.">
-<meta property="og:title" content="AgentJump — All your AI agent chats on one board">
-<meta property="og:description" content="Stop hunting through the sidebar or filling your screen with windows. Every Claude Code and Codex chat sits on one board, one click away. Free for Mac.">
-<meta property="og:image" content="https://bball0205.github.io/agentjump-site/media/mac-zh-Hant.jpg">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AgentJump — Which of your agents is stuck?</title>
+<meta name="description" content="Every Claude Code, Codex and Antigravity chat on one board. Colors show which one is waiting on you, and one click takes you there. Free for Mac.">
+<meta name="theme-color" content="#090a0c">
+<meta property="og:title" content="AgentJump — Which of your agents is stuck?">
+<meta property="og:description" content="Every Claude Code, Codex and Antigravity chat on one board. Colors show which one is waiting on you, and one click takes you there. Free for Mac.">
+<meta property="og:image" content="https://agentjump.app/claude/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="alternate" hreflang="zh-Hant" href="https://bball0205.github.io/agentjump-site/"><link rel="alternate" hreflang="en" href="https://bball0205.github.io/agentjump-site/en/">
+<link rel="canonical" href="https://agentjump.app/en/">
+<link rel="alternate" hreflang="zh-Hant" href="https://agentjump.app/"><link rel="alternate" hreflang="en" href="https://agentjump.app/en/">
 <link rel="icon" href="../media/icon.png">
 <link rel="apple-touch-icon" href="../media/icon.png">
-<style>
-:root{--bg:#0b0d12;--card:#151821;--line:#262a35;--ink:#f3f4f6;--dim:#a2a8b5;--red:#ff453a;--purple:#a07cf0;--yellow:#ffb020;--green:#32d74b}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;-webkit-font-smoothing:antialiased}
-a{color:#7fb3ff;text-decoration:none}a:hover{text-decoration:underline}
-.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
-nav{position:sticky;top:0;z-index:9;background:rgba(11,13,18,.78);backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;gap:22px;height:58px}
-nav .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--ink);margin-right:auto}
-nav .brand img{width:28px;height:28px;border-radius:7px}
-nav a.l{color:var(--dim);font-size:15px}nav a.l:hover{color:var(--ink);text-decoration:none}
-header{padding:84px 0 40px;text-align:center;position:relative;overflow:hidden}
-header:before{content:"";position:absolute;inset:-200px -20% auto;height:620px;background:radial-gradient(closest-side,rgba(255,69,58,.18),transparent),radial-gradient(closest-side at 70% 60%,rgba(50,215,75,.12),transparent);z-index:-1}
-h1{font-size:clamp(38px,6vw,64px);line-height:1.12;margin:0 0 20px;letter-spacing:-.02em}
-h1 span{display:block;background:linear-gradient(90deg,#ff6b5e,#ffb020 45%,#32d74b);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:var(--dim);font-size:19px;max-width:720px;margin:0 auto 34px}
-.cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 26px;border-radius:999px;font-weight:650;font-size:17px;border:1px solid transparent}
-.btn.p{background:#f3f4f6;color:#0b0d12}.btn.p:hover{background:#fff;text-decoration:none}
-.btn.s{border-color:#3a3f4c;color:var(--ink)}.btn.s:hover{background:#1b1f29;text-decoration:none}
-.btn.off{opacity:.6;pointer-events:none}
-.note{color:var(--dim);font-size:14px;margin-top:14px}
-.shot{margin:46px auto 0;max-width:960px;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.55)}
-.shot video,.shot img{display:block;width:100%;height:auto}
-.cap{color:var(--dim);font-size:14px;text-align:center;margin-top:12px}
-section{padding:72px 0}
-h2{font-size:clamp(28px,4vw,40px);line-height:1.25;margin:0 0 30px;text-align:center;letter-spacing:-.01em}
-.grid{display:grid;gap:18px}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
-.card h3{margin:8px 0 6px;font-size:19px}.card p{margin:0;color:var(--dim);font-size:15.5px}
-.g2{grid-template-columns:1fr 1fr}.pain .card h3{font-size:22px;margin-top:20px}
-.art{height:230px;border-radius:12px;background:#0d0f15;border:1px solid var(--line);position:relative;overflow:hidden}
-.art.side .bar{position:absolute;inset:0 auto 0 0;width:52%;background:#12151d;border-right:1px solid var(--line);padding:12px;display:grid;gap:6px;align-content:start}
-.art.side .bar span{display:block;padding:3px 10px;border-radius:7px;color:var(--dim);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#191d27}
-.art.side .q{position:absolute;left:52%;right:0;top:0;bottom:0;display:grid;place-items:center;font-size:64px;font-weight:700;color:#3a4050}
-.art.wins i{position:absolute;width:46%;height:56%;border-radius:8px;background:#191d27;border:1px solid #39404f;box-shadow:0 8px 24px rgba(0,0,0,.5)}
-.art.wins i:before{content:"";position:absolute;left:8px;top:8px;width:7px;height:7px;border-radius:50%;background:#ff5f57;box-shadow:12px 0 #febc2e,24px 0 #28c840}
-.art.wins i:after{content:"";position:absolute;left:10px;right:24%;top:30px;height:44%;background:repeating-linear-gradient(#2c3240 0 6px,transparent 6px 15px)}
-.painfix{text-align:center;font-size:21px;margin:30px 0 0;color:var(--dim)}.painfix b{color:var(--ink)}
-h1,h2,.sub{text-wrap:balance}h3.mid{text-align:center;font-size:24px;margin:56px 0 20px}
-.legend .card{border-left:5px solid var(--c);padding:18px 20px}
-.legend b{display:flex;align-items:center;gap:8px;font-size:18px}.legend b:before{content:"";width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
-.legend p{margin:4px 0 0;color:var(--dim);font-size:15px}
-.iphone{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center}
-.iphone h2{text-align:left}
-.iphone ul{list-style:none;padding:0;margin:20px 0}
-.iphone li{padding:9px 0 9px 32px;position:relative;border-bottom:1px solid var(--line)}
-.iphone li:before{content:"✓";position:absolute;left:4px;color:var(--green);font-weight:700}
-.phone{max-width:330px;margin:0 auto;border-radius:46px;padding:12px;background:#1c1f27;border:1px solid #3a3f4c;box-shadow:0 30px 80px rgba(0,0,0,.6)}
-.phone video{display:block;width:100%;border-radius:36px}
-.steps .n{display:inline-flex;width:34px;height:34px;border-radius:50%;align-items:center;justify-content:center;background:#232733;font-weight:700}
-details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:0 0 12px}
-summary{cursor:pointer;font-weight:650}details p{color:var(--dim);margin:10px 0 0}
-footer{border-top:1px solid var(--line);padding:34px 0 60px;color:var(--dim);font-size:14px}
-footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
-.doc{max-width:820px}.doc h1{font-size:38px;text-align:left}.doc h2{text-align:left;font-size:24px;margin:36px 0 12px}
-.doc li,.doc p{color:#d4d7de}.doc code{background:#1d212b;padding:1px 6px;border-radius:5px;font-size:.9em}
-@media(max-width:860px){.g2{grid-template-columns:1fr}.g3,.g4{grid-template-columns:1fr 1fr}.iphone{grid-template-columns:1fr}.iphone h2{text-align:center}nav a.l.hide{display:none}}
-@media(max-width:560px){.g3,.g4{grid-template-columns:1fr}header{padding-top:56px}}
-</style>
+<link rel="stylesheet" href="../claude/style.css?v=2027a00bda">
 </head>
 <body>
-<nav><div class="wrap">
-<a class="brand" href="../en/"><img src="../media/icon.png" alt="">AgentJump</a>
-<a class="l hide" href="../en/#features">Features</a>
-<a class="l hide" href="../en/#iphone">iPhone</a>
-<a class="l hide" href="../en/#install">Install</a>
-<a class="l" href="../en/privacy.html">Privacy</a>
-<a class="l" href="../">中文</a>
-</div></nav>
+<a class="skip" href="#board">Skip to the board</a>
+<canvas id="space" aria-hidden="true"></canvas>
 
-<header><div class="wrap">
-<h1>No sidebar hunting. No extra windows.<span>All your agent chats, one board.</span></h1>
-<p class="sub">Every Claude Code, Codex and Antigravity chat in one place, one click away.<br>Colors show which are done and which are waiting on you.</p>
-<div class="cta"><a class="btn p" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.62c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-2.99-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.39-.92-2.4-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg>Download for Mac — Free</a><span class="btn s off"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.62c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-2.99-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.39-.92-2.4-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg>iPhone app coming soon</span></div>
-<p class="note">macOS 14 or later · Apple silicon & Intel · Notarized by Apple · v1.8.0</p>
-<div class="shot"><video src="../media/mac-en.mp4" poster="../media/mac-en.jpg" autoplay muted loop playsinline></video></div>
-<p class="cap">The board updates live: finished chats turn green, chats waiting on you turn red.</p>
-</div></header>
-<section class="pain"><div class="wrap"><h2>Running several AI chats at once?<br>Neither way works.</h2><div class="grid g2"><div class="card"><div class="art side" aria-hidden="true"><div class="bar"><span>Fix login bug</span><span>Fix login bug (2)</span><span>Refactor API</span><span>New chat</span><span>New chat</span><span>Update tests</span></div><div class="q">?</div></div><h3>Keep them all in one window?</h3><p>Every switch means going back to the sidebar and hunting for the chat you just had.</p></div><div class="card"><div class="art wins" aria-hidden="true"><i style="left:3%;top:5%"></i><i style="left:50%;top:3%"></i><i style="left:26%;top:14%"></i><i style="left:6%;top:38%"></i><i style="left:51%;top:36%"></i><i style="left:20%;top:30%"></i><i style="left:40%;top:41%"></i></div><h3>Give each chat its own window?</h3><p>Your screen fills up, windows overlap, and the one you want is always buried.</p></div></div><p class="painfix">AgentJump keeps just one board: <b>every chat is on it, one click away.</b></p></div></section>
-<section id="features"><div class="wrap"><h2>Finding a chat now takes one click</h2>
-<div class="grid g3"><div class="card"><h3>Every chat on one board</h3><p>Desktop app, terminal, VS Code and other editors, SSH hosts, Remote Control. No need to remember where you opened it.</p></div><div class="card"><h3>Click to jump</h3><p>Click a title to switch to that exact chat in its own app. No menus, no window hunting.</p></div><div class="card"><h3>Pinged only when it matters</h3><p>Alerts when a chat needs approval or a decision, and they clear themselves once handled.</p></div><div class="card"><h3>Limits and cost at a glance</h3><p>Claude and Codex 5-hour and weekly limits, today's spend, context length and cache time left.</p></div><div class="card"><h3>Approve from the board</h3><p>Optional: allow or deny Claude's requests right from the board or the notification.</p></div><div class="card"><h3>Menu bar and widgets</h3><p>Counts in the menu bar, and desktop widgets in three sizes.</p></div></div>
-<h3 class="mid">No need to open it to check. Just look at the color.</h3>
-<div class="grid g4 legend"><div class="card" style="--c:#ff453a"><b>Needs approval</b><p>Waiting for you to allow</p></div><div class="card" style="--c:#a07cf0"><b>Needs decision</b><p>Finished a turn, has a question</p></div><div class="card" style="--c:#ffb020"><b>Working</b><p>Still running</p></div><div class="card" style="--c:#32d74b"><b>Done</b><p>Ready for review</p></div></div></div></section>
-<section id="iphone"><div class="wrap iphone">
-<div><h2>Never liked the mobile apps?<br>Now your iPhone is the remote.</h2><p style="color:var(--dim)">Mobile Claude and Codex were hard to use because finding the right chat on a small screen is even harder. AgentJump syncs your Mac's board to your iPhone:</p><ul><li>The same board as your Mac, so you see what's waiting at a glance</li><li>Notifications only when needed, cleared once handled</li><li>Chats waiting on you stay in the Dynamic Island and on the Lock Screen</li><li>Tap Allow on your phone when it's on the same Wi-Fi as your Mac</li><li>Tap to open a chat; long-press to rename, remove or start a new one</li></ul>
-<p class="note">Your data stays in your own iCloud and never passes through other servers. The iPhone app works with the Mac app.</p><div class="cta" style="justify-content:flex-start;margin-top:18px"><span class="btn s off"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.62c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-2.99-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.39-.92-2.4-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg>iPhone app coming soon</span></div></div>
-<div class="phone"><video src="../media/iphone-en.mp4" poster="../media/iphone-en.jpg" autoplay muted loop playsinline></video></div>
-</div></section>
-<section id="install"><div class="wrap"><h2>Install in three steps</h2><div class="grid g3 steps"><div class="card"><span class="n">1</span><h3>Download</h3><p>Click the button above to get AgentJump.zip, then double-click to unzip.</p></div><div class="card"><span class="n">2</span><h3>Move to Applications</h3><p>Drag AgentJump to your Applications folder and open it.</p></div><div class="card"><span class="n">3</span><h3>Done</h3><p>It finds Claude and Codex chats on this Mac automatically. No setup, no sign-in.</p></div></div>
-<p class="cap" style="margin-top:20px">Want it on your iPhone? Install AgentJump on your iPhone and sign in to the same iCloud account on both.</p>
-<div class="cta" style="margin-top:26px"><a class="btn p" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.62c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-2.99-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.89 1.15 9.14.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.39-.92-2.4-3.66zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.28z"/></svg>Download for Mac — Free</a></div></div></section>
-<section><div class="wrap" style="max-width:820px"><h2>FAQ</h2><details><summary>Does it cost anything?</summary><p>Both the Mac and iPhone apps are free, with no ads.</p></details><details><summary>Does it read my conversations?</summary><p>It reads status, titles and usage on your Mac to draw the board, and never uploads them. No analytics or tracking. See the privacy policy.</p></details><details><summary>Do I need to install anything else?</summary><p>No. It works out of the box. Notification and Accessibility permissions are optional and the app walks you through them.</p></details><details><summary>Which tools are supported?</summary><p>Claude Code (desktop, terminal, editor extensions, SSH, Remote Control), OpenAI Codex (desktop, CLI, SSH) and Google Antigravity.</p></details><details><summary>Found a problem?</summary><p>Email <a href="mailto:bball0205@gmail.com?subject=AgentJump">bball0205@gmail.com</a>. You can attach diagnostics from the app's Help menu.</p></details></div></section>
+<div class="aura" aria-hidden="true"><i data-c="block"></i><i data-c="ask"></i><i data-c="work"></i><i data-c="done"></i></div>
+<div class="bar">
+  <div class="left">
+    <a class="brand" href="#top"><img src="../media/icon.png" alt="" width="22" height="22">AgentJump</a>
+    <nav class="nav" aria-label="Sections"><a href="#board">Board</a><a href="#states">Colors</a><a href="#places">Places</a><a href="#iphone">iPhone</a><a href="#faq">FAQ</a></nav>
+  </div>
+  <div class="notch" id="notch">
+    <div class="pill">
+      <button class="hit" id="notchBtn" aria-expanded="false" aria-controls="notchDrop" aria-label="Open the session list in the notch"></button>
+      <span class="ear"><span class="nname" aria-hidden="true">AgentJump</span><span class="cnt" data-c="block"><i></i><b></b></span><span class="cnt" data-c="ask"><i></i><b></b></span></span>
+      <span class="cam" aria-hidden="true"></span>
+      <span class="ear"><span class="cnt" data-c="work"><i></i><b></b></span><span class="cnt" data-c="done"><i></i><b></b></span>
+        <span class="nbtns"><button id="nBoard" aria-label="Show board" data-tip="Show board"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.500" y="2.500" width="13" height="4.800" rx="1.300"/><rect x="1.500" y="8.700" width="6" height="4.800" rx="1.300"/><rect x="8.500" y="8.700" width="6" height="4.800" rx="1.300"/></svg></button><button id="nGear" aria-label="Settings, in the installed app" data-tip="Settings, in the installed app"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M6.800 1h2.400l.4 1.900 1.300.6 1.700-1 1.700 1.700-1 1.700.5 1.300 1.900.4v2l-1.900.4-.5 1.300 1 1.700-1.700 1.700-1.700-1-1.300.6-.4 1.900H6.800l-.4-1.900-1.300-.6-1.700 1L1.700 13l1-1.700-.5-1.300-1.900-.4v-2l1.900-.4.5-1.300-1-1.700 1.700-1.700 1.700 1 1.300-.6zM8 5.700a2.800 2.800 0 1 0 0 5.600 2.800 2.800 0 0 0 0-5.600z"/></svg></button></span></span>
+    </div>
+    <div class="drop" id="notchDrop"><div><div id="notchRows"></div></div></div>
+  </div>
+  <div class="right"><span class="sys" aria-hidden="true"><svg viewBox="0 0 16 12"><path d="M8 9.200 10 11.300 8 12 6 11.300zM8 5.600c1.600 0 3 .6 4 1.700l-1.500 1.600a3.500 3.500 0 0 0-5 0L4 7.300a5.600 5.600 0 0 1 4-1.700zM8 1.500c2.700 0 5.200 1.100 7 2.800l-1.500 1.600a7.900 7.900 0 0 0-11 0L1 4.300a10 10 0 0 1 7-2.800z"/></svg><i class="bat"></i><time id="sysTime"></time></span><a class="lang" href="../">中文</a><a class="get" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip">Get</a></div>
+</div>
+<div class="veil" id="veil">
+  <div class="vnote"><h2>Board closed?<br>Still in view.</h2><p>The notch normally shows just the counts. Hover over it and the whole list drops down. Move away and it closes itself.</p><p class="fine">On displays without a notch, it sits in the middle of the menu bar.</p></div>
+  <div class="vtips"><h3>In the app’s notch</h3><ul><li>Click a row to jump to that chat</li><li>Click its light to start a new chat in the same project</li><li>Right-click to rename it or remove it from the board</li><li>The list stays open after Allow or Deny, so you can handle the next one</li></ul></div>
+</div>
 
-<footer><div class="wrap">
-<span>© 2026 AgentJump · AgentJump is an independent tool, not affiliated with Anthropic, OpenAI or Google. Claude, Codex and Antigravity are trademarks of their respective owners.</span>
-<span><a href="../en/privacy.html">Privacy</a> · <a href="mailto:bball0205@gmail.com?subject=AgentJump">Support</a></span>
-</div></footer>
+<main id="top">
+<section class="hero" id="hero">
+  <div class="stage">
+    <div class="chaos" id="chaos">
+      <h1>All your agents are running.<br>Which one is stuck?</h1>
+      <p class="lead" id="lead"><span class="mouse">You’re looking at <span data-n="total"></span> windows. <b><span data-n="reds"></span> of them stopped and need your approval.</b><br>Move your mouse to shine a light and find them.</span><span class="touch">You’re looking at <span data-n="total"></span> windows. <b><span data-n="reds"></span> of them stopped and need your approval.</b> Tap around to find them.</span></p>
+      <div class="cta">
+        <button class="jump" id="jumpBtn"><span>Put them on one board</span><kbd>Space</kbd></button>
+        <a class="plain" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip">Download for Mac, free</a>
+      </div>
+      <p class="score" id="score" aria-live="polite"></p>
+    </div>
+    <i class="boom" id="boom" aria-hidden="true"></i>
+    <div class="landed" id="board">
+      <svg class="wallpic" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="wSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1a2b"/><stop offset=".45" stop-color="#1d3a53"/><stop offset=".72" stop-color="#3b6880"/></linearGradient><radialGradient id="wSun" cx="1060" cy="640" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a9cdd6" stop-opacity=".75"/><stop offset=".4" stop-color="#6fa0b2" stop-opacity=".35"/><stop offset="1" stop-color="#6fa0b2" stop-opacity="0"/></radialGradient>
+        <linearGradient id="w1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b7b92"/><stop offset="1" stop-color="#2f566c"/></linearGradient><linearGradient id="w2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#315a72"/><stop offset="1" stop-color="#1c394d"/></linearGradient><linearGradient id="w3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3c52"/><stop offset="1" stop-color="#0f2333"/></linearGradient><linearGradient id="w4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#112737"/><stop offset="1" stop-color="#091520"/></linearGradient></defs>
+        <path fill="url(#wSky)" d="M0 0h1600v1000H0z"/><path fill="url(#wSun)" d="M0 0h1600v1000H0z"/>
+        <path fill="url(#w1)" d="M0 690C130 640 210 560 330 590s190 70 300 20 190-110 320-50 170 60 290 10 230-70 360 20v410H0z"/><path fill="url(#w2)" d="M0 730c160-20 250-90 400-50s250 90 420 40 260-100 420-40 240 50 360 10v310H0z"/><path fill="url(#w3)" d="M0 790c200 30 310-60 500-30s300 100 520 50 330-70 580-10v200H0z"/><path fill="url(#w4)" d="M0 880c220-50 420 20 640 20s420-80 960-30v130H0z"/></svg>
+      <div class="say">
+        <h2>One board.<br>One look.</h2>
+        <p id="verdict">Red and purple are waiting on you, yellow is busy, green is done. Click any row to jump straight to that chat.</p>
+        <a class="solid" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip">Download for Mac, free</a>
+        <p class="fine">macOS 14 or later, Apple silicon and Intel, notarized by Apple · v1.8.0</p>
+      </div>
+      <div class="app" id="app" aria-label="AgentJump board demo">
+        <div class="atitle" aria-hidden="true"><span class="tl"><i></i><i></i><i></i></span><b>AgentJump</b></div>
+        <div class="apphead">
+          <div class="limits">
+            <div><i><span class="ic" data-s="Claude" role="img" aria-label="Claude"></span>MAX</i><span>5H <b>38%</b></span><u style="--w:38%"></u><span>Week <b>61%</b></span><u style="--w:61%"></u></div>
+            <div><i><span class="ic" data-s="Codex" role="img" aria-label="Codex"></span>PLUS</i><span>5H <b>12%</b></span><u style="--w:12%"></u><span>Week <b>27%</b></span><u style="--w:27%"></u></div>
+          </div>
+          <div class="counts" id="counts"></div>
+        </div>
+        <div class="rows" id="rows"></div>
+      </div>
+      <p class="sample">Sample data. Every row and button works. Allow and Deny are optional and only appear on Claude chats.</p>
+      <div class="dock" id="dock">
+        <span class="di finder" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#1f9df5" d="M0 0h27c-4 7-6 15-6 23h6c0 9 1 17 3 25H0z"/><path fill="#e9f3fb" d="M27 0h21v48H30c-2-8-3-16-3-25h-6c0-8 2-16 6-23z"/><path fill="none" stroke="#10283c" stroke-width="2.400" stroke-linecap="round" d="M13 14v5M36 14v5M9 31c8 7.500 22 7.500 30 0M27 0c-4 7-6 15-6 23h6c0 9 1 17 3 25"/></svg></span>
+        <button class="di" data-look="claude" data-s="Claude" aria-label="Claude"><i class="ic" data-s="Claude"></i></button>
+        <button class="di" data-look="codex" data-s="Codex" aria-label="ChatGPT"><i class="ic" data-s="Codex"></i></button>
+        <button class="di" data-look="agy" data-s="Antigravity" aria-label="Antigravity"><i class="ic" data-s="Antigravity"></i></button>
+        <button class="di" data-look="code" aria-label="Visual Studio Code"><svg viewBox="0 0 24 24"><path fill="#0a84d8" d="M23.150 2.587 18.210.21a1.494 1.494 0 0 0-1.705.29l-9.460 8.630-4.120-3.128a.999.999 0 0 0-1.276.057L.327 7.261A1 1 0 0 0 .326 8.740L3.899 12 .326 15.260a1 1 0 0 0 .001 1.479L1.650 17.940a.999.999 0 0 0 1.276.057l4.120-3.128 9.460 8.630a1.492 1.492 0 0 0 1.704.290l4.942-2.377A1.500 1.500 0 0 0 24 20.060V3.939a1.500 1.500 0 0 0-.850-1.352zm-5.146 14.861L10.826 12l7.178-5.448z"/></svg></button>
+        <button class="di" data-look="term" aria-label="Terminal"><svg viewBox="0 0 24 24"><path d="m5 7 5 4.500L5 16M12 17h7" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <u></u><span class="di aj" aria-hidden="true"><img src="../media/icon.png" alt=""></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="states" id="states">
+  <div class="stage">
+    <div class="lights" id="lights" role="group" aria-label="Colors"><button data-p="block" aria-label="Needs approval" aria-pressed="false"></button><button data-p="ask" aria-label="Needs decision" aria-pressed="false"></button><button data-p="work" aria-label="Working" aria-pressed="false"></button><button data-p="done" aria-label="Done" aria-pressed="false"></button></div>
+    <div class="panel" data-p="block"><h2 class="huge" aria-label="Needs approval"><span aria-hidden="true" style="--i:0">N</span><span aria-hidden="true" style="--i:1">e</span><span aria-hidden="true" style="--i:2">e</span><span aria-hidden="true" style="--i:3">d</span><span aria-hidden="true" style="--i:4">s</span><span aria-hidden="true" style="--i:5">&nbsp;</span><span aria-hidden="true" style="--i:6">a</span><span aria-hidden="true" style="--i:7">p</span><span aria-hidden="true" style="--i:8">p</span><span aria-hidden="true" style="--i:9">r</span><span aria-hidden="true" style="--i:10">o</span><span aria-hidden="true" style="--i:11">v</span><span aria-hidden="true" style="--i:12">a</span><span aria-hidden="true" style="--i:13">l</span></h2><p>It wants to run a command and won’t continue until you allow it. For Claude chats, answer from the board, the notification or your iPhone.</p></div><div class="panel" data-p="ask"><h2 class="huge" aria-label="Needs decision"><span aria-hidden="true" style="--i:0">N</span><span aria-hidden="true" style="--i:1">e</span><span aria-hidden="true" style="--i:2">e</span><span aria-hidden="true" style="--i:3">d</span><span aria-hidden="true" style="--i:4">s</span><span aria-hidden="true" style="--i:5">&nbsp;</span><span aria-hidden="true" style="--i:6">d</span><span aria-hidden="true" style="--i:7">e</span><span aria-hidden="true" style="--i:8">c</span><span aria-hidden="true" style="--i:9">i</span><span aria-hidden="true" style="--i:10">s</span><span aria-hidden="true" style="--i:11">i</span><span aria-hidden="true" style="--i:12">o</span><span aria-hidden="true" style="--i:13">n</span></h2><p>It finished a turn and has a question. Click to jump there, answer, and it carries on.</p></div><div class="panel" data-p="work"><h2 class="huge" aria-label="Working"><span aria-hidden="true" style="--i:0">W</span><span aria-hidden="true" style="--i:1">o</span><span aria-hidden="true" style="--i:2">r</span><span aria-hidden="true" style="--i:3">k</span><span aria-hidden="true" style="--i:4">i</span><span aria-hidden="true" style="--i:5">n</span><span aria-hidden="true" style="--i:6">g</span></h2><p>Still busy, so leave it alone. You’ll be notified when it needs you.</p></div><div class="panel" data-p="done"><h2 class="huge" aria-label="Done"><span aria-hidden="true" style="--i:0">D</span><span aria-hidden="true" style="--i:1">o</span><span aria-hidden="true" style="--i:2">n</span><span aria-hidden="true" style="--i:3">e</span></h2><p>Ready for you to review. Once you’ve looked, the notification clears itself.</p></div>
+  </div>
+</section>
+
+<section class="places" id="places">
+  <h2>Wherever you opened it,<br>it’s on the board.</h2>
+  <p class="intro">No need to remember which app, tab or machine a chat lives in. Click a line to try it.</p>
+  <div class="list" id="placeList"><button class="place" data-row="r1"><strong>Desktop app</strong><span>The Claude, Codex and Antigravity desktop apps</span><em></em></button><button class="place" data-row="r6"><strong>Terminal</strong><span>Claude CLI, Codex CLI and agy. One click brings up the right tab</span><em></em></button><button class="place" data-row="r3"><strong>Editor</strong><span>Claude Code in VS Code and Cursor, or in a JetBrains terminal</span><em></em></button><button class="place" data-row="r4"><strong>SSH</strong><span>Dev servers, Raspberry Pi and WSL, using your existing SSH setup</span><em></em></button><button class="place" data-row="r5"><strong>Mobile app</strong><span>Remote Control chats started in the Claude or ChatGPT app</span><em></em></button></div>
+  <div class="gauge">
+    <div class="gtext"><h3>See the limit<br>before you hit it.</h3><p>Claude and Codex 5-hour and weekly limits, today’s spend, context length and cache time, all on the same board. Bars turn yellow at 75% and red at 90%. Drag one.</p></div>
+    <div class="gbars"><label class="g"><span>Claude, 5-hour</span><b>93%</b><input type="range" min="0" max="100" value="93" aria-label="Claude, 5-hour"></label><label class="g"><span>Claude, weekly</span><b>61%</b><input type="range" min="0" max="100" value="61" aria-label="Claude, weekly"></label><label class="g"><span>Codex, 5-hour</span><b>12%</b><input type="range" min="0" max="100" value="12" aria-label="Codex, 5-hour"></label><label class="g"><span>Codex, weekly</span><b>82%</b><input type="range" min="0" max="100" value="82" aria-label="Codex, weekly"></label><p class="fine">Sample numbers</p></div>
+  </div>
+</section>
+
+<section class="iphone" id="iphone">
+  <div class="words">
+    <h2>Walk away.<br>Your iPhone takes over.</h2>
+    <p class="intro">This phone works like the app. The Open on Mac switch decides where a card opens.</p>
+    <div class="jumpctl">
+      <button class="bigsw" id="bigSwitch" role="switch" aria-checked="false"><b>Open on Mac</b><span id="bigState"></span><i></i></button>
+      <p id="jumpSay" aria-live="polite"></p>
+      <div class="plays">
+        <button data-play="phone"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1.200v11.600L11.500 7z"/></svg>Demo: tap a card with it off</button>
+        <button data-play="mac"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1.200v11.600L11.500 7z"/></svg>Demo: tap a card with it on</button>
+      </div>
+    </div>
+  </div>
+  <div class="duo" id="duo">
+    <div class="mac" id="mac" aria-hidden="true">
+      <div class="lid"><div class="mscreen">
+        <div class="mdesk" id="mdesk"></div>
+        <div class="mbar"><b id="mfront">AgentJump</b><span class="mnotch" id="mnotch"></span><time>9:41</time></div>
+      </div></div>
+      <div class="deck"></div>
+    </div>
+    <div class="hold" id="hold"><div class="scale"><div class="phone" id="phone"><div class="screen" id="screen">
+      <div class="wall" aria-hidden="true"></div>
+      <div class="pboard" id="pBoard">
+        <div class="ptop"><span class="pmem"><b>Memory</b><span><i><s>Demo MacBook Pro</s>61%</i><i><s>dev-server</s>28%</i></span></span>
+          <button class="psw" id="phoneSwitch" role="switch" aria-checked="false">Open on Mac<i></i></button>
+          <span class="pgear" aria-hidden="true"><svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="m6.700.8-.4 1.800-1.300.7-1.700-.6L2 5l1.400 1.200v1.500L2 9l1.300 2.300 1.700-.6 1.300.7.4 1.900h2.600l.4-1.900 1.300-.7 1.700.6L14 9l-1.400-1.300V6.200L14 5l-1.300-2.300-1.700.6-1.300-.7L9.300.8zM8 4.700a2.300 2.300 0 1 1 0 4.600 2.300 2.300 0 0 1 0-4.600z"/></svg></span></div>
+        <div class="plist" id="pList" tabindex="-1">
+          <div class="plimits" aria-hidden="true"><span class="pm"><span><i class="ic" data-s="Claude"></i><em>5H</em><b>38%</b><time>17:54</time></span><u style="--w:38%"></u></span><span class="pm"><span><i class="ic" data-s="Claude"></i><em>Wk</em><b>61%</b><time>Tue 20:24</time></span><u style="--w:61%"></u></span><span class="pm"><span><i class="ic" data-s="Codex"></i><em>5H</em><b>12%</b><time>19:36</time></span><u style="--w:12%"></u></span><span class="pm"><span><i class="ic" data-s="Codex"></i><em>Wk</em><b>27%</b><time>Thu 15:36</time></span><u style="--w:27%"></u></span></div>
+          <div id="phoneRows"></div>
+        </div>
+        <p class="ptoast" id="pToast" role="status"></p>
+      </div>
+      <div class="pchat frame" id="pChat">
+        <div class="phead"><span class="pmenu" aria-hidden="true"><svg viewBox="0 0 20 14"><path d="M2 3h16M2 11h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><b id="pTitle"></b><span class="pmenu" aria-hidden="true"><svg viewBox="0 0 20 14"><path d="M3 7h.1M10 7h.1M17 7h.1" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span></div>
+        <div class="wbody" id="pBody" tabindex="-1"></div><div class="wact" id="pAct"></div>
+        <div class="splash" id="pSplash" aria-hidden="true"><span class="ic" id="pIc"></span></div>
+      </div>
+      <div class="pover" id="pDialog" role="dialog" aria-labelledby="pdT"><div class="pdlg">
+        <h3 id="pdT">Open Conversations on Mac</h3><p>When on, tapping a card opens it on your Mac.</p><hr><h4>3 Requirements</h4><ul><li><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.500 8a11 11 0 0 1 15 0M5.200 11a7 7 0 0 1 9.600 0M8 13.800a3 3 0 0 1 4 0M10 16.200v.1"/></svg></i><span><b>Same Wi-Fi</b>iPhone and Mac must share a network</span></li><li><i><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.500" y="3.500" width="15" height="10" rx="1.500"/><path d="M7.500 17h5M10 13.500V17"/></svg></i><span><b>AgentJump running on the Mac</b>Install it on the Mac first if you haven’t</span></li><li><i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.500 16 5v4.500c0 3.800-2.500 6.500-6 8-3.500-1.500-6-4.200-6-8V5z"/><rect x="7.500" y="8.800" width="5" height="4" rx=".8"/><path d="M8.500 8.800V7.600a1.500 1.500 0 0 1 3 0v1.200"/></svg></i><span><b>Allow Local Network</b>Choose Allow when iPhone asks</span></li></ul>
+        <div class="pdb"><button id="pdNo">Cancel</button><button id="pdYes">Turn On</button></div>
+        <button class="pdskip" id="pdSkip" role="checkbox" aria-checked="false"><i></i>Don’t remind me again</button>
+      </div></div>
+      <div class="pover" id="pAlert" role="alertdialog" aria-labelledby="paT"><div class="palert"><h3 id="paT">Can’t open this conversation directly</h3><p id="paMsg"></p><button id="paGo"></button><button id="paNo">Not Now</button></div></div>
+      <span class="apptag" id="tagA" aria-hidden="true"><img src="../media/icon.png" alt="">AgentJump</span><span class="apptag" id="tagB" aria-hidden="true"><i><span class="ic"></span></i><b></b></span>
+      <div class="status" aria-hidden="true"><span>9:41</span><span class="island" id="island"><i></i><b></b></span><span class="sig"><svg viewBox="0 0 18 12"><path d="M0 8h3v4H0zM5 5.500h3V12H5zM10 3h3v9h-3zM15 0h3v12h-3z"/></svg><svg viewBox="0 0 16 12"><path d="M8 9.200 10 11.300 8 12 6 11.300zM8 5.600c1.600 0 3 .6 4 1.700l-1.500 1.600a3.500 3.500 0 0 0-5 0L4 7.300a5.600 5.600 0 0 1 4-1.700zM8 1.500c2.700 0 5.200 1.100 7 2.800l-1.500 1.600a7.900 7.900 0 0 0-11 0L1 4.300a10 10 0 0 1 7-2.800z"/></svg><i class="batt"></i></span></div>
+      <button class="crumb" id="crumb" aria-label="Back to AgentJump"><i></i>AgentJump</button>
+      <div class="banners inphone" id="phoneBanners" aria-live="polite"></div>
+      <i class="finger" id="finger" aria-hidden="true"></i>
+    </div></div></div></div>
+  </div>
+  <div class="ipts"><ul><li>The same board as your Mac, with alerts only when needed that clear themselves</li><li>Chats waiting on you stay in the Dynamic Island and on the Lock Screen</li><li>On the same Wi-Fi as your Mac, tap Allow or Deny on the phone</li><li>Long-press to rename, remove or start a new chat in the same project</li></ul><div><span class="storebtn">iPhone app coming soon</span><p class="fine">Your data stays in your own iCloud and never passes through other servers. The iPhone app works with the Mac app.</p></div></div>
+</section>
+
+<section class="faq" id="faq">
+  <h2>Questions</h2>
+  <div><details><summary>Does it cost anything?</summary><p>Both the Mac and iPhone apps are free, with no ads.</p></details><details><summary>Does it read my conversations?</summary><p>It reads status, titles and usage on your Mac to draw the board, and never uploads them. No analytics or tracking. <a href="../en/privacy.html">Read the privacy policy</a></p></details><details><summary>Do I need to install anything else?</summary><p>No, it works out of the box. Notification and Accessibility permissions are optional, and the app walks you through them.</p></details><details><summary>Which tools are supported?</summary><p>Claude Code (desktop, terminal, editor extensions, SSH, Remote Control), OpenAI Codex (desktop, CLI, SSH) and Google Antigravity.</p></details><details><summary>Found a problem?</summary><p>Email <a href="mailto:bball0205@gmail.com?subject=AgentJump">bball0205@gmail.com</a>. You can attach diagnostics from the app’s Help menu.</p></details></div>
+</section>
+
+<section class="finale" id="install">
+  <div class="iconslot" id="iconslot" aria-hidden="true">
+    <svg viewBox="0 0 100 100"><g fill="#0a0b0d">
+      <circle cx="13" cy="15" r="3.2"/><rect x="26" y="12" width="40" height="6" rx="3"/><rect x="80" y="8" width="4" height="9" rx="2"/><circle cx="82" cy="21" r="2.2"/>
+      <circle cx="13" cy="50" r="3.2"/><rect x="26" y="47" width="40" height="6" rx="3"/><path d="M83.5 41.5 76.5 51.5h4.6l-1.6 8 7.5-10.6h-4.7z"/>
+      <circle cx="13" cy="85" r="3.2"/><rect x="26" y="82" width="40" height="6" rx="3"/><path d="m76.5 85.5 4 4 7.500-8.500" fill="none" stroke="#0a0b0d" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/>
+    </g></svg>
+    <img src="../media/icon.png" alt="">
+  </div>
+  <div class="put">
+    <h2>Drop it in.<br>That’s the install.</h2>
+    <p class="intro">Drag the icon into the folder to start the download. The real thing is the same move: unzip, drag to Applications, open. No setup, no sign-in. It finds the chats on your Mac by itself.</p>
+    <div class="drag" id="drag">
+      <a class="pick" id="pick" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip" draggable="false"><img src="../media/icon.png" alt="" draggable="false"><span>AgentJump</span></a>
+      <svg class="arrow" viewBox="0 0 120 40" aria-hidden="true"><path d="M4 28C34 6 74 6 106 22M106 22 92 10M106 22 89 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="folder" id="folder"><svg viewBox="0 0 120 96" aria-hidden="true"><path d="M6 18a10 10 0 0 1 10-10h26c4 0 6 2 8 5l4 6h50a10 10 0 0 1 10 10v8H6z" fill="#3f8fe0"/><rect x="6" y="28" width="108" height="62" rx="10" fill="#62b0f7"/><rect x="6" y="28" width="108" height="3" rx="1.500" fill="#9bd0ff"/><path d="m60 43-14 30M60 43l14 30M43 63h34" stroke="#2f7ccb" stroke-width="5" stroke-linecap="round" fill="none"/></svg><span>Applications</span></div>
+    </div>
+    <p class="done" id="dropped" role="status"></p>
+    <a class="solid" href="https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip">Download for Mac, free</a>
+    <p class="fine">macOS 14 or later, Apple silicon and Intel, notarized by Apple · v1.8.0</p>
+  </div>
+</section>
+</main>
+<footer>
+  <p>© 2026 AgentJump · AgentJump is an independent tool, not affiliated with Anthropic, OpenAI or Google. Claude, Codex and Antigravity are trademarks of their respective owners.</p>
+  <p><a href="../en/privacy.html">Privacy</a> <a href="mailto:bball0205@gmail.com?subject=AgentJump">Support</a> <a href="../">中文</a></p>
+</footer>
+
+<div class="banners" id="banners" aria-live="polite"></div>
+<dialog id="win" aria-labelledby="winTitle">
+  <div class="frame" id="frame">
+    <div class="wbar"><button class="tl" id="winClose" aria-label="Back to board"><i></i><i></i><i></i></button><span class="ic" id="winIc"></span><b id="winTitle"></b><span id="winApp"></span></div>
+    <div class="wmain">
+      <pre class="wcode" id="winCode" aria-hidden="true"></pre>
+      <div class="wchat"><div class="wbody" id="winBody" tabindex="-1"></div><div class="wact" id="winAct"></div></div>
+    </div>
+  </div>
+  <button class="wback" id="winBack">Back to board</button>
+</dialog>
+<script type="application/json" id="i18n">{"phase": {"block": "Needs approval", "ask": "Needs decision", "work": "Working", "done": "Done", "idle": "Idle"}, "auth": "Needs approval", "note": {"block": "Needs approval: #", "ask": "Needs a decision: #", "done": "Done: #"}, "now": "now", "options": "Options", "close": "Dismiss notification", "ph": {"mac": "Demo MacBook Pro", "on": "On", "off": "Off", "auth": "Permission", "min": "# min", "stopped": "#", "sent": "#", "chip": "Open chat", "chip_mac": "Open on Mac", "only": "# app only", "opened": "Opened “{t}” on {m}", "allowed": "Allowed Bash", "denied": "Denied Bash", "anyway": "Open # Anyway", "no_rc": "Remote Control is off for “#”, so Claude on this phone can’t see it. Turn on Remote Control for this conversation on your Mac to open it directly from here.", "no_agy": "“#” is an Antigravity conversation on your Mac, and there’s no Antigravity app for phones. Turn on Open on Mac, or open the Antigravity website.", "say_off": "Off: tap a card and the chat opens right on your phone, in Claude or ChatGPT.", "say_on": "On: tap a card and your Mac brings that chat’s window to the front. Your phone stays where it is.", "did_phone": "AgentJump switched to the # app on your phone, right at this chat. The Mac didn’t change.", "did_app": "Switched to # on your phone, but this chat can’t open there. Turn on Open on Mac to see it on your Mac.", "did_mac": "The chat is now in front on your Mac."}, "allow": "Allow", "deny": "Deny", "cache": "cache # min", "stopped": "stopped #", "sent": "sent #", "perm": "Let Claude run this command?", "once": "Allow once", "mode": "Ask permissions", "running": "Running", "reply": {"claude": "Reply to Claude", "code": "Reply to Claude", "codex": "Ask for follow-up changes", "agy": "Type a message"}, "denied": {"log": ["= The user denied this request", "OK, I won’t run it. What should I do next?"], "opts": ["Just summarize the changes", "Try another way"], "after": ["$ git diff --stat", "= 3 files changed, 42 insertions(+), 17 deletions(-)", "Here’s the summary. The command hasn’t been run."]}, "score": "Found {a} of {b}", "score_all": "All found in {s} seconds! Now press Space and see what not searching feels like.", "score_all_touch": "All found in {s} seconds! Now put them on one board and see what not searching feels like.", "verdict_some": "You found {a} in {s} seconds, and others are still waiting. On the board the red ones are right in front of you, one click away.", "verdict_all": "It took you {s} seconds to find them among {n} windows. On the board it takes one look, and one click to get there.", "dropped": "Downloading AgentJump.zip", "titles": ["Fix login bug", "Fix login bug (2)", "New chat", "Refactor API", "New chat", "Update tests", "Checkout redirect", "New chat (3)", "Clean up CI", "Order export", "Release notes"], "stale": ["Fix login bug", "New chat", "Refactor API", "New chat", "Update tests", "Fix login bug (2)", "New chat"], "rows": [{"id": "r1", "service": "Claude", "title": "Fix checkout redirect in Safari", "project": "shop-web", "place": "local", "ctx": 28, "cache": 52, "app": "Claude", "look": "claude", "me": "Safari goes back to the cart after checkout. Please fix it.", "log": ["@ Read src/checkout.ts", "Found it. Safari blocks window.open after an async call, so I fetch the URL first and then redirect.", "@ Edit src/checkout.ts", "= +9 −14", "Done. Running the checkout tests to confirm."], "asks": [{"c": "npm run test -- checkout", "run": ["= ✓ goes to the receipt after payment  214 ms", "= ✓ stays in the cart if payment fails  96 ms", "= 18 passed  3.2 s", "All green. Safari now lands on the receipt page."]}, {"c": "git push origin fix/safari-redirect", "run": ["= * [new branch]  fix/safari-redirect", "Pushed. Ready for a PR."]}]}, {"id": "r2", "service": "Claude", "title": "Stream the order CSV export", "project": "order-api", "place": "local", "ctx": 36, "cache": 47, "app": "Claude", "look": "claude", "me": "Exporting 100k orders runs out of memory. Stream it.", "log": ["@ Edit src/export/orders.ts", "= +38 −21", "The export now writes rows as it reads them, so memory stays flat.", "Two ways to page the query: cursors are faster, page numbers let you skip around. Which one?"], "opts": ["Use cursors", "Use page numbers"], "after": ["@ Edit src/export/paging.ts", "= +26 −8", "$ npm test -- export", "= 24 passed  5.1 s", "Done. Exporting 100k rows takes just 48 MB."], "asks": [{"c": "npm run bench:export", "run": ["= 100000 rows  6.4 s  48 MB", "The export takes a third of the time it used to."]}]}, {"id": "r3", "service": "Claude", "title": "Improve home page Lighthouse score", "project": "shop-web", "place": "local", "ctx": 45, "cache": 41, "app": "VS Code", "look": "code", "file": "app/page.tsx", "code": ["export default function Home() {", "  return (", "    \u003cmain>", "-     \u003cimg src=\"/hero.png\" />", "+     \u003cImage src=\"/hero.avif\" alt=\"\"", "+       width={1280} height={720} priority />", "      \u003cHeadline />", "-     \u003cFontLoader files={all} />", "+     \u003cFontLoader files={all} defer />", "      \u003cProductGrid limit={12} />", "    \u003c/main>", "  );", "}"], "me": "The home page loads slowly. See what we can trim.", "log": ["$ npm run build", "= First Load JS  312 kB", "The hero image has no dimensions, and two font files can load later.", "@ Edit app/page.tsx"], "tail": ["= +3 −2", "$ npm run build", "= First Load JS  184 kB", "About 40% less JS on the home page, and images no longer shift the layout."], "asks": [{"c": "npx lighthouse http://localhost:3000", "run": ["= Performance  96", "= Accessibility  100", "The score went from 71 to 96."]}]}, {"id": "r4", "service": "Codex", "title": "Add indexes in the DB migration", "project": "order-api", "place": "dev-server", "app": "dev-server", "look": "codex", "me": "Order queries got slow. Add the indexes we need.", "log": ["The slow queries all filter by customer_id and created_at, so I added one composite index.", "$ npx prisma migrate dev --name add_orders_index", "= Your database is now in sync with your schema.", "Applied to the dev database. The same query went from 1.8 s to 40 ms."], "tail": ["$ npm test -- orders", "= 31 passed  4.0 s", "The order tests pass too."]}, {"id": "r5", "service": "Claude", "title": "Write the v2.3 release notes", "project": "docs", "place": "local", "ctx": 14, "cache": 18, "app": "Remote Control", "look": "claude", "me": "Turn this week’s merges into release notes.", "log": ["$ git log --oneline v2.2..HEAD", "= 37 commits", "Grouped into features, fixes and upgrade notes, and saved to CHANGELOG.md."]}, {"id": "r6", "service": "Claude", "cli": true, "title": "Sort out failing CI unit tests", "project": "mobile-app", "place": "local", "ctx": 59, "cache": 3, "app": "", "look": "term", "me": "CI is red. Which tests are failing?", "log": ["$ swift test", "= 212 passed, 3 failed", "All three assume UTC+8.", "@ Update Tests/CartTests.swift", "= Added 3 lines, removed 3 lines"], "asks": [{"c": "swift test --filter CartTests", "run": ["= Test Suite 'CartTests' passed", "= Executed 18 tests, with 0 failures", "With a fixed time zone, they all pass."]}]}, {"id": "r7", "service": "Antigravity", "title": "Move the design system to color tokens", "project": "design-system", "place": "local", "app": "Antigravity", "look": "agy", "me": "Replace hard-coded colors with tokens.", "log": ["@ Edit src/theme/colors.ts", "= +84 −84", "Replaced 84 values. Components look the same."]}]}</script>
+<script src="../claude/space.js?v=2027a00bda" defer></script>
+<script src="../claude/app.js?v=2027a00bda" defer></script>
 </body>
 </html>
