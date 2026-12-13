@@ -399,7 +399,7 @@
   const duo = $('duo'), hold = $('hold'), phone = $('phone'), screen_ = $('screen'), pBoard = $('pBoard'), pChat = $('pChat'), pDialog = $('pDialog'), pAlert = $('pAlert'), finger = $('finger'), mdesk = $('mdesk');
   const H_ = I.ph, APP = { Claude: 'Claude', Codex: 'ChatGPT', Antigravity: 'Antigravity' };
   let toMac = false, noRemind = false, act_ = 0, seen = false, toastT = 0, pk = 1;
-  const direct = (r) => r.service === 'Codex' || (r.service === 'Claude' && !r.cli);   // 手機能不能直接開到那個對話（終端機那個沒開 Remote Control）
+  const direct = (r) => r.service !== 'Antigravity';   // 手機能不能直接開到那個對話：示範裡的 Claude 都開了 Remote Control，只有 Antigravity 沒有手機 App
   const chipText = (r) => (toMac ? H_.chip_mac : direct(r) ? H_.chip : H_.only.replace('#', APP[r.service]));
   const DESK = '<svg viewBox="0 0 16 14" aria-hidden="true"><path fill-rule="evenodd" d="M2 .8h12A1.200 1.200 0 0 1 15.200 2v7A1.200 1.200 0 0 1 14 10.200H9.500l.3 1.600h1.400V13H4.800v-1.200h1.400l.3-1.600H2A1.200 1.200 0 0 1 .8 9V2A1.200 1.200 0 0 1 2 .8zm.3 1.500v5.400h11.400V2.300z"/></svg>';
   const GO = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 8 8 2M3.200 2H8v4.800" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -473,8 +473,8 @@
     retract(r.id); PV.run++; opened = r; pChat.dataset.k = PV.look(r); brand(APP[r.service], r.service); $('pTitle').textContent = r.title; talk(PV, r); show(pChat, true); hop(true); tail(PV);
     $('jumpSay').textContent = H_.did_phone.replace('#', APP[r.service]); if (r.phase === 'work') watch(PV, r);
   }
-  function openApp(r) {   // 只能開到 App 首頁
-    const agy = r.service === 'Antigravity'; PV.run++; pChat.dataset.k = 'claude'; brand(agy ? 'Safari' : APP[r.service], agy ? 'Safari' : r.service); $('pTitle').textContent = r.service === 'Antigravity' ? 'antigravity.google' : APP[r.service]; $('pBody').textContent = ''; $('pAct').textContent = ''; if (agy) { const i = el('span', 'ic site'); i.dataset.s = 'Antigravity'; $('pBody').append(i); } else $('pAct').append(...composer('claude')); show(pChat, true); hop(true); $('jumpSay').textContent = H_.did_app.replace('#', agy ? 'Safari' : APP[r.service]);
+  function openApp(r) {   // Antigravity 沒有手機 App，只能開網站
+    PV.run++; pChat.dataset.k = 'claude'; brand('Safari', 'Safari'); $('pTitle').textContent = 'antigravity.google'; $('pBody').textContent = ''; $('pAct').textContent = ''; const i = el('span', 'ic site'); i.dataset.s = r.service; $('pBody').append(i); show(pChat, true); hop(true); $('jumpSay').textContent = H_.did_app.replace('#', 'Safari');
   }
   function goBack() { if (!pChat.classList.contains('on')) return; PV.run++; clearInterval(PV.tick); opened = null; show(pChat, false); hop(false); if (!win.open && !held_) flush(); }
   $('crumb').addEventListener('click', goBack);
@@ -508,7 +508,7 @@
   function tapCard(r, card) {
     if (toMac) { openOnMac(r, card); return; }
     if (direct(r)) { openOnPhone(r); return; }
-    const agy = r.service === 'Antigravity'; $('paMsg').textContent = (agy ? H_.no_agy : H_.no_rc).replace('#', r.title); $('paGo').textContent = H_.anyway.replace('#', APP[r.service]); $('paGo').onclick = () => { show(pAlert, false); openApp(r); }; show(pAlert, true);
+    $('paMsg').textContent = H_.no_agy.replace('#', r.title); $('paGo').textContent = H_.anyway.replace('#', APP[r.service]); $('paGo').onclick = () => { show(pAlert, false); openApp(r); }; show(pAlert, true);
   }
   $('paNo').addEventListener('click', () => show(pAlert, false));
   // 點手機的通知：那一列可以直接按允許或拒絕時就留在 App，其他照「跳到 Mac」的設定打開
