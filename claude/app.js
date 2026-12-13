@@ -33,22 +33,34 @@
   const count = (p) => rows.filter((r) => r.phase === p).length;
   const ask = (r) => r.asks[r.cmd % r.asks.length];
   const note = (r, lines) => { r.log = [...r.log, ...lines].slice(-16); };
-  function set(r, phase, extra) { Object.assign(r, { phase, at: Date.now(), then: '', mine: false, off: false }, extra); emit(); }
+  function set(r, phase, extra) { Object.assign(r, { phase, at: Date.now(), then: '', mine: false, off: false, asked: false }, extra); emit(); }
   // 點狀態膠囊，規則和 App 相同：「完成」「待決策」設為待命（排到最下面），已經是待命的才從狀態板移除；還在進行的不能點，等於點整列
-  // mine＝訪客設的待命；off＝已從狀態板移除；going＝正在淡出
+  // mine＝訪客設的待命；asked＝設為待命前是「待決策」，問題還沒回答；off＝已從狀態板移除；going＝正在淡出
   const canTap = (r) => !r.off && !r.going && (r.phase === 'ask' || r.phase === 'done' || r.phase === 'idle');
   // 點的位置在不在膠囊上。用座標判斷：按鈕裡的元素在各家瀏覽器收到的點擊目標不一致；鍵盤和程式觸發的點擊座標是 0，不算
   const onPill = (e, st) => { const b = st.getBoundingClientRect(), pad = 5; return !!(e.clientX || e.clientY) && b.width > 0 && e.clientX > b.left - pad && e.clientX < b.right + pad && e.clientY > b.top - pad && e.clientY < b.bottom + pad; };
-  /// 回傳做了什麼：'idle' 設為待命、'off' 移除、'wait' 連點兩下不算、'' 這個狀態不能點
-  function tapStatus(r) {
+  /// 回傳做了什麼：'idle' 設為待命、'off' 移除、'ask' 先問、'wait' 連點兩下不算、'' 這個狀態不能點。
+  /// ask(r, yes)＝怎麼問（Mac 的確認框或手機的對話框）；after(did)＝真的設為待命或移除之後
+  function tapStatus(r, ask, after) {
     if (!canTap(r)) return r.going ? 'wait' : '';
-    if (r.phase !== 'idle') { retract(r.id); set(r, 'idle', { mine: true }); return 'idle'; }
+    if (r.phase !== 'idle') { const asked = r.phase === 'ask'; retract(r.id); set(r, 'idle', { mine: true, asked }); after?.('idle'); return 'idle'; }
     if (r.mine && Date.now() - r.at < 1000) return 'wait';   // 剛設為待命就又點到：不要接著把它移除
-    const gone = () => { r.going = false; r.off = true; r.at = Date.now(); emit(); };
-    if (reduced) { gone(); return 'off'; }
-    r.going = true; const out = r.boxes.filter((n) => n.isConnected).map((n) => n.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.97)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' }));
-    setTimeout(() => { gone(); out.forEach((a) => a.cancel()); }, 210); return 'off';   // 用計時器而不是等動畫結束：分頁在背景時動畫不會走完
+    const gone = () => { r.going = false; r.off = true; r.at = Date.now(); emit(); after?.('off'); };
+    const leave = () => {
+      if (reduced) { gone(); return; }
+      r.going = true; const out = r.boxes.filter((n) => n.isConnected).map((n) => n.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.97)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' }));
+      setTimeout(() => { gone(); out.forEach((a) => a.cancel()); }, 210);   // 用計時器而不是等動畫結束：分頁在背景時動畫不會走完
+    };
+    // 原本是「待決策」的還有問題沒回答：和 App 一樣，移除前一定先問
+    if (r.asked && ask) { ask(r, () => { if (canTap(r) && r.phase === 'idle') leave(); }); return 'ask'; }
+    leave(); return 'off';
   }
+  // 移除前的確認框。標題和說明照 App：先講還有問題沒回答，再講移除會發生什麼事（終端機裡的 Claude CLI 另有說法）
+  const askText = (r) => [I.ask.title.replace('#', r.title), [I.ask.pending, r.cli ? I.ask.note_cli : I.ask.note]];
+  // Mac 的確認框：Enter＝移除，Esc＝取消
+  const rmAsk = $('rmAsk'); let rmYes = null; $('rmGo').textContent = I.ask.yes; $('rmNo').textContent = I.ask.no;
+  function macAsk(r, yes) { const [title, lines] = askText(r); $('rmT').textContent = title; $('rmP').textContent = ''; lines.forEach((t) => $('rmP').append(el('span', '', t))); rmYes = yes; if (!rmAsk.open) rmAsk.showModal(); $('rmGo').focus({ preventScroll: true }); }
+  $('rmGo').addEventListener('click', () => { const yes = rmYes; rmYes = null; rmAsk.close(); yes?.(); }); $('rmNo').addEventListener('click', () => rmAsk.close());
   // 清單排成 want 的順序，不在裡面的拿掉；位置變了的滑過去，回到板上的淡入
   function reorder(list, want, scroller) {
     const now = [...list.children]; if (now.length === want.length && want.every((n, i) => now[i] === n)) return;
@@ -62,9 +74,9 @@
   }
   const rowOf = new WeakMap();
   /// 膠囊旁邊給鍵盤和螢幕閱讀器用的按鈕（滑鼠和手指直接點膠囊）。回傳更新它的函式：can＝這個狀態現在能不能點
-  function statusButton(r, box, done) {
+  function statusButton(r, box, ask, after) {
     const sb = el('button', 'stb'); box.append(sb); (r.boxes ||= []).push(box);
-    sb.addEventListener('click', () => { const near = box.nextElementSibling || box.previousElementSibling, did = tapStatus(r); done?.(did); if (did === 'off') near?.querySelector('button')?.focus({ preventScroll: true }); });
+    sb.addEventListener('click', () => { const near = box.nextElementSibling || box.previousElementSibling; tapStatus(r, ask, (did) => { after?.(did); if (did === 'off') near?.querySelector('button')?.focus({ preventScroll: true }); }); });
     return (can) => { sb.hidden = !can; sb.textContent = can ? (r.phase === 'idle' ? I.tap.off_x : I.tap.idle_x).replace('#', r.title) : ''; };
   }
   /// 回答授權：允許就繼續跑，拒絕的話 Claude 會停下來問你接下來怎麼做
@@ -91,7 +103,7 @@
 
   // 一張對話卡片：看板、手機、瀏海共用，版面照 App 的卡片（燈號、服務標誌、標題、專案列、狀態膠囊、時間、允許／拒絕）
   function rowView(r) {
-    const box = el('div', 'rowbox'), b = el('button', 'row'); box.append(b); rowOf.set(box, r); const sb = statusButton(r, box);
+    const box = el('div', 'rowbox'), b = el('button', 'row'); box.append(b); rowOf.set(box, r); const sb = statusButton(r, box, macAsk);
     const main = el('span', 'main'), t = el('span', 't'), ic = el('span', 'ic'); ic.dataset.s = r.service; ic.setAttribute('role', 'img'); ic.setAttribute('aria-label', r.service); t.append(ic, el('span', 'tt', r.title));
     const m = el('span', 'm'); m.append(el('b', '', r.project), el('span', '', where(r)));
     if (r.ctx) {
@@ -99,7 +111,7 @@
       k.innerHTML = svg(BOLT); k.append(I.cache.replace('#', r.cache)); m.append(c, k);
     }
     main.append(t, m); const side = el('span', 'side'), st = el('span', 'st'), sy = el('span', 'sy'), sx = el('span', 'sx'), tm = el('span', 'tm'); st.append(sy, sx); side.append(st, tm); b.append(el('i', 'dot'), main, side);
-    b.addEventListener('click', (e) => { if (!(onPill(e, st) && tapStatus(r))) open(r, b); });
+    b.addEventListener('click', (e) => { if (!(onPill(e, st) && tapStatus(r, macAsk))) open(r, b); });
     const ap = el('div', 'approve'), inner = el('div'), cmd = el('code'), no = el('button', 'no', I.deny), yes = el('button', 'yes', I.allow);
     inner.append(cmd, no, yes); ap.append(inner); box.append(ap);
     no.addEventListener('click', () => answer(r, false)); yes.addEventListener('click', () => answer(r, true));
@@ -261,7 +273,7 @@
   // 點桌面空白處就收起視窗，和 macOS 一樣
   $('board').addEventListener('click', (e) => { if (win.classList.contains('desk') && !e.target.closest('.app,.dock,a')) shut(); });
   addEventListener('resize', () => { if (win.classList.contains('desk')) seat(); });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && win.open && win.classList.contains('desk') && !e.defaultPrevented && !peek) { e.preventDefault(); shut(); } });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && win.open && win.classList.contains('desk') && !e.defaultPrevented && !peek && !rmAsk.open) { e.preventDefault(); shut(); } });
   setInterval(() => { $('sysTime').textContent = new Date().toLocaleString(root.lang, { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }); }, 5000);
   $('sysTime').textContent = new Date().toLocaleString(root.lang, { month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 
@@ -437,7 +449,7 @@
   });
 
   // ---- 記憶體：把一台機器畫成 64 格，誰佔了幾格看得到。規則照 App：Claude 的對話各有自己的程序，移除時只結束那一個，還在作業的不動；
-  // 同一台機器的 Codex 對話共用一組程序（一整塊斜紋），移除最後一個才問要不要整個退出。看板底列和手機最上面那一列讀同一份數字 ----
+  // 同一台機器的 Codex 對話共用一組程序（一整塊斜紋），最後一個也移除才整個退出（App 會先問，這裡直接退出）。看板底列和手機最上面那一列讀同一份數字 ----
   const MEM = I.mem, CELLS = 64, mGrid = $('memGrid'), mRows = $('memRows'), mSay = $('memSay'), mTally = $('memTally'), mAgain = $('memReset');
   const hosts = MEM.hosts.map((h) => ({ ...h, items: h.items.map((x) => ({ ...x })), cell: h.total / CELLS, on: true, freed: 0 }));
   const usedMB = (h) => h.other + (h.on ? h.codex : 0) + h.items.reduce((n, x) => n + (x.gone ? 0 : x.mb), 0);
@@ -461,10 +473,9 @@
     const h = hosts[mi]; $('memUsed').textContent = fill(MEM.used, { u: mtext(usedMB(h)), t: mtext(h.total) }) + ' · ' + fill(MEM.cell, { n: mtext(h.cell) });
     mTally.hidden = !h.items.some((x) => x.gone); mTally.children[0].textContent = h.freed ? fill(MEM.freed, { m: mtext(h.freed) }) : ''; mTally.children[1].textContent = h.freed ? `${h.p0}% → ${pct(h)}%` : '';
   }
-  /// 黑色那一塊說明剛才發生什麼事；第二段以後是補充，btns 是要你決定的按鈕
-  function mTell(lines, btns) {
+  /// 黑色那一塊說明剛才發生什麼事；第二段以後是補充
+  function mTell(lines) {
     mSay.textContent = ''; [].concat(lines).forEach((s, i) => mSay.append(el('p', i ? 'fine' : '', s)));
-    if (btns) { const q = el('div', 'mq'); btns.forEach(([t, c, f]) => q.append(button(t, c, f))); mSay.append(q); }
     if (!reduced) mSay.animate([{ opacity: 0.35, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
   }
   // 這些格子還回去：一格接一格彈掉，留下空位
@@ -495,7 +506,7 @@
     x.draw(); return row;
   }
   function mBuild() {
-    const h = hosts[mi]; mGrid.textContent = ''; mRows.textContent = ''; mGrid.className = 'mgrid'; h.ask = false;
+    const h = hosts[mi]; mGrid.textContent = ''; mRows.textContent = ''; mGrid.className = 'mgrid';
     const cell = (k, own, stamp) => { const c = el('i', 'mc'); c.dataset.k = k; if (own != null) { c.dataset.o = own; c.dataset.p = h.items[own]?.busy ? 'work' : 'done'; } if (stamp) c.append(el('b', '', stamp)); mGrid.append(c); return c; };
     for (let j = h.other / h.cell; j > 0; j--) cell('other');
     h.items.forEach((x, i) => { x.cells = []; for (let j = 0; j < x.mb / h.cell; j++) x.cells.push(x.gone ? cell('free') : cell('own', i, j ? '' : i + 1)); });
@@ -507,28 +518,19 @@
     if (!reduced) [...mGrid.children].forEach((c, j) => c.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: j * 7, fill: 'backwards', easing: 'cubic-bezier(.2,1.4,.4,1)' }));
     mDraw(); mTell(fill(MEM.start, { h: h.name, p: pct(h) }));
   }
-  function mAsk(h) {
-    h.ask = true; mGrid.classList.add('asking');
-    mTell([fill(MEM.last, { h: h.name, m: mtext(h.codex) }), h.remote ? MEM.last_remote : MEM.last_local], [[MEM.yes, 'yes', () => mEnd(h, true)], [MEM.no, 'no', () => mEnd(h, false)]]);
-  }
-  function mEnd(h, quit) {
-    const inside = mSay.contains(document.activeElement); h.ask = false; mGrid.classList.remove('asking');
-    if (quit) { h.on = false; h.freed += h.codex; pop(h.block); }
-    mTell(fill(quit ? MEM.quit : MEM.kept, { m: mtext(h.codex), h: h.name })); h.items.forEach((y) => y.draw()); mDraw(); if (inside) mAgain.focus({ preventScroll: true });
-  }
   function mAct(h, x) {
-    if (x.gone) return; if (h.ask) { h.ask = false; mGrid.classList.remove('asking'); }
+    if (x.gone) return;
     if (x.busy) { shake(x.cells); mTell(fill(MEM.busy_say, { t: x.t })); return; }
     const keys = document.activeElement === x.go; x.gone = true;
     if (x.s !== 'Codex') { h.freed += x.mb; pop(x.cells); mTell(fill(MEM.free, { t: x.t, m: mtext(x.mb), h: h.name })); }
-    else { x.stamp?.firstChild?.remove(); if (codexLeft(h).length) { shake(h.block); mTell(fill(MEM.more, { t: x.t })); } else mAsk(h); }
+    else { x.stamp?.firstChild?.remove(); if (codexLeft(h).length) { shake(h.block); mTell(fill(MEM.more, { t: x.t })); } else { h.on = false; h.freed += h.codex; pop(h.block); mTell([fill(MEM.quit, { m: mtext(h.codex), h: h.name }), h.remote ? MEM.quit_remote : MEM.quit_local]); } }
     h.items.forEach((y) => y.draw()); mHot(h, null); mDraw();
-    if (keys) ((h.ask && mSay.querySelector('button')) || mRows.querySelector('.mgo:not(:disabled):not(.lock)') || mAgain).focus({ preventScroll: true });   // 按鈕停用後焦點接到下一個能按的
+    if (keys) (mRows.querySelector('.mgo:not(:disabled):not(.lock)') || mAgain).focus({ preventScroll: true });   // 按鈕停用後焦點接到下一個能按的
   }
-  // 格子也能按：等於按那一列的「移除」；Codex 的對話都移除後，按那一塊就是再問一次要不要退出
+  // 格子也能按：等於按那一列的「移除」（Codex 那一塊是還在板上的第一個 Codex 對話）
   const owner = (c) => { const h = hosts[mi], o = c?.dataset.o; return o == null ? null : o === 'cx' ? codexLeft(h)[0] || h.items.find((x) => x.s === 'Codex') : h.items[o]; };
   mGrid.addEventListener('mouseover', (e) => mHot(hosts[mi], owner(e.target.closest('.mc')))); mGrid.addEventListener('mouseleave', () => mHot(hosts[mi], null));
-  mGrid.addEventListener('click', (e) => { const h = hosts[mi], x = owner(e.target.closest('.mc')); if (!x) return; if (!x.gone) mAct(h, x); else if (x.s === 'Codex' && h.on) mAsk(h); });
+  mGrid.addEventListener('click', (e) => { const h = hosts[mi], x = owner(e.target.closest('.mc')); if (x && !x.gone) mAct(h, x); });
   mAgain.textContent = MEM.reset;
   mAgain.addEventListener('click', () => { const h = hosts[mi]; h.items.forEach((x) => { x.gone = false; }); h.on = true; h.freed = 0; mBuild(); mRows.querySelector('.mgo').focus({ preventScroll: true }); });
   mBuild();
@@ -559,8 +561,8 @@
     if (r.ctx) { const c = el('span', 'ctx', r.ctx + '%'), k = el('span', 'cache' + (r.cache <= 10 ? ' low' : '')); c.style.setProperty('--p', r.ctx); k.innerHTML = svg(BOLT); k.append(H_.min.replace('#', r.cache)); m.append(c, k); }
     st.append(sy, sx); b.append(st, tm, chip); card.append(t, m, b); box.append(card);
     // 點膠囊和 Mac 一樣；做完用底下的提示說一聲
-    const told = (did) => { if (did === 'idle' || did === 'off') toast(fill(did === 'idle' ? H_.idled : H_.removed, { t: r.title })); return did; };
-    card.addEventListener('click', (e) => { if (!(onPill(e, st) && told(tapStatus(r)))) tapCard(r, card); }); const sb = statusButton(r, box, told);
+    const told = (did) => toast(fill(did === 'idle' ? H_.idled : H_.removed, { t: r.title }));
+    card.addEventListener('click', (e) => { if (!(onPill(e, st) && tapStatus(r, phoneAsk, told))) tapCard(r, card); }); const sb = statusButton(r, box, phoneAsk, told);
     const ap = el('div', 'pap'), inner = el('div'), q = el('div', 'pq'), cmd = el('code'), say = (ok) => { answer(r, ok); toast(ok ? H_.allowed : H_.denied); };
     q.append(cmd, button(I.deny, 'no', () => say(false)), button(I.allow, 'yes', () => say(true))); inner.append(q); ap.append(inner); box.append(ap);
     let last = '', mode = null;
@@ -655,8 +657,12 @@
   function tapCard(r, card) {
     if (toMac) { openOnMac(r, card); return; }
     if (direct(r)) { openOnPhone(r); return; }
-    $('paMsg').textContent = H_.no_agy.replace('#', r.title); $('paGo').textContent = H_.anyway.replace('#', APP[r.service]); $('paGo').onclick = () => { show(pAlert, false); openApp(r); }; show(pAlert, true);
+    pAsk(PA.h, H_.no_agy.replace('#', r.title), H_.anyway.replace('#', APP[r.service]), PA.no, () => openApp(r));
   }
+  // 手機的對話框：開不了的對話用它說明，移除前的確認也用它（「移除」是紅字，和 iPhone 一樣）
+  const PA = { h: $('paT').textContent, no: $('paNo').textContent };
+  function pAsk(title, msg, goText, noText, go, red) { $('paT').textContent = title; $('paMsg').textContent = msg; $('paGo').textContent = goText; $('paGo').classList.toggle('red', !!red); $('paNo').textContent = noText; $('paGo').onclick = () => { show(pAlert, false); go(); }; show(pAlert, true); }
+  function phoneAsk(r, yes) { const [title, lines] = askText(r); pAsk(title, lines.join('\n\n'), I.ask.yes, I.ask.no, yes, true); }
   $('paNo').addEventListener('click', () => show(pAlert, false));
   // 點手機的通知：那一列可以直接按允許或拒絕時就留在 App，其他照「跳到 Mac」的設定打開
   function fromAlert(r) { const away = pChat.classList.contains('on') && !reduced; retract(r.id); goBack(); show(pAlert, false); show(pDialog, false); if (r.phase === 'block') $('pList').scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); else if (away) wait(COMING + 120).then(() => tapCard(r, r.card)); else tapCard(r, r.card); }   // 在別的 App 裡點通知：先回到 AgentJump 再跳
