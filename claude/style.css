@@ -132,7 +132,8 @@ h1{font-size:clamp(40px,6.300vw,112px);line-height:1.08}
 .limits>div{display:grid;grid-template-columns:74px auto 1fr auto 1fr;gap:9px;align-items:center}.limits i{display:flex;align-items:center;gap:8px;font-style:normal;font-weight:800;letter-spacing:.06em}.limits .ic{width:18px;height:18px}.limits .ic[data-s=Codex]{color:#d6d8dd}.limits b{color:#fff;font-size:15px}
 .limits u{height:5px;border-radius:9px;background:linear-gradient(90deg,#ddd var(--w),#2a2d34 0)}
 .counts{display:flex;gap:20px}.counts div{text-align:center;font-size:13px;font-weight:600;color:#c6c9d0;display:grid}.counts b{font:800 32px/1 var(--mono);color:var(--c);text-shadow:0 0 22px var(--c)}.counts .zero{color:#70747e}.counts .zero b{color:#4b4e57;text-shadow:none}
-.rows{display:grid;gap:7px}.sample{position:absolute;left:var(--gut);bottom:22px;max-width:calc(50% - 320px);font-size:13px;line-height:1.5;color:#c9d3dc;opacity:var(--in,0)}
+.rows{display:grid;gap:7px}.afoot{display:flex;align-items:center;gap:12px;margin:9px 8px -5px;font:500 12px/1.5 var(--body);color:#a3a7b0;text-decoration:none;white-space:nowrap;overflow:hidden}.afoot b{font-weight:500}.afoot span{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.afoot svg{width:12px;height:12px}.afoot s{text-decoration:none}.afoot:hover b{text-decoration:underline}
+:is(.afoot,.pmem) [data-l=warn]{color:var(--work)}:is(.afoot,.pmem) [data-l=hot]{color:var(--block)}.afoot em,.pmem em{flex:none;font-style:normal}.sample{position:absolute;left:var(--gut);bottom:22px;max-width:calc(50% - 320px);font-size:13px;line-height:1.5;color:#c9d3dc;opacity:var(--in,0)}
 
 /* 狀態：整個畫面就是燈號 */
 .states{height:520vh;color:#000}
@@ -168,11 +169,55 @@ h1{font-size:clamp(40px,6.300vw,112px);line-height:1.08}
 .g input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}.g:has(input:focus-visible){outline:3px solid #000;outline-offset:3px}
 .g:after{content:"";position:absolute;left:calc(var(--v) - 13px);top:22px;bottom:22px;width:5px;border-radius:9px;background:#fff;pointer-events:none}
 
+/* 記憶體：和額度同一張紙。左邊每台機器一條量條（兼切換），右邊把那台機器畫成 64 格，誰佔了幾格看得到 */
+@property --u{syntax:"<percentage>";inherits:true;initial-value:0%}
+.memory{background:var(--paper);color:#000;padding:clamp(10px,4vh,60px) var(--gut) clamp(70px,12vh,140px)}
+.memory h2{font-size:clamp(38px,6vw,104px);line-height:1.08}
+.mem{display:grid;grid-template-columns:.8fr 1.200fr;gap:clamp(28px,6vw,110px);margin-top:clamp(36px,7vh,80px);align-items:start}
+.mside,.mtabs{display:grid;gap:12px}
+.mtab{--f:#000;position:relative;display:flex;justify-content:space-between;align-items:center;width:100%;height:74px;padding:0 22px;border-radius:14px;background:linear-gradient(90deg,var(--f) var(--u),#d0cec6 0);color:#fff;transition:--u .7s cubic-bezier(.2,.9,.3,1),box-shadow .2s,opacity .2s;opacity:.55}
+.mtab:hover{opacity:.85}.mtab[aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px var(--paper),0 0 0 6px #000}
+.mtab[data-l=warn]{--f:var(--work)}.mtab[data-l=hot]{--f:var(--block)}
+.mtab span{display:flex;align-items:center;gap:8px;background:#000;padding:3px 10px;border-radius:8px;margin-left:-10px;font-weight:600;white-space:nowrap;overflow:hidden}.mtab svg{flex:none;width:16px;height:16px}.mtab s{text-decoration:none;overflow:hidden;text-overflow:ellipsis}
+.mtab small{flex:none;font-size:12px;font-weight:700;line-height:19px;padding:0 7px;border-radius:5px;background:var(--paper);color:#000}
+.mtab b{flex:none;font:900 40px/1 "Avenir Next Condensed",var(--disp);color:#000;font-variant-numeric:tabular-nums}
+.mused{margin-top:6px;font:500 14px/1.5 var(--mono);color:#3d3c38}
+.msay{background:#000;color:var(--white);padding:18px 20px;border-radius:4px;font-size:16px;line-height:1.6;min-height:8.300em}.msay .fine{margin-top:6px}
+.mq{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.mq .yes,.mq .no{margin:0;min-height:38px}
+.mtally{display:flex;align-items:baseline;gap:16px}.mtally[hidden],.mtally :empty{display:none}.mtally b{font:900 clamp(26px,2.400vw,36px)/1.2 var(--disp);letter-spacing:-.02em}
+#memReset{font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}#memReset:hover{text-decoration-thickness:3px}
+.mgrid{display:grid;grid-template-columns:repeat(16,1fr);gap:clamp(3px,.45vw,7px)}
+.mc{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:22%;transition:opacity .2s,transform .2s}
+.mc[data-k=free]{box-shadow:inset 0 0 0 2px #0000001f}
+.mc[data-k=other]{background:repeating-linear-gradient(135deg,#bdbbb3 0 3px,#cbc9c1 3px 6px)}
+.mc[data-k=own],.mc[data-k=shared]{background:var(--c);box-shadow:inset 0 0 0 2px #000;cursor:pointer}
+.mc[data-k=shared],.mrow[data-s=Codex] .mn{background:repeating-linear-gradient(135deg,var(--c) 0 5px,#000 5px 7px)}
+.mc b,.mn span{font:800 13px/1 var(--mono);color:#000;font-style:normal}:is(.mc[data-k=shared],.mrow[data-s=Codex] .mn) :is(b,span){background:var(--c);border-radius:4px;padding:2px 3px}
+.mc[data-p=work]{animation:mbusy 1.700s ease-in-out infinite alternate}@keyframes mbusy{to{opacity:.6}}
+.mgrid.hot .mc:not(.hot){opacity:.28}.mc.hot{transform:scale(1.1);z-index:1}
+.mgrid.asking .mc[data-k=shared]{animation:breathe .55s ease-in-out infinite alternate}
+.mkey{list-style:none;display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:12px;font-size:14px;color:#3d3c38}.mkey li{display:flex;align-items:center;gap:7px}.mkey li:last-child{margin-left:auto;color:#54534d}
+.mkey i{width:14px;height:14px;border-radius:4px}.mkey [data-k=other]{background:repeating-linear-gradient(135deg,#bdbbb3 0 3px,#cbc9c1 3px 6px)}.mkey [data-k=done]{background:var(--done);box-shadow:inset 0 0 0 2px #000}.mkey [data-k=free]{box-shadow:inset 0 0 0 2px #0000002e}
+.mrows{margin-top:clamp(18px,3vh,30px);min-height:405px}.mrow:last-child{border-bottom:3px solid #000}
+.mrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px;align-items:center;min-height:64px;padding:8px 0;border-top:3px solid #000;transition:background .2s,padding .3s cubic-bezier(.2,1,.3,1)}
+.mrow.hot{background:#0000000f;padding-inline:10px}
+.mn{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:7px;background:var(--c);box-shadow:inset 0 0 0 2px #000}
+.mt{display:grid;gap:1px}.mt strong{display:flex;align-items:center;gap:8px;font:700 17px/1.35 ui-rounded,"SF Pro Rounded",var(--body)}.mt strong span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.memory .ic{width:18px;height:18px}.memory .ic[data-s=Claude]{color:#c4603b}.memory .ic[data-s=Codex]{color:#000}
+.mt>span{font:500 13px/1.5 var(--mono);color:#55544e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mt>span b{font-weight:700;text-transform:uppercase;color:#000}
+.mst{font-style:normal;font-weight:700;font-size:13px;line-height:1.3;background:#000;color:var(--c);border-radius:99px;padding:5px 12px;white-space:nowrap}
+.mgo{min-width:96px;min-height:38px;padding:0 18px;border-radius:99px;background:#000;color:#fff;font-weight:700;font-size:15px;text-align:center;transition:background .15s,transform .1s}
+.mgo:hover{background:var(--block)}.mgo:active{transform:scale(.95)}
+.mgo.lock{background:none;color:#000;box-shadow:inset 0 0 0 2px #00000052;font-weight:600;font-size:13px;padding:0 14px}.mgo.lock:hover{background:#0000000f}
+.mgo:disabled{min-width:0;padding:0;background:none;color:#55544e;font:500 13px/1.4 var(--mono);text-align:right;cursor:default;transform:none}
+.mrow.gone>:not(.mgo){opacity:.38}.mrow.gone .mn{background:none;box-shadow:inset 0 0 0 2px #00000052}.mrow.gone .mn span{background:none}
+.mpts{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:18px 44px;margin-top:clamp(44px,8vh,90px);padding-top:26px;border-top:3px solid #000;font-size:16px;line-height:1.55}
+
 /* iPhone */
 .iphone{background:#0c0d10;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:clamp(40px,6vh,70px) clamp(28px,4vw,64px);align-items:center;padding:clamp(70px,10vh,120px) var(--gut)}
 .iphone h2{font-size:clamp(38px,4.200vw,68px)}.iphone .intro{color:#d6d8dd;margin-top:18px;font-size:18px}
 .ipts{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.600fr) minmax(0,1fr);gap:24px clamp(30px,6vw,100px);align-items:start;border-top:1px solid var(--line);padding-top:28px}.ipts ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:14px 36px;font-size:16px;color:#d6d8dd}
-.storebtn{display:inline-flex;align-items:center;min-height:50px;padding:0 22px;border-radius:13px;border:1px solid #444955;color:var(--dim);font-weight:600;text-decoration:none}a.storebtn{color:#fff}.ipts .fine{margin-top:14px;max-width:38em}
+.storebtn{display:inline-flex;align-items:center;min-height:54px;padding:0 24px;border-radius:14px;background:var(--white);color:#000;font-weight:700;font-size:17px;text-decoration:none;transition:transform .18s,background .18s}.storebtn:hover{background:var(--work);transform:translateY(-2px)}.storebtn:active{transform:scale(.97)}.ipts .fine{margin-top:14px;max-width:38em}
 
 /* 「跳到 Mac」大開關：和手機裡那顆連動 */
 .jumpctl{margin-top:30px}.bigsw{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:0 18px 0 22px;border-radius:20px;background:#ffffff0f;box-shadow:inset 0 0 0 1px #ffffff2e;transition:background .25s,box-shadow .25s}.bigsw b{font-size:22px;margin-right:auto}.bigsw span{color:var(--dim);font-size:15px}
@@ -246,7 +291,7 @@ details p{padding:0 40px 24px 0;color:#cfd2d8;max-width:42em}
 .pick.held{transition:none;cursor:grabbing}.pick.in img,.pick.in span{opacity:0;scale:.2;transition:.35s}
 .folder svg{width:124px;height:100px;transition:transform .3s cubic-bezier(.2,1.600,.3,1)}.folder.over svg{transform:scale(1.18)}
 .arrow{width:clamp(50px,8vw,120px);color:var(--work);animation:nudge 1.400s ease-in-out infinite alternate}@keyframes nudge{to{transform:translateX(10px)}}
-.done{min-height:1.65em;color:var(--done);font-weight:600}.put .solid{margin-top:16px}.put .fine{margin-top:12px}
+.done{min-height:1.65em;color:var(--done);font-weight:600}.put .solid{margin-top:16px}.put .fine{margin-top:12px}.also{display:inline-block;margin-top:16px;font-weight:600;text-underline-offset:5px;text-decoration-thickness:1px}.also:hover{text-decoration-thickness:3px}
 footer{background:#000;padding:30px var(--gut) 44px;display:flex;flex-wrap:wrap;gap:14px 40px;justify-content:space-between;font-size:14px;color:var(--dim)}footer p:first-child{max-width:60em}footer a{margin-right:18px;display:inline-block;padding:6px 0}
 
 /* 開啟的對話：每個工具畫成自己的視窗（Claude、Codex、VS Code、終端機、Antigravity），外圈的光是狀態色 */
@@ -304,7 +349,8 @@ dialog.desk{position:fixed;z-index:12;margin:0}dialog.desk[open]{display:block}.
 
 @media(max-width:1440px){[lang=en] .limits u{display:none}[lang=en] .limits>div{grid-template-columns:74px auto auto;justify-content:start;gap:14px}}
 @media(max-width:1100px){.cache{display:none}.limits{display:none}.apphead{justify-content:center}}
-@media(max-width:1240px){.iphone{grid-template-columns:1fr}.words{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;align-items:center}.words h2{align-self:end}.words .intro{align-self:start}.jumpctl{grid-column:2;grid-row:1/3;margin:0}#jumpSay{min-height:3.300em}.nav{display:none}.veil>*{display:none}}
+@media(max-width:1400px){.left{gap:14px}.nav{gap:11px;font-size:13px}}   /* 導覽多了「記憶體」：視窗不夠寬時排緊一點，才不會被瀏海蓋到 */
+@media(max-width:1240px){.iphone{grid-template-columns:1fr}.words{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;align-items:center}.words h2{align-self:end}.words .intro{align-self:start}.jumpctl{grid-column:2;grid-row:1/3;margin:0}#jumpSay{min-height:3.300em}.nav{display:none}.veil>*{display:none}.mpts{grid-template-columns:1fr 1fr}}
 @media(max-width:820px){
   .jump{padding:0 28px}.jump kbd{display:none}.g:after{display:none}
   .brand{font-size:0;gap:0}.lang{display:none}.notch{width:216px}.pill{grid-template-columns:1fr 46px 1fr}.ear{gap:9px}.bar{padding-inline:12px}.notch.open{width:auto;position:absolute;grid-column:1/-1;inset:0 0 auto}#notchRows{padding-inline:10px;gap:7px}.aura{height:100px}.nname{display:none}
@@ -312,6 +358,10 @@ dialog.desk{position:fixed;z-index:12;margin:0}dialog.desk[open]{display:block}.
   .counts{width:100%;justify-content:space-around}.counts b{font-size:26px}.counts div{font-size:12px;white-space:nowrap}.app{padding:0 10px 10px}.row{padding:8px 10px 8px 17px;gap:10px}.tt{font-size:15px}.ic{width:17px;height:17px}.m{font-size:12px}.tm{display:none}.st{font-size:13px;line-height:20px;padding:1px 9px 1px 7px}.ctx{display:none}.approve>div{padding:0 10px 0 38px}
   .huge{font-size:21vw}.panel p{justify-self:start}.lights{top:64px}
   .place{grid-template-columns:1fr auto;gap:4px 14px;padding:16px 0}.place span{grid-row:2;grid-column:1/-1}.place em{max-width:9em;padding:6px 12px;font-size:14px}
+  /* 記憶體：格子縮成一條，和下面的清單、說明同時看得到；說明排在清單後面，高度變了也不會把清單推走 */
+  .mpts{grid-template-columns:1fr}.mem{display:flex;flex-direction:column;align-items:stretch;gap:12px}.mtally{flex-wrap:wrap;gap:4px 16px}.mside,.mmain{display:contents}.mtabs{order:1}.mused{order:2;margin:0}.mgrid{order:3;gap:3px}.mkey{order:4;margin:0;gap:2px 16px}.mrows{order:5;min-height:0;margin-top:4px}.msay{order:6;min-height:0}.mtally{order:7}
+  .mtab{padding:0 16px}.mtab span{font-size:15px;gap:6px;padding-inline:8px}.mtab b{font-size:34px}.mc{border-radius:4px}.mc[data-k=own],.mc[data-k=shared]{box-shadow:inset 0 0 0 1.500px #000}.mc b{font-size:10px}:is(.mc[data-k=shared]) b{padding:1px 2px;border-radius:3px}
+  .mrow{grid-template-columns:auto minmax(0,1fr) auto;gap:10px;min-height:58px;padding:6px 0}.mst{display:none}.mgo{min-width:76px}.mkey li:last-child{margin-left:0}
   .gauge,.faq,.finale{grid-template-columns:1fr}.ipts,.ipts ul{grid-template-columns:1fr}.jumpctl{margin-top:22px}#jumpSay{min-height:4.800em}
   .iphone .words{display:block}
   .duo{display:block}.hold{margin:0 auto}.mac{position:absolute;z-index:4;left:50%;top:-14px;margin:0;width:calc(500px*var(--ms) + 12px);transform:translate(-50%,-40px) scale(.94);opacity:0;visibility:hidden;transition:transform .45s cubic-bezier(.2,1.100,.3,1),opacity .3s,visibility .45s}.mac.show{transform:translate(-50%,0);opacity:1;visibility:visible}.lid{padding:6px;height:calc(330px*var(--ms) + 12px)}.mscreen{width:500px;height:330px}.deck{margin:0 -4px}.mdesk .mwin,.mdesk .mwin.top{width:440px;height:268px;left:30px;top:44px}

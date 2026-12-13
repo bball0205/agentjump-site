@@ -7,6 +7,10 @@
   const root = document.documentElement;
   const { clamp, smooth, COLOR, INK, mix3 } = window.Space;
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
+  // 記憶體大小的寫法和 App 相同：不到 1 GB 用 MB，其餘用 GB。卡片上「本機 768 MB」這一段也和 App 一樣，Codex 是整台共用的合計
+  const mtext = (mb) => (mb < 1000 ? Math.round(mb) + ' MB' : (mb / 1024).toFixed(1) + ' GB');
+  const where = (r) => r.place + (r.mb ? ' ' + (r.service === 'Codex' ? I.mem.shared.replace('#', mtext(r.mb)) : mtext(r.mb)) : '');
   // 狀態圖示：和 App 看板同一組意思（三角驚嘆號、問號泡泡、閃電、勾、月亮）
   const svg = (d) => `<svg viewBox="0 0 16 16" aria-hidden="true">${d}</svg>`;
   const BOLT = '<path d="M9.600.8 2.800 9.300h4.300L6 15.200l7.200-8.900H8.700z"/>';
@@ -54,7 +58,7 @@
   function rowView(r) {
     const box = el('div', 'rowbox'), b = el('button', 'row'); box.append(b);
     const main = el('span', 'main'), t = el('span', 't'), ic = el('span', 'ic'); ic.dataset.s = r.service; ic.setAttribute('role', 'img'); ic.setAttribute('aria-label', r.service); t.append(ic, el('span', 'tt', r.title));
-    const m = el('span', 'm'); m.append(el('b', '', r.project), el('span', '', r.place));
+    const m = el('span', 'm'); m.append(el('b', '', r.project), el('span', '', where(r)));
     if (r.ctx) {
       const c = el('span', 'ctx', r.ctx + '%'), k = el('span', 'cache' + (r.cache <= 10 ? ' low' : '')); c.style.setProperty('--p', r.ctx);
       k.innerHTML = svg(BOLT); k.append(I.cache.replace('#', r.cache)); m.append(c, k);
@@ -395,6 +399,105 @@
     inp.addEventListener('input', draw); draw();
   });
 
+  // ---- 記憶體：把一台機器畫成 64 格，誰佔了幾格看得到。規則照 App：Claude 的對話各有自己的程序，移除時只結束那一個，還在作業的不動；
+  // 同一台機器的 Codex 對話共用一組程序（一整塊斜紋），移除最後一個才問要不要整個退出。看板底列和手機最上面那一列讀同一份數字 ----
+  const MEM = I.mem, CELLS = 64, mGrid = $('memGrid'), mRows = $('memRows'), mSay = $('memSay'), mTally = $('memTally'), mAgain = $('memReset');
+  const hosts = MEM.hosts.map((h) => ({ ...h, items: h.items.map((x) => ({ ...x })), cell: h.total / CELLS, on: true, freed: 0 }));
+  const usedMB = (h) => h.other + (h.on ? h.codex : 0) + h.items.reduce((n, x) => n + (x.gone ? 0 : x.mb), 0);
+  const pct = (h) => Math.round(usedMB(h) / h.total * 100), level = (h) => { const f = usedMB(h) / h.total; return f >= 0.9 ? 'hot' : f >= 0.75 ? 'warn' : ''; };   // 75% 變黃、90% 變紅，和 App 相同
+  const codexLeft = (h) => h.items.filter((x) => x.s === 'Codex' && !x.gone);
+  let mi = 0;
+  const mtabs = hosts.map((h, i) => {
+    const b = el('button', 'mtab'), s = el('span'), n = el('b'); s.append(document.querySelector('.afoot svg').cloneNode(true), el('s', '', h.name), el('small', '', h.kind)); b.append(s, n);
+    b.addEventListener('click', () => { if (mi !== i) { mi = i; mBuild(); } }); $('memTabs').append(b); h.p0 = pct(h); return { b, n, v: -1, raf: 0 };
+  });
+  const roll = (t, to) => {   // 百分比一格一格跳到新的數字
+    cancelAnimationFrame(t.raf); const from = t.v < 0 || reduced ? to : t.v, t0 = performance.now();
+    const go = (now) => { const k = from === to ? 1 : clamp((now - t0) / 650); t.v = Math.round(from + (to - from) * (1 - (1 - k) ** 3)); t.n.textContent = t.v + '%'; if (k < 1) t.raf = requestAnimationFrame(go); };
+    go(t0);
+  };
+  function mDraw() {
+    hosts.forEach((h, i) => {
+      const t = mtabs[i]; t.b.style.setProperty('--u', (usedMB(h) / h.total * 100).toFixed(2) + '%'); t.b.dataset.l = level(h); t.b.setAttribute('aria-pressed', i === mi); roll(t, pct(h));
+      document.querySelectorAll(`[data-m="${i}"]`).forEach((n) => { n.dataset.l = level(h); n.querySelector('em').textContent = pct(h) + '%'; });
+    });
+    const h = hosts[mi]; $('memUsed').textContent = fill(MEM.used, { u: mtext(usedMB(h)), t: mtext(h.total) }) + ' · ' + fill(MEM.cell, { n: mtext(h.cell) });
+    mTally.hidden = !h.items.some((x) => x.gone); mTally.children[0].textContent = h.freed ? fill(MEM.freed, { m: mtext(h.freed) }) : ''; mTally.children[1].textContent = h.freed ? `${h.p0}% → ${pct(h)}%` : '';
+  }
+  /// 黑色那一塊說明剛才發生什麼事；第二段以後是補充，btns 是要你決定的按鈕
+  function mTell(lines, btns) {
+    mSay.textContent = ''; [].concat(lines).forEach((s, i) => mSay.append(el('p', i ? 'fine' : '', s)));
+    if (btns) { const q = el('div', 'mq'); btns.forEach(([t, c, f]) => q.append(button(t, c, f))); mSay.append(q); }
+    if (!reduced) mSay.animate([{ opacity: 0.35, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+  }
+  // 這些格子還回去：一格接一格彈掉，留下空位
+  const pop = (cells) => cells.forEach((c, j) => {
+    const end = () => { c.dataset.k = 'free'; delete c.dataset.p; c.textContent = ''; c.classList.remove('hot'); }; delete c.dataset.o;
+    if (reduced) { end(); return; }
+    c.animate([{ transform: 'none' }, { transform: 'scale(1.28)', offset: 0.3 }, { transform: 'scale(0)', opacity: 0 }], { duration: 380, delay: j * 45, easing: 'ease-in', fill: 'forwards' }).finished.then((a) => { end(); a.cancel(); c.animate([{ opacity: 0 }, { opacity: 1 }], 240); }, () => {});
+  });
+  const shake = (cells) => { if (!reduced) cells.forEach((c) => c.animate([{ transform: 'none' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 150, iterations: 2 })); };
+  // 滑到一列，它佔的格子亮起來（反過來也是）；Codex 的幾列指向同一塊
+  function mHot(h, x) {
+    const cells = !x ? [] : x.s === 'Codex' ? (h.on ? h.block : []) : x.gone ? [] : x.cells;
+    mGrid.classList.toggle('hot', cells.length > 0); [...mGrid.children].forEach((c) => c.classList.toggle('hot', cells.includes(c)));
+    h.items.forEach((y) => y.row.classList.toggle('hot', cells.length > 0 && (y === x || (x.s === 'Codex' && y.s === 'Codex' && !y.gone))));
+  }
+  function mRow(h, x, i) {
+    const row = el('div', 'mrow'), n = el('b', 'mn'), t = el('span', 'mt'), name = el('strong'), ic = el('span', 'ic'), meta = el('span'), st = el('em', 'mst'), go = el('button', 'mgo'), codex = x.s === 'Codex';
+    n.append(el('span', '', i + 1)); ic.dataset.s = x.s; ic.setAttribute('role', 'img'); ic.setAttribute('aria-label', x.s); name.append(ic, el('span', '', x.t));
+    meta.append(el('b', '', x.p), ` · ${h.place} ${codex ? MEM.shared.replace('#', mtext(h.codex)) : mtext(x.mb)}`); t.append(name, meta); row.append(n, t, st, go); row.dataset.s = x.s; row.dataset.p = x.busy ? 'work' : 'done'; st.textContent = I.phase[row.dataset.p];
+    go.addEventListener('click', () => mAct(h, x)); row.addEventListener('mouseenter', () => mHot(h, x)); row.addEventListener('mouseleave', () => mHot(h, null));
+    go.addEventListener('focus', () => { if (go.matches(':focus-visible')) mHot(h, x); }); go.addEventListener('blur', () => mHot(h, null));
+    x.row = row; x.go = go;
+    x.draw = () => {
+      row.classList.toggle('gone', !!x.gone); go.disabled = !!x.gone; go.classList.toggle('lock', !!x.busy);
+      go.textContent = !x.gone ? (x.busy ? MEM.busy : MEM.remove) : codex ? (h.on ? MEM.hidden : MEM.quit_tag) : MEM.gone.replace('#', mtext(x.mb));
+      if (x.gone || x.busy) go.removeAttribute('aria-label'); else go.setAttribute('aria-label', MEM.remove_x.replace('#', x.t));
+    };
+    x.draw(); return row;
+  }
+  function mBuild() {
+    const h = hosts[mi]; mGrid.textContent = ''; mRows.textContent = ''; mGrid.className = 'mgrid'; h.ask = false;
+    const cell = (k, own, stamp) => { const c = el('i', 'mc'); c.dataset.k = k; if (own != null) { c.dataset.o = own; c.dataset.p = h.items[own]?.busy ? 'work' : 'done'; } if (stamp) c.append(el('b', '', stamp)); mGrid.append(c); return c; };
+    for (let j = h.other / h.cell; j > 0; j--) cell('other');
+    h.items.forEach((x, i) => { x.cells = []; for (let j = 0; j < x.mb / h.cell; j++) x.cells.push(x.gone ? cell('free') : cell('own', i, j ? '' : i + 1)); });
+    // Codex 那一整塊：前幾格蓋上還在板上的對話號碼，看得出它們住在同一塊
+    const cx = h.items.map((x, i) => [x, i]).filter(([x]) => x.s === 'Codex'); h.block = [];
+    for (let j = 0; j < h.codex / h.cell; j++) { const [x, i] = cx[j] || []; h.block.push(h.on ? cell('shared', 'cx', x && !x.gone ? i + 1 : '') : cell('free')); if (x) x.stamp = h.block[j]; }
+    while (mGrid.children.length < CELLS) cell('free');
+    h.items.forEach((x, i) => mRows.append(mRow(h, x, i)));
+    if (!reduced) [...mGrid.children].forEach((c, j) => c.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: j * 7, fill: 'backwards', easing: 'cubic-bezier(.2,1.4,.4,1)' }));
+    mDraw(); mTell(fill(MEM.start, { h: h.name, p: pct(h) }));
+  }
+  function mAsk(h) {
+    h.ask = true; mGrid.classList.add('asking');
+    mTell([fill(MEM.last, { h: h.name, m: mtext(h.codex) }), h.remote ? MEM.last_remote : MEM.last_local], [[MEM.yes, 'yes', () => mEnd(h, true)], [MEM.no, 'no', () => mEnd(h, false)]]);
+  }
+  function mEnd(h, quit) {
+    const inside = mSay.contains(document.activeElement); h.ask = false; mGrid.classList.remove('asking');
+    if (quit) { h.on = false; h.freed += h.codex; pop(h.block); }
+    mTell(fill(quit ? MEM.quit : MEM.kept, { m: mtext(h.codex), h: h.name })); h.items.forEach((y) => y.draw()); mDraw(); if (inside) mAgain.focus({ preventScroll: true });
+  }
+  function mAct(h, x) {
+    if (x.gone) return; if (h.ask) { h.ask = false; mGrid.classList.remove('asking'); }
+    if (x.busy) { shake(x.cells); mTell(fill(MEM.busy_say, { t: x.t })); return; }
+    const keys = document.activeElement === x.go; x.gone = true;
+    if (x.s !== 'Codex') { h.freed += x.mb; pop(x.cells); mTell(fill(MEM.free, { t: x.t, m: mtext(x.mb), h: h.name })); }
+    else { x.stamp?.firstChild?.remove(); if (codexLeft(h).length) { shake(h.block); mTell(fill(MEM.more, { t: x.t })); } else mAsk(h); }
+    h.items.forEach((y) => y.draw()); mHot(h, null); mDraw();
+    if (keys) ((h.ask && mSay.querySelector('button')) || mRows.querySelector('.mgo:not(:disabled):not(.lock)') || mAgain).focus({ preventScroll: true });   // 按鈕停用後焦點接到下一個能按的
+  }
+  // 格子也能按：等於按那一列的「移除」；Codex 的對話都移除後，按那一塊就是再問一次要不要退出
+  const owner = (c) => { const h = hosts[mi], o = c?.dataset.o; return o == null ? null : o === 'cx' ? codexLeft(h)[0] || h.items.find((x) => x.s === 'Codex') : h.items[o]; };
+  mGrid.addEventListener('mouseover', (e) => mHot(hosts[mi], owner(e.target.closest('.mc')))); mGrid.addEventListener('mouseleave', () => mHot(hosts[mi], null));
+  mGrid.addEventListener('click', (e) => { const h = hosts[mi], x = owner(e.target.closest('.mc')); if (!x) return; if (!x.gone) mAct(h, x); else if (x.s === 'Codex' && h.on) mAsk(h); });
+  mAgain.textContent = MEM.reset;
+  mAgain.addEventListener('click', () => { const h = hosts[mi]; h.items.forEach((x) => { x.gone = false; }); h.on = true; h.freed = 0; mBuild(); mRows.querySelector('.mgo').focus({ preventScroll: true }); });
+  mBuild();
+  // iPhone、iPad 裝不了 Mac 版：右上角的「下載」直接帶到 App Store
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('.get').href = I.store;
+
   // ---- 手機與 Mac：畫面、文字與規則照 iPhone App。「跳到 Mac」關＝在手機打開，開＝請 Mac 打開 ----
   const duo = $('duo'), hold = $('hold'), phone = $('phone'), screen_ = $('screen'), pBoard = $('pBoard'), pChat = $('pChat'), pDialog = $('pDialog'), pAlert = $('pAlert'), finger = $('finger'), mdesk = $('mdesk');
   const H_ = I.ph, APP = { Claude: 'Claude', Codex: 'ChatGPT', Antigravity: 'Antigravity' };
@@ -407,7 +510,7 @@
 
   function phoneRow(r) {
     const box = el('div', 'pitem'), card = el('button', 'rowbox pcard'), t = el('span', 't'), ic = el('span', 'ic'), m = el('span', 'm'), b = el('span', 'ps'), st = el('span', 'st'), sy = el('span', 'sy'), sx = el('span', 'sx'), tm = el('span', 'tm'), chip = el('span', 'chip');
-    ic.dataset.s = r.service; t.append(el('i', 'dot'), ic, el('span', 'tt', r.title)); m.append(el('b', '', r.project), el('span', '', r.place));
+    ic.dataset.s = r.service; t.append(el('i', 'dot'), ic, el('span', 'tt', r.title)); m.append(el('b', '', r.project), el('span', '', where(r)));
     if (r.ctx) { const c = el('span', 'ctx', r.ctx + '%'), k = el('span', 'cache' + (r.cache <= 10 ? ' low' : '')); c.style.setProperty('--p', r.ctx); k.innerHTML = svg(BOLT); k.append(H_.min.replace('#', r.cache)); m.append(c, k); }
     st.append(sy, sx); b.append(st, tm, chip); card.append(t, m, b); card.addEventListener('click', () => tapCard(r, card)); box.append(card);
     const ap = el('div', 'pap'), inner = el('div'), q = el('div', 'pq'), cmd = el('code'), say = (ok) => { answer(r, ok); toast(ok ? H_.allowed : H_.denied); };
@@ -605,7 +708,6 @@
   document.querySelectorAll('[data-n]').forEach((n) => { n.textContent = n.dataset.n === 'reds' ? reds : total; });
   let found = 0, huntStart = 0, huntTime = 0, p = 0, kS = 0, build = 0, intro = reduced || scrollY > 100 ? 1 : 0, prev = performance.now(), t = 40, lastY = scrollY, lastW = 0, lastH = 0;
   const score = $('score'), verdict = $('verdict');
-  const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
   const drawScore = () => { score.textContent = ''; for (let i = 0; i < reds; i++) score.append(el('i', i < found ? 'on' : '')); score.append(el('span', '', found === reds ? fill(fine ? I.score_all : I.score_all_touch, { s: Math.round(huntTime) }) : fill(I.score, { a: found, b: reds }))); };
   // 手機直立：標題在上、按鈕在下，中間整塊留給視窗（和 style.css 同一個條件）
   const fieldMq = matchMedia('(max-width:699px) and (orientation:portrait)'), lead = $('lead'); let field = null;
