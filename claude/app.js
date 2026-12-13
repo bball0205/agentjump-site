@@ -497,6 +497,14 @@
   mBuild();
   // iPhone、iPad 裝不了 Mac 版：右上角的「下載」直接帶到 App Store
   if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('.get').href = I.store;
+  // iPhone 段落的四張畫面特寫：捲到才播一次，滑鼠移上去或點一下重播。減少動態效果時不動，一直停在最後的畫面
+  if (!reduced && 'IntersectionObserver' in window) {
+    const play = (li, d) => { li.style.setProperty('--d', d + 's'); li.classList.remove('wait', 'go'); void li.offsetWidth; li.classList.add('go'); };
+    const seen = new IntersectionObserver((es) => es.filter((e) => e.isIntersecting).forEach((e, i) => { seen.unobserve(e.target); play(e.target, i * 0.4); }), { threshold: 0.6 });
+    document.querySelectorAll('#ishots li').forEach((li) => { li.classList.add('wait'); seen.observe(li); const again = () => { if (!li.classList.contains('wait')) play(li, 0); };
+      li.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') again(); }); li.addEventListener('click', again);   // 手指碰到是要左右滑，點一下才重播
+    });
+  }
 
   // ---- 手機與 Mac：畫面、文字與規則照 iPhone App。「跳到 Mac」關＝在手機打開，開＝請 Mac 打開 ----
   const duo = $('duo'), hold = $('hold'), phone = $('phone'), screen_ = $('screen'), pBoard = $('pBoard'), pChat = $('pChat'), pDialog = $('pDialog'), pAlert = $('pAlert'), finger = $('finger'), mdesk = $('mdesk');

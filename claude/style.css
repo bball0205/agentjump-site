@@ -216,8 +216,58 @@ h1{font-size:clamp(40px,6.300vw,112px);line-height:1.08}
 /* iPhone */
 .iphone{background:#0c0d10;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:clamp(40px,6vh,70px) clamp(28px,4vw,64px);align-items:center;padding:clamp(70px,10vh,120px) var(--gut)}
 .iphone h2{font-size:clamp(38px,4.200vw,68px)}.iphone .intro{color:#d6d8dd;margin-top:18px;font-size:18px}
-.ipts{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.600fr) minmax(0,1fr);gap:24px clamp(30px,6vw,100px);align-items:start;border-top:1px solid var(--line);padding-top:28px}.ipts ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:14px 36px;font-size:16px;color:#d6d8dd}
-.storebtn{display:inline-flex;align-items:center;min-height:54px;padding:0 24px;border-radius:14px;background:var(--white);color:#000;font-weight:700;font-size:17px;text-decoration:none;transition:transform .18s,background .18s}.storebtn:hover{background:var(--work);transform:translateY(-2px)}.storebtn:active{transform:scale(.97)}.ipts .fine{margin-top:14px;max-width:38em}
+/* iPhone 段落下半：四張手機畫面的特寫（通知、動態島與鎖定畫面、允許或拒絕、長按選單），再一張下載卡片 */
+.ipts{grid-column:1/-1;display:grid;gap:clamp(36px,6vh,64px);border-top:1px solid var(--line);padding-top:clamp(30px,4.500vh,48px)}
+.ishots{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px 18px}
+.ishots h3{margin-top:18px;font-size:19px;line-height:1.35;font-weight:700}.ishots li>p{margin-top:6px;font-size:15px;line-height:1.6;color:var(--dim);max-width:24em}
+.shot{position:relative;height:212px;border-radius:26px;overflow:hidden;background:#0b0d11;box-shadow:inset 0 0 0 1px #ffffff1f;font:500 12.500px/1.35 ui-rounded,"SF Pro Rounded",var(--body);color:#fff;cursor:default;user-select:none;-webkit-user-select:none}
+.shot .sv{position:absolute;inset:0;width:min(100%,330px);margin:0 auto}.shot :is(b,i,em,u){font-style:normal;text-decoration:none}.shot .el{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shot svg{display:block;flex:none;width:15px;height:15px;fill:currentColor}
+/* 鎖定畫面：桌布和上面那支手機同一張，壓暗一點 */
+.s-push,.s-isl{background:linear-gradient(#0b0d1180,#0b0d11e6),radial-gradient(90% 46% at 18% 12%,#7fc4d6,#7fc4d600),radial-gradient(90% 50% at 96% 46%,#e9b9a0,#e9b9a000),linear-gradient(165deg,#3d7d9a,#5b5f95 48%,#2c2f5e)}
+.lk{position:absolute;inset:16px 0 auto;text-align:center;font:600 50px/1 ui-rounded,"SF Pro Rounded",var(--body);letter-spacing:-.02em;color:#ffffffe0}
+.nt{position:absolute;left:10px;right:10px;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:9px;align-items:center;height:52px;padding:0 11px;border-radius:17px;background:#1c1e24f5;box-shadow:inset 0 0 0 1px #ffffff1a,0 8px 24px #0006}
+.nt img{width:30px;height:30px}.nt b{font-size:13px;font-weight:700}.nt i{font-size:11.500px;color:#ffffffa6}.nt em{align-self:start;margin-top:10px;font-size:11px;color:#ffffff8c}
+.nt-a{bottom:72px;opacity:0;--k:ntA;--t:4.400s}.nt-b{bottom:12px}
+.isl{position:absolute;left:50%;top:12px;margin-left:-66px;display:flex;justify-content:space-between;align-items:center;width:132px;height:30px;padding:0 11px;border-radius:99px;background:#000;color:var(--block);font-weight:700;font-size:14px;--k:islW;--t:3s}.isl>*{--k:islC;--t:3s}
+.la{position:absolute;left:10px;right:10px;top:54px;padding:11px 13px 3px;border-radius:20px;background:#15171cf5;box-shadow:inset 0 0 0 1px #ffffff1a;--k:laIn;--t:3s}
+.la>p{display:flex;align-items:center;gap:7px;height:18px;font-size:13px}.la>p svg{color:var(--block)}.la>p b{font-weight:700}.la>p i{margin-left:auto;flex:none;font-size:10.500px;font-weight:700;color:#ffffff80}
+.lr{display:flex;align-items:center;gap:9px;height:44px}.la>p+.lr{margin-top:6px}.lr+.lr{border-top:1px solid #ffffff14}.lr:before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.lr span{flex:1}.lr b{font-size:12.500px;font-weight:700}.lr i{font-size:10.500px;color:#ffffff8c}.lr:after{content:"";flex:none;width:6px;height:6px;margin-right:2px;border:solid #ffffff73;border-width:1.500px 1.500px 0 0;transform:rotate(45deg)}
+/* App 裡的卡片：和上面手機裡的卡片同一個樣子 */
+.s-ok .sv,.s-menu .sv{padding:14px 10px 0}.s-ok .sv{padding-top:28px}
+.ac{position:relative;border-radius:12px;overflow:hidden;padding:10px 11px 10px 18px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 38%,#16181d),color-mix(in srgb,var(--c) 6%,#16181d));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 22%,#ffffff0d),inset 5px 0 var(--c)}
+.ac>*{position:relative}.wk{position:absolute!important;inset:0;--c:var(--work);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 38%,#16181d),color-mix(in srgb,var(--c) 6%,#16181d));box-shadow:inset 5px 0 var(--c);opacity:0;--k:wkOn;--t:5.400s}
+.at{display:flex;align-items:center;gap:8px;height:20px}.at b{font-size:13.500px;font-weight:700}.d{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}.s-ok .d{--k:dotW;--t:5.400s}
+.as{display:grid;margin-top:6px;height:22px}.pl{grid-area:1/1;justify-self:start;font-size:11.500px;font-weight:800;line-height:20px;padding:1px 10px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 17%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 38%,transparent)}
+.pn{--k:wkOff;--t:5.400s}.pw{opacity:0;--k:wkOn;--t:5.400s}
+.aq{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:80px;margin-top:8px;padding:10px;border-radius:11px;overflow:hidden;background:color-mix(in srgb,var(--block) 10%,#16181d);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--block) 45%,transparent);--k:aqFold;--t:5.400s}
+.aq code{grid-column:1/-1;height:18px;font:500 12px/18px var(--mono);white-space:pre}.aq :is(.yes,.no){display:grid;place-items:center;min-height:34px;margin:0;padding:0;font-size:14px}.aq .yes{--k:yesHit;--t:5.400s}
+.lift{transform:scale(1.020);--k:lift;--t:3.400s}
+.cm{width:min(100%,220px);margin-top:9px;border-radius:13px;overflow:hidden;background:#26282ef7;box-shadow:inset 0 0 0 1px #ffffff14,0 14px 36px #000b;transform-origin:24% 0;--k:cmIn;--t:3.400s}
+.cm p{display:flex;align-items:center;justify-content:space-between;gap:10px;height:34px;padding:0 13px;font-size:13.500px}.cm p+p{border-top:1px solid #ffffff1f}.cm .red{color:var(--block)}.cm svg{fill:none;stroke:currentColor;stroke-width:1.400;stroke-linecap:round;stroke-linejoin:round}
+/* 示意的手指：和上面演示用的那一顆一樣 */
+.fg{position:absolute;z-index:3;width:34px;height:34px;border-radius:50%;background:#ffffff59;box-shadow:0 0 0 1.500px #ffffffb3,0 6px 18px #0009;opacity:0;pointer-events:none}
+.s-ok .fg{left:calc(75% - 26px);top:130px;--k:tapOk;--t:5.400s}.s-menu .fg{left:calc(42% - 17px);top:31px;--k:tapHold;--t:3.400s}
+/* 平常停在最後的畫面。app.js 幫每一張加上 wait（停在第一格）再換成 go（播一次）；減少動態效果時不加，就一直是最後的畫面 */
+.ishots li:is(.wait,.go) .an{animation:var(--k) var(--t) cubic-bezier(.3,.9,.3,1) var(--d,0s) both}.ishots li.wait .an{animation-play-state:paused}
+@keyframes ntA{0%,8%{opacity:0;transform:translateY(26px) scale(.96)}20%,68%{opacity:1;transform:none}80%,to{opacity:0;transform:scale(.9)}}
+@keyframes islW{0%,12%{width:96px;margin-left:-48px}36%,to{width:132px;margin-left:-66px}}@keyframes islC{0%,24%{opacity:0}42%,to{opacity:1}}
+@keyframes laIn{0%,30%{opacity:0;transform:translateY(30px) scale(.97)}54%,to{opacity:1;transform:none}}
+@keyframes tapOk{0%,8%{opacity:0;transform:translate(30px,44px)}20%{opacity:1;transform:none}24%{opacity:1;transform:scale(.8)}29%{opacity:1;transform:none}38%,to{opacity:0;transform:translate(8px,16px)}}
+@keyframes yesHit{0%,23%{filter:none}26%{filter:brightness(1.600)}32%,to{filter:none}}
+@keyframes aqFold{0%,30%{max-height:80px;padding-block:10px;margin-top:8px;opacity:1}40%,76%{max-height:0;padding-block:0;margin-top:0;opacity:0}88%,to{max-height:80px;padding-block:10px;margin-top:8px;opacity:1}}
+@keyframes wkOn{0%,30%{opacity:0}38%,76%{opacity:1}84%,to{opacity:0}}@keyframes wkOff{0%,30%{opacity:1}38%,76%{opacity:0}84%,to{opacity:1}}
+@keyframes dotW{0%,30%{background:var(--block);box-shadow:0 0 10px var(--block)}38%,76%{background:var(--work);box-shadow:0 0 10px var(--work)}84%,to{background:var(--block);box-shadow:0 0 10px var(--block)}}
+@keyframes tapHold{0%,6%{opacity:0;transform:translate(24px,40px)}16%{opacity:1;transform:none;box-shadow:0 0 0 1.500px #ffffffb3,0 0 0 0 #fff0}20%{opacity:1;transform:scale(.84)}48%{opacity:1;transform:scale(.84);box-shadow:0 0 0 1.500px #ffffffb3,0 0 0 13px #ffffff2e}58%,to{opacity:0;transform:none}}
+@keyframes lift{0%,18%{transform:none}22%,46%{transform:scale(.965)}60%,to{transform:scale(1.020)}}@keyframes cmIn{0%,50%{opacity:0;transform:scale(.55)}64%,to{opacity:1;transform:none}}
+/* 下載卡片：整段最亮的一塊。電腦前的人掃 QR 碼，手機上的人直接按按鈕 */
+.iget{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(18px,2.600vw,40px);align-items:center;padding:clamp(22px,2.400vw,34px) clamp(22px,3vw,46px);border-radius:32px;background:var(--white);color:#000}
+.iget>img{width:clamp(68px,6.800vw,96px);height:auto;filter:drop-shadow(0 8px 14px #0003)}.iget h3{font:900 clamp(26px,2.900vw,44px)/1.12 var(--disp);letter-spacing:-.02em;text-wrap:balance}
+.igf{list-style:none;display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:14px}.igf li{font-size:14px;font-weight:600;line-height:26px;padding:0 12px;border-radius:99px;box-shadow:inset 0 0 0 1.500px #000}
+.igb{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:20px}.igb span{flex:1 1 15em;max-width:24em;font-size:14px;line-height:1.5;color:#54534d}
+.storebtn{flex:none;display:inline-flex;align-items:center;min-height:54px;padding:0 26px;border-radius:14px;background:#000;color:#fff;font-weight:700;font-size:17px;text-decoration:none;transition:transform .18s,background .18s,color .18s}.storebtn:hover{background:var(--work);color:#000;transform:translateY(-2px)}.storebtn:active{transform:scale(.97)}
+.iqr{display:grid;justify-items:center;gap:8px;font-size:13px;font-weight:600}.iqr svg{display:block;width:clamp(108px,9.400vw,136px);height:auto}
 
 /* 「跳到 Mac」大開關：和手機裡那顆連動 */
 .jumpctl{margin-top:30px}.bigsw{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:0 18px 0 22px;border-radius:20px;background:#ffffff0f;box-shadow:inset 0 0 0 1px #ffffff2e;transition:background .25s,box-shadow .25s}.bigsw b{font-size:22px;margin-right:auto}.bigsw span{color:var(--dim);font-size:15px}
@@ -350,7 +400,7 @@ dialog.desk{position:fixed;z-index:12;margin:0}dialog.desk[open]{display:block}.
 @media(max-width:1440px){[lang=en] .limits u{display:none}[lang=en] .limits>div{grid-template-columns:74px auto auto;justify-content:start;gap:14px}}
 @media(max-width:1100px){.cache{display:none}.limits{display:none}.apphead{justify-content:center}}
 @media(max-width:1400px){.left{gap:14px}.nav{gap:11px;font-size:13px}}   /* 導覽多了「記憶體」：視窗不夠寬時排緊一點，才不會被瀏海蓋到 */
-@media(max-width:1240px){.iphone{grid-template-columns:1fr}.words{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;align-items:center}.words h2{align-self:end}.words .intro{align-self:start}.jumpctl{grid-column:2;grid-row:1/3;margin:0}#jumpSay{min-height:3.300em}.nav{display:none}.veil>*{display:none}.mpts{grid-template-columns:1fr 1fr}}
+@media(max-width:1240px){.iphone{grid-template-columns:1fr}.words{display:grid;grid-template-columns:1fr 1fr;gap:0 48px;align-items:center}.words h2{align-self:end}.words .intro{align-self:start}.jumpctl{grid-column:2;grid-row:1/3;margin:0}#jumpSay{min-height:3.300em}.nav{display:none}.veil>*{display:none}.mpts{grid-template-columns:1fr 1fr}.ishots{grid-template-columns:1fr 1fr}}
 @media(max-width:820px){
   .jump{padding:0 28px}.jump kbd{display:none}.g:after{display:none}
   .brand{font-size:0;gap:0}.lang{display:none}.notch{width:216px}.pill{grid-template-columns:1fr 46px 1fr}.ear{gap:9px}.bar{padding-inline:12px}.notch.open{width:auto;position:absolute;grid-column:1/-1;inset:0 0 auto}#notchRows{padding-inline:10px;gap:7px}.aura{height:100px}.nname{display:none}
@@ -362,7 +412,11 @@ dialog.desk{position:fixed;z-index:12;margin:0}dialog.desk[open]{display:block}.
   .mpts{grid-template-columns:1fr}.mem{display:flex;flex-direction:column;align-items:stretch;gap:12px}.mtally{flex-wrap:wrap;gap:4px 16px}.mside,.mmain{display:contents}.mtabs{order:1}.mused{order:2;margin:0}.mgrid{order:3;gap:3px}.mkey{order:4;margin:0;gap:2px 16px}.mrows{order:5;min-height:0;margin-top:4px}.msay{order:6;min-height:0}.mtally{order:7}
   .mtab{padding:0 16px}.mtab span{font-size:15px;gap:6px;padding-inline:8px}.mtab b{font-size:34px}.mc{border-radius:4px}.mc[data-k=own],.mc[data-k=shared]{box-shadow:inset 0 0 0 1.500px #000}.mc b{font-size:10px}:is(.mc[data-k=shared]) b{padding:1px 2px;border-radius:3px}
   .mrow{grid-template-columns:auto minmax(0,1fr) auto;gap:10px;min-height:58px;padding:6px 0}.mst{display:none}.mgo{min-width:76px}.mkey li:last-child{margin-left:0}
-  .gauge,.faq,.finale{grid-template-columns:1fr}.ipts,.ipts ul{grid-template-columns:1fr}.jumpctl{margin-top:22px}#jumpSay{min-height:4.800em}
+  .gauge,.faq,.finale{grid-template-columns:1fr}
+  /* 四張特寫改成橫向一排，用手指左右滑；下載卡片只留按鈕（人已經在手機上，不用掃碼） */
+  .ishots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 calc(-1*var(--gut));padding:0 var(--gut) 4px;scroll-padding:0 var(--gut);scrollbar-width:none}.ishots::-webkit-scrollbar{display:none}.ishots li{flex:0 0 min(82%,330px);scroll-snap-align:start}
+  .iget{grid-template-columns:auto minmax(0,1fr);gap:0 16px;padding:22px 20px;border-radius:26px}.igt{display:contents}.iget>img{width:60px}.iget h3{font-size:25px}.igf,.igb{grid-column:1/-1}.igb{margin-top:18px}.igb .storebtn{flex:1 1 100%;justify-content:center;padding:10px 16px;text-align:center;line-height:1.3}.iqr{display:none}
+  .jumpctl{margin-top:22px}#jumpSay{min-height:4.800em}
   .iphone .words{display:block}
   .duo{display:block}.hold{margin:0 auto}.mac{position:absolute;z-index:4;left:50%;top:-14px;margin:0;width:calc(500px*var(--ms) + 12px);transform:translate(-50%,-40px) scale(.94);opacity:0;visibility:hidden;transition:transform .45s cubic-bezier(.2,1.100,.3,1),opacity .3s,visibility .45s}.mac.show{transform:translate(-50%,0);opacity:1;visibility:visible}.lid{padding:6px;height:calc(330px*var(--ms) + 12px)}.mscreen{width:500px;height:330px}.deck{margin:0 -4px}.mdesk .mwin,.mdesk .mwin.top{width:440px;height:268px;left:30px;top:44px}
 .iconslot{width:min(64vw,36vh)}.finale{align-content:center}
