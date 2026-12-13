@@ -256,16 +256,19 @@
   win.addEventListener('click', (e) => { if (e.target === win) shut(); }); $('winClose').addEventListener('click', shut); $('winBack').addEventListener('click', shut);
 
   // ---- 通知：規則、文字和 App 相同。變成需要確認、待決策、剛做完時跳出；狀態變了或點開看過就收回 ----
-  const was = Object.fromEntries(rows.map((r) => [r.id, r.phase])), held = new Set(), bans = {};
+  // 示範頁不洗版：一次只放一則，兩則之間隔一段時間（要你處理的隔短一點，「完成」隔久一點）；離開那一段就全部收回
+  const was = Object.fromEntries(rows.map((r) => [r.id, r.phase])), held = new Set(), bans = {}, queue = new Set();
+  const GAP = { block: 14000, ask: 14000, done: 30000 }; let lastBan = -1e9, goneAt = 0, lastHost = null;
   // 看得到看板（或瀏海展開）時像 Mac 一樣從右上角滑進來；在手機那段就出現在手機裡；其他段落不打擾
   const stage = () => {
     const ph = $('phone').getBoundingClientRect(); if (peek) return $('banners');
     if (ph.top < innerHeight * 0.6 && ph.bottom > innerHeight * 0.4) return $('phoneBanners');
     return landed.classList.contains('on') && hero.getBoundingClientRect().bottom > innerHeight * 0.4 ? $('banners') : null;
   };
-  function retract(id) { const b = bans[id]; if (!b) return; delete bans[id]; clearTimeout(b.timer); b.classList.add('bye'); setTimeout(() => b.remove(), reduced ? 0 : 320); }
-  function post(r) {
-    const host = stage(); if (!host) return; retract(r.id); const mac = host.id === 'banners';
+  function retract(id) { const b = bans[id]; if (!b) return; delete bans[id]; goneAt = performance.now(); clearTimeout(b.timer); b.classList.add('bye'); setTimeout(() => b.remove(), reduced ? 0 : 320); }
+  const clear = (kind) => !Object.keys(bans).length && performance.now() - goneAt > 450 && performance.now() - lastBan >= GAP[kind];
+  function post(r, host) {
+    retract(r.id); const mac = host.id === 'banners';
     const b = el('div', 'ban'), main = el('button', 'bm'), txt = el('span', 'bt'), img = el('img'); img.src = document.querySelector('.brand img').src; img.alt = '';
     const src = [r.cli ? 'Claude CLI' : r.service, r.project, r.place].join(' · ');
     txt.append(el('b', '', I.note[r.phase].replace('#', r.title))); if (mac && r.phase === 'block') txt.append(el('span', '', 'Bash  ' + ask(r).c)); txt.append(el('span', '', (r.phase === 'block' ? I.auth + ' — ' : '') + src));
@@ -279,16 +282,29 @@
     }
     const arm = (ms) => { clearTimeout(b.timer); b.timer = setTimeout(() => retract(r.id), ms); };
     b.addEventListener('mouseenter', () => clearTimeout(b.timer)); b.addEventListener('mouseleave', () => arm(2500)); b.addEventListener('focusin', () => clearTimeout(b.timer)); b.addEventListener('focusout', () => arm(2500));
-    host.prepend(b); bans[r.id] = b; arm(r.phase === 'block' ? 8000 : 5500);
-    // 放不下就先收掉最不急的，免得蓋住看板
-    const max = mac && innerWidth > 1100 && innerHeight > 820 ? 2 : 1, rank = (k) => PH.indexOf(byId[k].phase);
-    const here = Object.keys(bans).filter((k) => bans[k].parentNode === host).sort((a, b) => rank(b) - rank(a)); if (here.length > max) retract(here[0]);
+    host.prepend(b); bans[r.id] = b; lastBan = performance.now(); arm(r.phase === 'block' ? 8000 : 5500);
   }
-  function flush() { held.forEach((id) => { if (byId[id].phase !== 'work') post(byId[id]); }); held.clear(); }
+  /// 有事要通知：現在有空位就跳出；沒有的話，要你處理的先排隊，「完成」過了就算了（晚到的完成通知不算新聞）
+  function offer(r) {
+    const host = stage(); if (!host) return;
+    if (clear(r.phase)) post(r, host); else if (r.phase !== 'done') queue.add(r.id);
+  }
+  /// 每一格畫面檢查一次：離開那一段就收回；輪到排隊的就放出來
+  function pump() {
+    const host = stage();
+    for (const id in bans) if (bans[id].parentNode !== host) retract(id);
+    if (host !== lastHost) { lastHost = host; if (host) lastBan = Math.max(lastBan, performance.now() - 8000); }   // 剛到這一段先安靜幾秒
+    if (!host) { queue.clear(); return; }
+    if (!queue.size || win.open || held_) return;
+    const next = [...queue].map((id) => byId[id]).filter((r) => r !== opened && (r.phase === 'block' || r.phase === 'ask')).sort((a, b) => PH.indexOf(a.phase) - PH.indexOf(b.phase))[0];
+    if (!next) { queue.clear(); return; }
+    if (clear(next.phase)) { queue.delete(next.id); post(next, host); }
+  }
+  function flush() { [...held].map((id) => byId[id]).filter((r) => r.phase !== 'work').sort((a, b) => PH.indexOf(a.phase) - PH.indexOf(b.phase)).forEach(offer); held.clear(); }
   subs.push(() => rows.forEach((r) => {
-    const a = was[r.id]; if (a === r.phase) return; was[r.id] = r.phase; retract(r.id); held.delete(r.id);
+    const a = was[r.id]; if (a === r.phase) return; was[r.id] = r.phase; retract(r.id); held.delete(r.id); queue.delete(r.id);
     if (r === opened || !(r.phase === 'block' || r.phase === 'ask' || (r.phase === 'done' && (a === 'work' || a === 'block')))) return;
-    if (win.open || held_) held.add(r.id); else post(r);
+    if (win.open || held_) held.add(r.id); else offer(r);
   }));
 
   // ---- 瀏海 ----
@@ -556,6 +572,23 @@
   pick.addEventListener('pointerup', () => drop(true)); pick.addEventListener('pointercancel', () => drop(false));
   pick.addEventListener('click', (e) => { if (moved) e.preventDefault(); });
 
+  // ---- 窄螢幕的看板（單欄）：放不下時從最不急的列收起，標題和要你處理的列永遠看得到 ----
+  const narrow = matchMedia('(max-width:820px)'), sayEl = landed.querySelector('.say'), rowsEl = $('rows'); let fitKey = '';
+  function fitRows() {
+    const boxes = [...rowsEl.children]; boxes.forEach((b) => b.classList.remove('gone')); if (!narrow.matches) return;
+    // 授權列展開有動畫，量的時候直接算展開後的高度（還沒展開時外框是 0，只能從裡面的按鈕量）
+    const tall = (n) => Math.max(...[...n.children].map((c) => { const m = getComputedStyle(c); return c.offsetHeight + parseFloat(m.marginTop) + parseFloat(m.marginBottom); }));
+    const hs = boxes.map((b) => b.firstElementChild.offsetHeight + (b.classList.contains('can') ? tall(b.lastElementChild.firstElementChild) : 0));
+    const cs = getComputedStyle(landed), gap = parseFloat(getComputedStyle(rowsEl).rowGap) || 0, rowsNow = boxes.reduce((n, b) => n + b.offsetHeight, 0) + gap * (boxes.length - 1);
+    const room = landed.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - sayEl.offsetHeight - (parseFloat(cs.rowGap) || 0) - (app.offsetHeight - rowsNow);
+    const keep = boxes.map((_, i) => i), urgency = (i) => ['idle', 'done', 'work', 'ask', 'block'].indexOf(rows[i].phase);
+    let total = hs.reduce((n, h) => n + h, 0) + gap * (boxes.length - 1);
+    while (total > room && keep.length > 3) {
+      const i = keep.reduce((m, k) => (urgency(k) <= urgency(m) ? k : m)); if (urgency(i) > 2) break;   // 只剩要你處理的就不再收
+      keep.splice(keep.indexOf(i), 1); boxes[i].classList.add('gone'); total -= hs[i] + gap;
+    }
+  }
+
   // ---- 主迴圈 ----
   const canvas = $('space'); let space = null;
   try { space = window.Space.create(canvas, { titles: I.titles, stale: I.stale, reduced }); } catch (e) { console.warn('WebGL', e); }
@@ -591,6 +624,8 @@
     if (intro < 1) intro = Math.min(1, intro + dt / 2.1);
     const pt = reduced ? (y > H * 0.5 ? 1 : 0) : clamp((y - H * 0.04) / (H * 1.5)); if (drive != null) p = drive; else { p += (pt - p) * (reduced ? 1 : 1 - Math.exp(-dt * 10)); if (Math.abs(pt - p) < 0.0008) p = pt; }
     const sr = statesEl.getBoundingClientRect(), fr = finale.getBoundingClientRect(), hr = hero.getBoundingClientRect();
+    pump();
+    if (hr.bottom > 0) { const key = rows.map((r) => r.phase[0]).join('') + innerWidth + '.' + landed.clientHeight + '.' + sayEl.offsetHeight; if (key !== fitKey) { fitKey = key; fitRows(); } }
 
     const out = smooth(0.06, 0.3, p), inn = smooth(0.85, 0.97, p);
     // 彈出那一刻：一圈震波、一下閃光、畫面震一下
