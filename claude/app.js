@@ -358,9 +358,24 @@
   });
 
   // ---- 額度：拉一拉看變色（75% 橘、90% 紅，和 App 相同）----
+  // 整條都能拖，不必對準那條線（iOS 的滑桿只認把手）。手指直的滑照樣捲頁面，橫的才改數字；鍵盤仍由藏起來的滑桿處理
   document.querySelectorAll('.g input').forEach((inp) => {
     const g = inp.closest('.g'), out = g.querySelector('b');
     const draw = () => { g.style.setProperty('--v', inp.value + '%'); out.textContent = inp.value + '%'; g.dataset.l = inp.value >= 90 ? 'hot' : inp.value >= 75 ? 'warn' : ''; };
+    const at = (x) => { const b = g.getBoundingClientRect(); inp.value = Math.round(clamp((x - b.left - 12) / (b.width - 24)) * 100); draw(); };
+    let d = null;
+    g.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      d = { id: e.pointerId, x: e.clientX, go: e.pointerType !== 'touch' };   // 手指先等等看是不是要捲頁面
+      if (d.go) { g.setPointerCapture(e.pointerId); at(e.clientX); }
+    });
+    g.addEventListener('pointermove', (e) => {
+      if (!d || e.pointerId !== d.id) return;
+      if (!d.go && Math.abs(e.clientX - d.x) > 5) d.go = true;
+      if (d.go) at(e.clientX);
+    });
+    g.addEventListener('pointerup', (e) => { if (d && e.pointerId === d.id) { at(e.clientX); d = null; } });
+    g.addEventListener('pointercancel', () => { d = null; });
     inp.addEventListener('input', draw); draw();
   });
 
@@ -549,6 +564,7 @@
   if (space) {
     const P = space.ptr, mv = (x, y) => { P.x = x; P.y = y; P.on = true; };
     addEventListener('pointermove', (e) => mv(e.clientX, e.clientY), { passive: true });
+    addEventListener('pointerdown', (e) => mv(e.clientX, e.clientY), { passive: true });   // 手機上點一下也算照到
     addEventListener('touchmove', (e) => mv(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
     document.addEventListener('mouseleave', () => { P.on = false; });
   }
@@ -557,7 +573,9 @@
   let found = 0, huntStart = 0, huntTime = 0, p = 0, kS = 0, build = 0, intro = reduced || scrollY > 100 ? 1 : 0, prev = performance.now(), t = 40, lastY = scrollY, lastW = 0, lastH = 0;
   const score = $('score'), verdict = $('verdict');
   const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
-  const drawScore = () => { score.textContent = ''; for (let i = 0; i < reds; i++) score.append(el('i', i < found ? 'on' : '')); score.append(el('span', '', found === reds ? fill(I.score_all, { s: Math.round(huntTime) }) : fill(I.score, { a: found, b: reds }))); };
+  const drawScore = () => { score.textContent = ''; for (let i = 0; i < reds; i++) score.append(el('i', i < found ? 'on' : '')); score.append(el('span', '', found === reds ? fill(fine ? I.score_all : I.score_all_touch, { s: Math.round(huntTime) }) : fill(I.score, { a: found, b: reds }))); };
+  // 手機直立：標題在上、按鈕在下，中間整塊留給視窗（和 style.css 同一個條件）
+  const fieldMq = matchMedia('(max-width:699px) and (orientation:portrait)'), lead = $('lead'); let field = null;
   drawScore();
   const islot = $('iconslot');
 
@@ -611,8 +629,16 @@
       } else if (hr.bottom > 0) {
         canvas.style.visibility = '';
         const R = []; if (p > SUCK * 0.8) for (const n of $('rows').children) { const b = n.getBoundingClientRect(); if (b.width && n.offsetParent) R.push({ x: b.left, y: b.top, w: b.width, h: b.height, r: 12, state: n.dataset.p }); }
+        if (!fieldMq.matches) field = null;
+        else if (p < 0.02 || !field) {   // 版面還沒開始縮小時才量
+          const a = lead.getBoundingClientRect().bottom, b = score.getBoundingClientRect().top;
+          if (!field || field.a !== a || field.b !== b || field.w !== W || field.h !== CH) {
+            field = { a, b, w: W, h: CH, cy: CH / 2 - (a + b) / 2, rx: W * 0.46, ry: Math.max(50, (b - a) / 2 - 30) };
+            chaos.style.setProperty('--f0', a + 'px'); chaos.style.setProperty('--f1', b + 'px');
+          }
+        }
         const hunt = p < 0.05 && intro >= 1; if (hunt && space.ptr.on && !huntStart) huntStart = t; if (hunt && huntStart && found < reds) huntTime = t - huntStart;
-        const got = space.frame(t, dt, { mode: 'hero', p, rows: R, intro, hunt, snap: p > 0 && p < 1, dir: p > 0.02 && p < BURST ? -1 : 1, warp: Math.max(rush(p), (1 - intro) * 0.9, p < 1 && drive == null ? Math.min(0.3, vel * 0.1) : 0), bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
+        const got = space.frame(t, dt, { mode: 'hero', p, rows: R, intro, hunt, field, snap: p > 0 && p < 1, dir: p > 0.02 && p < BURST ? -1 : 1, warp: Math.max(rush(p), (1 - intro) * 0.9, p < 1 && drive == null ? Math.min(0.3, vel * 0.1) : 0), bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
         if (got.length) { found += got.length; drawScore(); verdict.textContent = found === reds ? fill(I.verdict_all, { s: Math.round(huntTime), n: total }) : fill(I.verdict_some, { s: Math.max(1, Math.round(huntTime)), a: found, b: reds }); }
       } else if (fr.top < H) {
         canvas.style.visibility = ''; const s = islot.getBoundingClientRect(); kickFinale *= Math.exp(-dt * 2);

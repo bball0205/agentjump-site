@@ -260,7 +260,8 @@
       kick *= Math.exp(-dt * 3.2);
       const wantWarp = cw * clamp(kick + (sc.warp || 0), 0, 1.2); warp += (wantWarp - warp) * (1 - Math.exp(-dt * (sc.snap ? 45 : 14)));
       travel += dt * (60 + warp * 5200) * cw * (sc.dir || 1);
-      const px = ptr.on ? ptr.x : W * (0.5 + 0.36 * Math.cos(t * 0.5)), py = ptr.on ? ptr.y : H * (0.5 + 0.36 * Math.sin(t * 0.77));
+      const fd = sc.mode === 'hero' ? sc.field : null;   // 手機直立：視窗集中在標題和按鈕中間那一塊
+      const px = ptr.on ? ptr.x : W * (0.5 + 0.36 * Math.cos(t * 0.5)), py = ptr.on ? ptr.y : fd ? H / 2 - fd.cy + fd.ry * 0.8 * Math.sin(t * 0.77) : H * (0.5 + 0.36 * Math.sin(t * 0.77));
       if (ptr.sx < -999) { ptr.sx = px; ptr.sy = py; }
       const f = 1 - Math.exp(-dt * 11); ptr.sx += (px - ptr.sx) * f; ptr.sy += (py - ptr.sy) * f;
       const free = sc.mode === 'hero' ? 1 - smooth(0.1, 0.7, sc.p) : sc.mode === 'states' ? 0.6 : 0;
@@ -271,12 +272,19 @@
         let x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, w = 300, h = 200, lit = 0, row = 0, bright = 1, alpha = 1, glow = 0, rad = 12, col = COLOR[c.state], push = 1, edge = 1;
         if (sc.mode === 'hero') {
           const a = c.a0 + T * 0.035 * c.spin, per = (D - c.z) / D, portrait = W < H;
-          if (portrait) {
+          z = c.z;
+          if (fd && c.z > -1200) {
+            // 近的視窗各繞各的橢圓，鋪滿中間那一塊，手指點得到；深度收窄，最前面的才不會一張就蓋掉半個畫面
+            // 紅的排在最上層：沒照到時和別人一樣是灰的，但不會整張被壓在底下點不到
+            z = c.state === 'block' ? c.z * 0.25 + 40 : c.z * 0.6 - 150; const pz = (D - z) / D, rho = Math.sqrt((c.i + 0.5) / N);
+            x = Math.cos(a) * rho * fd.rx * pz; y = (fd.cy + Math.sin(a) * rho * fd.ry) * pz;
+          } else if (fd) { x = Math.cos(a) * c.r * 0.6 * W * per; y = Math.sin(a) * c.r * 0.52 * H * per; }   // 遠的當背景，散在整個畫面
+          else if (portrait) {
             const ss = Math.sin(a); x = Math.cos(a) * 1.2 * W / 2 * per; edge = smooth(0.01, 0.16, Math.abs(ss));   // 上下兩群，換邊時淡出
             y = (ss < 0 ? -1 : 1) * (c.z < -1200 ? 0.2 + 0.8 * Math.abs(ss) : (small ? 0.63 : 0.56) + 0.4 * Math.abs(ss)) * H / 2 * per;
           } else { x = Math.cos(a) * c.r * W / 2 * per; y = Math.sin(a) * c.r * H / 2 * per; }
-          y += Math.sin(T * 0.5 + c.ph) * 10; z = c.z;
-          const k = small ? 0.6 : clamp(W / 1440, portrait ? 0.95 : 0.7, 1.35); w = 300 * c.s * k; h = 200 * c.s * k;
+          y += Math.sin(T * 0.5 + c.ph) * 10;
+          const k = fd ? clamp(W / 960, 0.38, 0.7) : small ? 0.6 : clamp(W / 1440, portrait ? 0.95 : 0.7, 1.35); w = 300 * c.s * k; h = 200 * c.s * k;
           rx = c.rx + Math.sin(T * 0.3 + c.ph) * 0.06; ry = c.ry + Math.cos(T * 0.27 + c.ph) * 0.08; rz = c.rz;
           bright = mix(0.1, 1, smooth(-2300, -250, c.z));
           // 吸入：前一半幾乎凝住、慢慢往外鼓（蓄力），後一半才猛然被吸走；大家同時撞進中間，最快的一刻就是撞上的那一刻
