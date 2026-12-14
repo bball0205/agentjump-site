@@ -806,10 +806,12 @@
   // 星空的速度跟著隊形走：蓄力時幾乎不動、吸入時一路加速到最快、停一拍時全靜、彈出那一下再衝一次
   const after = (p) => (p - BURST) / (1 - BURST) * T_OUT / 1000;   // 彈出後過了幾秒
   const rush = (p) => (p < 0.02 || p >= 1 ? 0 : p < SUCK ? Math.pow(clamp((p / SUCK - 0.5) * 2), 3) * 1.2 : p < BURST ? 0 : 1.2 * Math.exp(-5.5 * after(p)));
-  const boom = $('boom');
+  // 看板淡入只動這幾個元素的透明度（不用 CSS 變數，否則每一格都要重算整個看板的樣式）
+  const pinned = hero.firstElementChild, fadeIn = [landed.querySelector('.wallpic'), app, sayEl, landed.querySelector('.sample')], dockEl = $('dock'); let lastP = -1;
 
   function loop(now) {
-    const dt = Math.min(0.05, (now - prev) / 1000); prev = now; t += dt;
+    // 載入時卡住一下，第一格的時間會比 prev 還早；時間差不能是負的，否則星空會被推到算不出來的位置，再也不出現
+    const dt = clamp((now - prev) / 1000, 0, 0.05); prev = now; t += dt;
     const H = vh(), y = scrollY, vel = Math.abs(y - lastY) / Math.max(dt, 0.008) / H; lastY = y;
     if (space && (canvas.clientWidth !== lastW || canvas.clientHeight !== lastH)) { lastW = canvas.clientWidth; lastH = canvas.clientHeight; space.resize(); }
     if (intro < 1) intro = Math.min(1, intro + dt / 2.1);
@@ -819,11 +821,16 @@
     if (hr.bottom > 0) { const key = [...rowsEl.children].map((n) => rowOf.get(n).phase[0]).join('') + innerWidth + '.' + landed.clientHeight + '.' + sayEl.offsetHeight; if (key !== fitKey) { fitKey = key; fitRows(); } }
 
     const out = smooth(0.06, 0.3, p), inn = smooth(0.85, 0.97, p);
-    // 彈出那一刻：一圈震波、一下閃光、畫面震一下
-    const hit = drive != null && p >= BURST && p < 1 ? after(p) : -1; boom.style.opacity = hit < 0 ? 0 : Math.exp(-4.5 * hit); if (hit >= 0) { boom.style.setProperty('--r', 0.04 + 1.5 * (1 - Math.exp(-5 * hit))); boom.style.setProperty('--f', Math.exp(-12 * hit)); }
-    const sk = hit < 0 ? 0 : 13 * Math.exp(-8 * hit); canvas.style.transform = sk > 0.3 ? `translate(${Math.sin(now * 0.11) * sk}px,${Math.cos(now * 0.14) * sk}px)` : '';
-    chaos.style.opacity = 1 - out; chaos.style.transform = `scale(${1 - out * 0.35})`; chaos.inert = p > 0.2; chaos.style.visibility = out >= 1 ? 'hidden' : '';
-    landed.style.setProperty('--in', inn); landed.classList.toggle('on', inn > 0.02); landed.inert = inn < 0.5;
+    const covered = inn >= 1 && pinned.getBoundingClientRect().bottom >= canvas.clientHeight - 1;   // 桌布已經蓋滿，後面的畫布不必再畫
+    const spots = []; if (space && p > SUCK * 0.8 && !covered && hr.bottom > 0) for (const n of rowsEl.children) { const b = n.getBoundingClientRect(); if (b.width && n.offsetParent) spots.push({ x: b.left, y: b.top, w: b.width, h: b.height, r: 12, state: n.dataset.p }); }   // 先量完再改樣式
+    // 彈出那一刻：一圈震波、一下閃光、畫面震一下（畫在 space.js 裡）
+    const hit = drive != null && p >= BURST && p < 1 ? after(p) : -1;
+    if (p !== lastP) {
+      lastP = p; chaos.style.opacity = 1 - out; chaos.style.transform = `scale(${1 - out * 0.35})`; chaos.inert = p > 0.2; chaos.style.visibility = out >= 1 ? 'hidden' : '';
+      // warm：動畫一開始就把看板以看不見的濃度先畫好，淡入時才不會卡在第一次繪製
+      landed.classList.toggle('warm', p > 0.005); landed.classList.toggle('on', inn > 0.02); landed.classList.toggle('set', inn >= 1); landed.inert = inn < 0.5;
+      fadeIn.forEach((n) => { n.style.opacity = Math.max(0.002, inn); }); dockEl.style.transform = `translate(-50%,${(1 - inn) * 110}px)`;
+    }
     if (p > 0.9) live = true;
     if (win.open && win.classList.contains('desk')) { const up = Math.min(0, hr.bottom - H); win.style.translate = `0 ${up}px`; if (p < 0.85) shut(); else if (up < -H * 0.6) win.close(); }   // 視窗是桌面的一部分：捲走時一起走
 
@@ -852,9 +859,9 @@
         canvas.style.visibility = '';
         space.frame(t, dt, { mode: 'states', k: shown, tone: colors[shown], lift: H * 0.02 - Math.max(0, sr.top), p: 1, intro: 1, warp: 0,
           bg: { a: colors[ki], b: colors[Math.min(3, ki + 1)], top: INK, split: sr.top, x: L.left + L.width / 2, y: L.top + L.height / 2, r: wipe > 0 ? wipe * R : -9 } });
-      } else if (hr.bottom > 0) {
+      } else if (covered) canvas.style.visibility = 'hidden';
+      else if (hr.bottom > 0) {
         canvas.style.visibility = '';
-        const R = []; if (p > SUCK * 0.8) for (const n of $('rows').children) { const b = n.getBoundingClientRect(); if (b.width && n.offsetParent) R.push({ x: b.left, y: b.top, w: b.width, h: b.height, r: 12, state: n.dataset.p }); }
         if (!fieldMq.matches) field = null;
         else if (p < 0.02 || !field) {   // 版面還沒開始縮小時才量
           const a = lead.getBoundingClientRect().bottom, b = score.getBoundingClientRect().top;
@@ -864,7 +871,7 @@
           }
         }
         const hunt = p < 0.05 && intro >= 1; if (hunt && space.ptr.on && !huntStart) huntStart = t; if (hunt && huntStart && found < reds) huntTime = t - huntStart;
-        const got = space.frame(t, dt, { mode: 'hero', p, rows: R, intro, hunt, field, snap: p > 0 && p < 1, dir: p > 0.02 && p < BURST ? -1 : 1, warp: Math.max(rush(p), (1 - intro) * 0.9, p < 1 && drive == null ? Math.min(0.3, vel * 0.1) : 0), bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
+        const got = space.frame(t, dt, { mode: 'hero', p, rows: spots, hit, intro, hunt, field, snap: p > 0 && p < 1, dir: p > 0.02 && p < BURST ? -1 : 1, warp: Math.max(rush(p), (1 - intro) * 0.9, p < 1 && drive == null ? Math.min(0.3, vel * 0.1) : 0), bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
         if (got.length) { found += got.length; drawScore(); verdict.textContent = found === reds ? fill(I.verdict_all, { s: Math.round(huntTime), n: total }) : fill(I.verdict_some, { s: Math.max(1, Math.round(huntTime)), a: found, b: reds }); }
       } else if (fr.top < H) {
         canvas.style.visibility = ''; const s = islot.getBoundingClientRect(); kickFinale *= Math.exp(-dt * 2);
