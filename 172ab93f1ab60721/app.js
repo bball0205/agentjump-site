@@ -449,7 +449,7 @@
   $('jumpBtn').addEventListener('click', jump);
   document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
     const id = a.getAttribute('href').slice(1), n = $(id); if (!n) return; e.preventDefault(); closeNotch();
-    glide(id === 'top' ? 0 : id === 'board' ? boardY() : top(n) + (id === 'states' ? 2 : 0), 1100); history.replaceState(null, '', '#' + id);
+    glide(id === 'top' ? 0 : id === 'board' ? boardY() : id === 'film' ? filmY() : top(n) + (id === 'states' ? 2 : 0), 1100); history.replaceState(null, '', '#' + id);
   }));
   addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setNotch(!peek); if (peek) nbtn.focus({ preventScroll: true }); return; }
@@ -457,6 +457,43 @@
     if (e.code === 'Space' && gliding) { e.preventDefault(); return; }   // 播到一半再按不會打斷
     if (e.code === 'Space' && !e.metaKey && !e.ctrlKey && !win.open && scrollY < vh() * 0.6 && !e.target.closest('a,button,input,summary')) { e.preventDefault(); if (!e.repeat) jump(); }
   });
+
+  // ---- 介紹影片 ----
+  // 按了才開始下載（preload=none）。封面和按鈕蓋在影片上，真的開始播才換成影片和瀏覽器自己的控制列（data-film：load 等開始、play 播放中）。
+  // 手機直立播直式那一支，其他播橫式；開始播之後轉向不換檔（data-fmt 鎖住比例）。捲出畫面自動暫停，捲回來接著播；全螢幕和子母畫面不受影響。
+  const filmBox = $('fbox'), filmScr = $('fscreen'), filmV = $('filmV'), filmTall = matchMedia('(max-width:699px) and (orientation:portrait)');
+  // 捲到哪裡看影片：標題、整個畫面和下面那行字放得進一個螢幕就停在這一段的開頭，放不下（手機直式）就把畫面擺在正中間。上面 38px 是選單列
+  const filmY = () => { const sec = top($('film')), y = top(filmScr), h = filmScr.offsetHeight; return y + h + 56 - sec <= vh() ? sec : Math.max(0, y - 38 - Math.max(8, (vh() - 38 - h) / 2)); };
+  {
+    const box = filmBox, v = filmV; let auto = false;   // auto：是捲出畫面時幫忙暫停的，不是使用者自己按的
+    const pick = () => { const fmt = filmTall.matches ? 'tall' : 'wide'; if (box.dataset.fmt !== fmt || !v.getAttribute('src')) { box.dataset.fmt = fmt; v.src = v.dataset[fmt]; } };
+    const start = () => {
+      if (box.dataset.film) return;
+      pick(); box.dataset.film = 'load'; v.muted = false;
+      const pr = v.play(); if (pr) pr.catch(() => { if (box.dataset.film === 'load') delete box.dataset.film; });
+      const b = filmScr.getBoundingClientRect(); if (b.top < 40 || b.bottom > vh() - 4) glide(filmY(), 450);   // 畫面沒有整個在視窗裡：先擺好
+    };
+    filmScr.addEventListener('click', () => start());
+    v.addEventListener('playing', () => { const had = document.activeElement === $('filmPlay'); box.dataset.film = 'play'; v.controls = true; if (had) v.focus({ preventScroll: true }); });
+    v.addEventListener('error', () => { delete box.dataset.film; });
+    v.addEventListener('ended', () => {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (v.webkitDisplayingFullscreen) v.webkitExitFullscreen();
+      v.controls = false; auto = false; delete box.dataset.film;   // 回到封面，可以再看一次
+      if ((filmTall.matches ? 'tall' : 'wide') !== box.dataset.fmt) { v.removeAttribute('src'); v.load(); delete box.dataset.fmt; }
+    });
+    if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => {
+      if (box.dataset.film !== 'play' || document.fullscreenElement || document.pictureInPictureElement === v || v.webkitDisplayingFullscreen) return;
+      if (e.intersectionRatio < 0.3) { if (!v.paused) { auto = true; v.pause(); } } else if (auto) { auto = false; v.play().catch(() => {}); }
+    }, { threshold: 0.3 }).observe(filmScr);
+    // 第一個畫面的「看 75 秒介紹」：點下去的當下先對這支影片呼叫一次 play()，瀏覽器才准它等一下自己開始播、而且有聲音（也順便開始下載）；
+    // 頁面滑到定位後從頭播。中途被使用者捲走就不播，留著封面讓他自己按
+    $('filmGo').addEventListener('click', () => {
+      if (box.dataset.film) return;
+      pick(); const pr = v.play(); if (pr) pr.catch(() => {}); v.pause();
+      const arrive = () => { if (gliding) { requestAnimationFrame(arrive); return; } const b = filmScr.getBoundingClientRect(); if (b.top < vh() * 0.7 && b.bottom > vh() * 0.3) start(); };
+      requestAnimationFrame(arrive);
+    });
+  }
 
   // ---- 狀態色牆 ----
   const PH = ['block', 'ask', 'work', 'done'], panels = [...document.querySelectorAll('.panel')], lights = [...$('lights').children];
