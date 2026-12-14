@@ -21,6 +21,7 @@
     work: svg(BOLT),
     done: svg('<circle cx="8" cy="8" r="7"/><path class="cut" d="m4.900 8.200 2.200 2.300 4-4.700"/>'),
     idle: svg('<path d="M14 10.300A6.500 6.500 0 0 1 6 2a6.500 6.500 0 1 0 8 8.300z"/>'),
+    off: svg('<path d="m3.500 3.500 9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/>'),
   };
 
   // ---- 共用狀態 ----
@@ -111,7 +112,9 @@
       const c = el('span', 'ctx', r.ctx + '%'), k = el('span', 'cache' + (r.cache <= 10 ? ' low' : '')); c.style.setProperty('--p', r.ctx);
       k.innerHTML = svg(BOLT); k.append(I.cache.replace('#', r.cache)); m.append(c, k);
     }
-    main.append(t, m); const side = el('span', 'side'), st = el('span', 'st'), sy = el('span', 'sy'), sx = el('span', 'sx'), tm = el('span', 'tm'); st.append(sy, sx); side.append(st, tm); b.append(el('i', 'dot'), main, side);
+    main.append(t, m); const side = el('span', 'side'), st = el('span', 'st'), sy = el('span', 'sy'), sx = el('span', 'sx'), tm = el('span', 'tm'); side.append(st, tm); b.append(el('i', 'dot'), main, side);
+    // 滑鼠移到膠囊上，換成點下去會變成的狀態（待命或移除）。兩種字疊在同一格，寬度先留好，換字時不會忽大忽小
+    const cur = el('span', 'pnow'), nx = el('span', 'pnext'), ny = el('span', 'sy'), nt = el('span', 'sx'); nx.setAttribute('aria-hidden', 'true'); cur.append(sy, sx); nx.append(ny, nt); st.append(cur, nx);
     b.addEventListener('click', (e) => { if (!(onPill(e, st) && tapStatus(r, macAsk))) open(r, b); });
     const ap = el('div', 'approve'), inner = el('div'), cmd = el('code'), no = el('button', 'no', I.deny), yes = el('button', 'yes', I.allow);
     inner.append(cmd, no, yes); ap.append(inner); box.append(el('i', 'sheen'), ap);   // 第一個要是 .row、最後一個要是 .approve：fitRows 靠它們量高度
@@ -121,6 +124,7 @@
       if (last !== r.phase) sy.innerHTML = SYM[r.phase];
       box.dataset.p = r.phase; sx.textContent = label(r); tm.textContent = (r.phase === 'work' ? I.sent : I.stopped).replace('#', clock(r.at));
       const tap = canTap(r); st.classList.toggle('tap', tap); st.title = !tap ? '' : r.phase === 'idle' ? I.tap.off : I.tap.idle; sb(tap);
+      nx.hidden = !tap; if (tap) { const to = r.phase === 'idle' ? 'off' : 'idle'; if (nx.dataset.to !== to) { nx.dataset.to = to; ny.innerHTML = SYM[to]; nt.textContent = to === 'off' ? I.ask.yes : I.phase.idle; } }
       const can = r.phase === 'block'; box.classList.toggle('can', can); no.disabled = yes.disabled = !can; inner.inert = !can;
       if (can) { cmd.textContent = ''; cmd.append(el('b', '', 'Bash'), ' ' + ask(r).c); }
       if (last && last !== r.phase && !reduced) box.animate([{ filter: 'brightness(1.7)' }, { filter: 'none' }], { duration: 700, easing: 'ease-out' });
@@ -807,10 +811,13 @@
   // 星空的速度跟著隊形走：蓄力時幾乎不動、吸入時一路加速到最快、停一拍時全靜、彈出那一下再衝一次
   const after = (p) => (p - BURST) / (1 - BURST) * T_OUT / 1000;   // 彈出後過了幾秒
   const rush = (p) => (p < 0.02 || p >= 1 ? 0 : p < SUCK ? Math.pow(clamp((p / SUCK - 0.5) * 2), 3) * 1.2 : p < BURST ? 0 : 1.2 * Math.exp(-5.5 * after(p)));
-  const boom = $('boom'), calmEl = $('calm'); $('calmGo').addEventListener('click', jump); $('calmHunt').addEventListener('click', seqOut);
+  // 看板淡入只動這幾個元素的透明度（不用 CSS 變數，否則每一格都要重算整個看板的樣式）
+  const calmEl = $('calm'); $('calmGo').addEventListener('click', jump); $('calmHunt').addEventListener('click', seqOut);
+  const pinned = hero.firstElementChild, fadeIn = [landed.querySelector('.wallpic'), app, sayEl, landed.querySelector('.sample')], dockEl = $('dock'); let lastP = -1;
 
   function loop(now) {
-    const dt = Math.min(0.05, (now - prev) / 1000); prev = now; t += dt;
+    // 載入時卡住一下，第一格的時間會比 prev 還早；時間差不能是負的，否則星空會被推到算不出來的位置，再也不出現
+    const dt = clamp((now - prev) / 1000, 0, 0.05); prev = now; t += dt;
     const H = vh(), y = scrollY, vel = Math.abs(y - lastY) / Math.max(dt, 0.008) / H; lastY = y;
     if (space && (canvas.clientWidth !== lastW || canvas.clientHeight !== lastH)) { lastW = canvas.clientWidth; lastH = canvas.clientHeight; space.resize(); }
     if (intro < 1) intro = Math.min(1, intro + dt / 2.1);
@@ -829,11 +836,16 @@
     const pre = p < SUCK * 0.985 && !peek; if (root.classList.contains('pre') !== pre) root.classList.toggle('pre', pre);
     notch.style.setProperty('--hot', (reduced ? 0 : p < SUCK ? Math.pow(clamp((p / SUCK - 0.6) / 0.4), 3) : seqHit ? Math.exp(-(now - seqHit) / 260) : 0).toFixed(3));
     const calmK = smooth(SUCK + 0.012, SUCK + 0.04, p) * (1 - smooth(BURST - 0.035, BURST - 0.004, p)); calmEl.style.opacity = calmK; calmEl.style.visibility = calmK > 0.01 ? 'visible' : 'hidden'; calmEl.classList.toggle('on', calmK > 0.25); calmEl.inert = calmK < 0.5;
-    // 彈出那一刻：一圈震波、一下閃光、畫面震一下
-    const hit = upDir > 0 && !reduced && p >= BURST && p < 1 ? after(p) : seqHit && !reduced && now - seqHit < 1400 ? (now - seqHit) / 1000 : -1; boom.style.opacity = hit < 0 ? 0 : Math.exp(-4.5 * hit); if (hit >= 0) { boom.style.setProperty('--r', 0.04 + 1.5 * (1 - Math.exp(-5 * hit))); boom.style.setProperty('--f', Math.exp(-12 * hit)); }
-    const sk = hit < 0 ? 0 : 13 * Math.exp(-8 * hit); canvas.style.transform = sk > 0.3 ? `translate(${Math.sin(now * 0.11) * sk}px,${Math.cos(now * 0.14) * sk}px)` : '';
-    chaos.style.opacity = 1 - out; chaos.style.transform = `scale(${1 - out * 0.35})`; chaos.inert = p > 0.2; chaos.style.visibility = out >= 1 ? 'hidden' : '';
-    landed.style.setProperty('--in', inn); landed.classList.toggle('on', inn > 0.02); landed.inert = inn < 0.5;
+    const covered = inn >= 1 && pinned.getBoundingClientRect().bottom >= canvas.clientHeight - 1;   // 桌布已經蓋滿，後面的畫布不必再畫
+    const spots = []; if (space && p > SUCK * 0.8 && !covered && hr.bottom > 0) for (const n of rowsEl.children) { const b = n.getBoundingClientRect(); if (b.width && n.offsetParent) spots.push({ x: b.left, y: b.top, w: b.width, h: b.height, r: 12, state: n.dataset.p }); }   // 先量完再改樣式
+    // 彈出那一刻：一圈震波、一下閃光、畫面震一下（畫在 space.js 裡）
+    const hit = upDir > 0 && !reduced && p >= BURST && p < 1 ? after(p) : seqHit && !reduced && now - seqHit < 1400 ? (now - seqHit) / 1000 : -1;
+    if (p !== lastP) {
+      lastP = p; chaos.style.opacity = 1 - out; chaos.style.transform = `scale(${1 - out * 0.35})`; chaos.inert = p > 0.2; chaos.style.visibility = out >= 1 ? 'hidden' : '';
+      // warm：動畫一開始就把看板以看不見的濃度先畫好，淡入時才不會卡在第一次繪製
+      landed.classList.toggle('warm', p > 0.005); landed.classList.toggle('on', inn > 0.02); landed.classList.toggle('set', inn >= 1); landed.inert = inn < 0.5;
+      fadeIn.forEach((n) => { n.style.opacity = Math.max(0.002, inn); }); dockEl.style.transform = `translate(-50%,${(1 - inn) * 110}px)`;
+    }
     if (p > 0.9) live = true;
     if (win.open && win.classList.contains('desk')) { const up = Math.min(0, hr.bottom - H); win.style.translate = `0 ${up}px`; if (p < 0.85) shut(); else if (up < -H * 0.6) win.close(); }   // 視窗是桌面的一部分：捲走時一起走
 
@@ -862,9 +874,9 @@
         canvas.style.visibility = '';
         space.frame(t, dt, { mode: 'states', k: shown, tone: colors[shown], lift: H * 0.02 - Math.max(0, sr.top), p: 1, intro: 1, warp: 0,
           bg: { a: colors[ki], b: colors[Math.min(3, ki + 1)], top: INK, split: sr.top, x: L.left + L.width / 2, y: L.top + L.height / 2, r: wipe > 0 ? wipe * R : -9 } });
-      } else if (hr.bottom > 0) {
+      } else if (covered) canvas.style.visibility = 'hidden';
+      else if (hr.bottom > 0) {
         canvas.style.visibility = '';
-        const R = []; if (p > SUCK * 0.8) for (const n of $('rows').children) { const b = n.getBoundingClientRect(); if (b.width && n.offsetParent) R.push({ x: b.left, y: b.top, w: b.width, h: b.height, r: 12, state: n.dataset.p }); }
         if (!fieldMq.matches) field = null;
         else if (p < 0.02 || !field) {   // 版面還沒開始縮小時才量
           const a = lead.getBoundingClientRect().bottom, b = score.getBoundingClientRect().top;
@@ -874,7 +886,7 @@
           }
         }
         const hunt = p < 0.05 && intro >= 1; if (hunt && space.ptr.on && !huntStart) huntStart = t; if (hunt && huntStart && found < reds) huntTime = t - huntStart;
-        const nr = notch.getBoundingClientRect(); const got = space.frame(t, dt, { mode: 'hero', p, rows: R, intro, hunt, field, sink: { x: nr.left + nr.width / 2, y: nr.top + 19 }, snap: p > 0 && p < 1, dir: p > 0.02 && p < BURST ? -1 : 1, warp: Math.max(rush(p), (1 - intro) * 0.9, 0), bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
+        const nr = notch.getBoundingClientRect(); const got = space.frame(t, dt, { mode: 'hero', p, rows: spots, hit, intro, hunt, field, sink: { x: nr.left + nr.width / 2, y: nr.top + 19 }, snap: p > 0 && p < 1, dir: p > 0.02 && p < BURST ? -1 : 1, warp: Math.max(rush(p), (1 - intro) * 0.9, 0), bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
         if (got.length) { found += got.length; drawScore(); verdict.textContent = found === reds ? fill(I.verdict_all, { s: Math.round(huntTime), n: total }) : fill(I.verdict_some, { s: Math.max(1, Math.round(huntTime)), a: found, b: reds }); }
       } else if (fr.top < H) {
         canvas.style.visibility = ''; const s = islot.getBoundingClientRect(); kickFinale *= Math.exp(-dt * 2);

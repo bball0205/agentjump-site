@@ -15,23 +15,26 @@
   const CARD_VS = `#version 300 es
   layout(location=0) in vec2 corner;
   layout(location=1) in vec3 iPos; layout(location=2) in vec3 iRot; layout(location=3) in vec2 iSize;
-  layout(location=4) in vec4 iColor; layout(location=5) in vec4 iA; layout(location=6) in vec3 iB;
-  uniform vec3 uView; uniform mat3 uCam;
+  layout(location=4) in vec4 iColor; layout(location=5) in vec4 iA; layout(location=6) in vec3 iB; layout(location=7) in float iZ;
+  uniform vec3 uView; uniform mat3 uCam; uniform float uSolid, uBias;
   out vec2 vP; out vec2 vHalf; out vec4 vColor; out vec4 vA; out vec3 vB;
   void main(){
-    float m = 46.0;
-    vHalf = iSize*.5; vP = corner*(vHalf+m);
+    vHalf = iSize*.5;
+    // 實心的那一塊往內縮到圓角和反鋸齒都碰不到的地方；uSolid 是一個裝置像素有多大
+    vec2 ext = uSolid>0. ? max(vHalf-iB.z*.3-3.*uSolid*max(1.-iPos.z/uView.z, .05), 0.) : vHalf+46.;
+    vP = corner*ext;
     vec3 s=sin(iRot), c=cos(iRot), p=vec3(vP,0.);
     p = vec3(p.x, c.x*p.y, s.x*p.y);
     p = vec3(c.y*p.x+s.y*p.z, p.y, -s.y*p.x+c.y*p.z);
     p = vec3(c.z*p.x-s.z*p.y, s.z*p.x+c.z*p.y, p.z);
     p = uCam*(p+iPos);
     float w = (uView.z-p.z)/uView.z;
-    gl_Position = vec4(p.x/(uView.x*.5), p.y/(uView.y*.5), w-.1, w);
+    gl_Position = vec4(p.x/(uView.x*.5), p.y/(uView.y*.5), (iZ+uBias)*w, w);   // 深度只記「誰疊在誰上面」，和遠近無關
     vColor=iColor; vA=iA; vB=iB;
   }`;
   // iColor = 顏色＋透明度；iA = 亮燈、變成看板列、明暗、光暈；iB = 材質格、深色視窗、圓角
-  const CARD_FS = `#version 300 es
+  const CARD_FS = (solid) => `#version 300 es
+  ${solid ? '#define SOLID' : ''}
   precision highp float;
   in vec2 vP; in vec2 vHalf; in vec4 vColor; in vec4 vA; in vec3 vB;
   uniform sampler2D uAtlas; uniform vec2 uCells;
@@ -48,20 +51,24 @@
     vec3 paper = t*vA.z;
     float soft = step(vA.w, -.5), lamp = max(vA.w, 0.);
     vec3 litc = vColor.rgb*(1.-mix(.82,.10,soft)*smoothstep(.08,.8,ink))*mix(1.,vA.z,.35);
-    float u = uv.x;
+    float u = vA.y<0. ? 1.-uv.x : uv.x, row = abs(vA.y);   // 負的＝這張轉了半圈進來，左右對調才會和看板同一邊亮
     vec3 rowc = mix(vec3(.085,.093,.115), vColor.rgb, .42*(1.-smoothstep(0.,.75,u))+.06);
     float left = (u*vHalf.x*2.);
     rowc = mix(vColor.rgb, rowc, smoothstep(6.,7.5,left));
-    vec3 col = mix(mix(paper, litc, vA.x), rowc, vA.y);
-    col += (1.-smoothstep(0.,1.6,abs(d+1.)))*mix(vec3(.10),vColor.rgb*.35,vA.x)*vA.z*(1.-vA.y*.4);
+    vec3 col = mix(mix(paper, litc, vA.x), rowc, row);
+    col += (1.-smoothstep(0.,1.6,abs(d+1.)))*mix(vec3(.10),vColor.rgb*.35,vA.x)*vA.z*(1.-row*.4);
+  #ifdef SOLID
+    o = vec4(col, 1.);
+  #else
     float od = max(d,0.);
     vec3 glow = vColor.rgb*lamp*(exp(-od/15.)*.55+exp(-od/5.)*.25)*smoothstep(46.,30.,od);
-    float sh = .42*exp(-od/13.)*smoothstep(46.,24.,od)*(1.-vA.y);
+    float sh = .42*exp(-od/13.)*smoothstep(46.,24.,od)*(1.-row);
     o = vec4(mix(glow, col, in_), mix(sh, 1., in_))*vColor.a;
     if(o.a<.002 && dot(glow,vec3(1.))<.002) discard;
+  #endif
   }`;
   const BG_VS = `#version 300 es
-  layout(location=0) in vec2 corner; out vec2 v; void main(){ v=corner*.5+.5; gl_Position=vec4(corner,0.,1.); }`;
+  layout(location=0) in vec2 corner; out vec2 v; void main(){ v=corner*.5+.5; gl_Position=vec4(corner,.9999,1.); }`;   // 放在最底層
   const BG_FS = `#version 300 es
   precision highp float; in vec2 v; out vec4 o;
   uniform vec3 uView, uA, uB, uTop; uniform vec4 uWipe; uniform float uSplit;
@@ -82,28 +89,44 @@
     float w0=max((D-z)/D,.05), w1=(D-(z-len))/D;
     vec2 a=c/w0, b=c/w1, dir=normalize(a-b+1e-4), n=vec2(-dir.y,dir.x);
     vec2 p=mix(b,a,corner.y*.5+.5)+n*corner.x*(iS.w*.9/w0+.35);
-    gl_Position=vec4((p+uO)/(uView.xy*.5),0.,1.);
+    gl_Position=vec4((p+uO)/(uView.xy*.5),.9999,1.);
     vE=corner.x; vF=(corner.y*.5+.5)*smoothstep(-span+D,-span*.45,z);
   }`;
   const STREAK_FS = `#version 300 es
   precision highp float; in float vF; in float vE; uniform float uWarp; uniform vec3 uTint; out vec4 o;
   void main(){ float a=vF*(1.-vE*vE)*clamp(uWarp*1.6,0.,1.); o=vec4(uTint*a, 0.); }`;
-  const POST_FS = `#version 300 es
+  const HASH = 'float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233))+uSeed)*43758.5453); }';
+  // 放射模糊：一邊取樣，一邊依遠近偏紅偏藍。糊的東西用一半大小的畫面算就夠，看不出差別
+  const BLUR_FS = `#version 300 es
   precision highp float; in vec2 v; out vec4 o;
-  uniform sampler2D uTex; uniform float uWarp, uSeed; uniform vec3 uView; uniform vec3 uC;
-  float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233))+uSeed)*43758.5453); }
+  uniform sampler2D uTex; uniform float uWarp, uSeed; uniform vec3 uView; uniform vec3 uC; uniform vec4 uUse;
+  ${HASH}
   void main(){
     vec2 d=v-uC.xy, c=d*uC.z; float r2=dot(c,c);
-    vec3 col;
-    if(uWarp<.012){ col=texture(uTex,v).rgb; }
-    else {
-      vec2 q=uC.xy+d*(1.-uWarp*.22*r2);
-      col=vec3(0.); vec3 tot=vec3(0.); float j=h(v*uView.xy);
-      for(int i=0;i<11;i++){   // 一邊取放射模糊，一邊依遠近偏紅偏藍，只取樣 11 次
-        float k=(float(i)+j)/11.; vec2 s=c*uWarp*.19*k*(.25+r2*2.6);
-        vec3 w=vec3(.25+k*1.5, 1., 1.75-k*1.5); col+=texture(uTex,q-s).rgb*w; tot+=w;
-      }
-      col/=tot;
+    vec2 q=uC.xy+d*(1.-uWarp*.22*r2);
+    vec3 col=vec3(0.), tot=vec3(0.); float j=h(v*uView.xy);
+    for(int i=0;i<11;i++){
+      float k=(float(i)+j)/11.; vec2 s=c*uWarp*.19*k*(.25+r2*2.6);
+      vec3 w=vec3(.25+k*1.5, 1., 1.75-k*1.5); col+=texture(uTex,clamp((q-s)*uUse.xy,vec2(0.),uUse.zw)).rgb*w; tot+=w;
+    }
+    o=vec4(col/tot,1.);
+  }`;
+  // uUse＝這一格實際畫到多大（占整張的比例）和取樣的上限；uBoom＝震波半徑、閃光、整體濃淡；uShake＝畫面震動（px）
+  const POST_FS = `#version 300 es
+  precision highp float; in vec2 v; out vec4 o;
+  uniform sampler2D uTex, uBlur; uniform float uWarp, uSeed; uniform vec3 uView, uBoom, uC; uniform vec4 uUse; uniform vec2 uShake;
+  ${HASH}
+  void main(){
+    vec2 u=v-uShake/uView.xy, m=u-uC.xy, c=m*uC.z; float r2=dot(c,c);
+    vec3 col=texture(uTex,clamp((uC.xy+m*(1.-uWarp*.22*r2))*uUse.xy,vec2(0.),uUse.zw)).rgb;
+    if(uWarp>=.012){   // 拖影不到一個像素的地方（畫面中間）留著清楚的，其他換成模糊的
+      float len=length(c*uView.xy)*uWarp*.19*(.25+r2*2.6); col=mix(col,texture(uBlur,u).rgb,smoothstep(.5,2.5,len));
+    }
+    if(uBoom.z>.002){
+      float V=max(uView.x,uView.y), d=length((v-uC.xy)*uView.xy), e=(d-.5*V*uBoom.x)/uBoom.x;
+      float ring=e>0. ? .55*(1.-smoothstep(-60.,60.,e)) : max(.35*smoothstep(-90.,90.,e), smoothstep(-3.6,-2.8,e));
+      float g=d/(V*1.4142), flash=(g<.14 ? mix(1.,.25,g/.14) : .25*(1.-smoothstep(.14,.46,g)))*uBoom.y;
+      col=1.-(1.-col)*(1.-ring*uBoom.z)*(1.-flash*uBoom.z);
     }
     col+=(h(v*uView.xy+3.)-.5)*.022;
     o=vec4(col,1.);
@@ -167,37 +190,33 @@
   function create(canvas, opt) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
     if (!gl) return null;
+    // 先把所有著色器都送去編譯，再一起等結果：瀏覽器會同時編，第一次打開比較快
     const prog = (vs, fs) => {
-      const p = gl.createProgram();
-      for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
-        const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-        gl.attachShader(p, s);
-      }
-      gl.linkProgram(p);
-      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-      const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
-      for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
-      return { p, u };
+      const p = gl.createProgram(), sh = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([type, src]) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); return s; });
+      gl.linkProgram(p); return { p, sh, u: {} };
     };
-    const card = prog(CARD_VS, CARD_FS), bg = prog(BG_VS, BG_FS), streak = prog(STREAK_VS, STREAK_FS), post = prog(BG_VS, POST_FS);
+    const card = prog(CARD_VS, CARD_FS(false)), core = prog(CARD_VS, CARD_FS(true)), bg = prog(BG_VS, BG_FS), streak = prog(STREAK_VS, STREAK_FS), blur = prog(BG_VS, BLUR_FS), post = prog(BG_VS, POST_FS);
+    for (const { p, sh, u } of [card, core, bg, streak, blur, post]) {
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(sh.map((s) => gl.getShaderInfoLog(s)).join('') + gl.getProgramInfoLog(p));
+      for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
+    }
     const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
 
     const small = innerWidth < 700;
-    const N = small ? 45 : 72, REDS = small ? 4 : 5, F = 19;
-    const buf = new Float32Array(N * F);
-    const vao = (attrs, stride, b) => {
+    const N = small ? 45 : 72, REDS = small ? 4 : 5, F = 20;
+    const buf = new Float32Array(N * F * 2);   // 前半：實心的（由前往後）；後半：全部（由後往前）
+    const vao = (attrs, stride, b, start = 0) => {
       const v = gl.createVertexArray(); gl.bindVertexArray(v);
       gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       if (b) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, b); let off = 0;
+        gl.bindBuffer(gl.ARRAY_BUFFER, b); let off = start;
         attrs.forEach((n, i) => { gl.enableVertexAttribArray(i + 1); gl.vertexAttribPointer(i + 1, n, gl.FLOAT, false, stride * 4, off * 4); gl.vertexAttribDivisor(i + 1, 1); off += n; });
       }
       return v;
     };
     const ibuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ibuf); gl.bufferData(gl.ARRAY_BUFFER, buf.byteLength, gl.DYNAMIC_DRAW);
-    const vCard = vao([3, 3, 2, 4, 4, 3], F, ibuf), vQuad = vao([], 0, null);
+    const ATTR = [3, 3, 2, 4, 4, 3, 1], vCore = vao(ATTR, F, ibuf), vCard = vao(ATTR, F, ibuf, N * F), vQuad = vao([], 0, null);
     const SN = small ? 120 : 240, sdata = new Float32Array(SN * 4);
     for (let i = 0; i < SN; i++) sdata.set([halton(i + 1, 2) * 6.2832, 0.06 + halton(i + 1, 3) * 0.9, halton(i + 1, 5), 0.5 + halton(i + 1, 7) * 1.6], i * 4);
     const sbuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, sbuf); gl.bufferData(gl.ARRAY_BUFFER, sdata, gl.STATIC_DRAW);
@@ -209,7 +228,7 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 3); gl.generateMipmap(gl.TEXTURE_2D);
     const af = gl.getExtension('EXT_texture_filter_anisotropic'); if (af) gl.texParameterf(gl.TEXTURE_2D, af.TEXTURE_MAX_ANISOTROPY_EXT, 8);
-    const ftex = gl.createTexture(), fbo = gl.createFramebuffer();
+    const ftex = gl.createTexture(), fbo = gl.createFramebuffer(), zbuf = gl.createRenderbuffer(), btex = gl.createTexture(), bfbo = gl.createFramebuffer();
 
     const order = ['done', 'work', 'done', 'work', 'done', 'ask', 'work', 'done', 'work', 'done'];
     const cards = []; for (let i = 0; i < N; i++) {
@@ -226,17 +245,23 @@
       });
     }
     const lightTex = A.dark.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);   // 色牆上點名的視窗一律用淺色，才不會和黑色大字混在一起
+    // 每一列由哪一張代表：最晚出發的那張，往定位退的時候一直在最前面
+    const leadOf = {}, leads = (L) => leadOf[L] ||= Array.from({ length: L }, (_, r) => { const g = cards.filter((c) => c.i % L === r); return { i: g.reduce((a, b) => (b.delay > a.delay ? b : a), g[0] || { i: -1 }).i, n: g.length }; });
     const idx = cards.map((_, i) => i), zkey = new Float32Array(N);
     let W = 1, H = 1, D = 1, dpr = 1, quality = 1, slots = [];
 
     function resize() {
       W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight; D = H / 2 / Math.tan(0.46);
-      dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(6.2e6 / (W * H))) * quality;
+      dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(6.2e6 / (W * H)));
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      gl.bindTexture(gl.TEXTURE_2D, ftex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, canvas.width, canvas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ftex, 0);
+      const target = (t, f, w, h) => {
+        gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      };
+      target(btex, bfbo, Math.ceil(canvas.width / 2), Math.ceil(canvas.height / 2)); target(ftex, fbo, canvas.width, canvas.height);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, zbuf); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, canvas.width, canvas.height);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, zbuf);
       // 色牆的位置：少數派（紅、紫）放在看得清楚的上半部，其他填滿
       let cols = 5, miss = 1e9;
       for (let c = 4; c <= 12; c++) { const m = Math.abs(Math.ceil(N / c) * (W / (c - 1.6)) * 0.69 - H * 1.15); if (m < miss) { miss = m; cols = c; } }
@@ -252,7 +277,7 @@
     }
 
     const ptr = { x: -9999, y: -9999, sx: -9999, sy: -9999, on: false };
-    let warp = 0, kick = 0, travel = 0, camx = 0, camy = 0, slow = 0, frames = 0;
+    let warp = 0, kick = 0, travel = 0, camx = 0, camy = 0, slow = 0, frames = 0, last = 0, limit = 0.0195, trial = 0, full = 1;
 
     // scene：{mode, p, rows, k, bg:{a,b,top,split,wipe}, slot, build, hunt, intro}
     function frame(t, dt, sc) {
@@ -308,12 +333,16 @@
             if (s2 > 0 && sc.rows.length) {
               const tr = sc.rows[line], back = 1500 * (1 - Math.pow(2, -34 * s2)) * Math.pow(2, -6.5 * s2) * (1 - s2);   // 先衝到鏡頭前，再慢慢退回定位
               x = mix(x, tr.x + tr.w / 2 - W / 2, e2); y = mix(y, H / 2 - tr.y - tr.h / 2, e2); z = mix(z, 0, e2) + back;
-              w = mix(w, tr.w, e2); h = mix(h, tr.h, e2); rz = mix(rz, Math.round(rz / Math.PI) * Math.PI, e2); if (e2 > 0.995) rz = 0;
-              rx = mix(rx, 0, e2); ry = mix(ry, 0, e2); row = smooth(0.35, 0.95, e2); rad = mix(12, tr.r || 14, e2);
+              w = mix(w, tr.w, e2); h = mix(h, tr.h, e2); const half = Math.round(rz / Math.PI); rz = mix(rz, half * Math.PI, e2);
+              rx = mix(rx, 0, e2); ry = mix(ry, 0, e2); row = smooth(0.35, 0.95, e2) * (half % 2 ? -1 : 1); rad = mix(12, tr.r || 14, e2);
               col = mix3(col, COLOR[tr.state], smooth(0.3, 0.9, e2)); glow = (1 - e2) * 0.9;
             }
             glow = Math.max(glow, e1 * (1 - s2));
-            alpha *= 1 - smooth(0.95, 1, sc.p); if (sc.sink) alpha *= sc.p < BURST ? 1 - smooth(SUCK, SUCK + 0.02, sc.p) : smooth(0, 0.06, s2);
+            if (sc.p > BURST && sc.rows.length) {   // 同一列的十來張疊在一起後看起來就是一張：只留最前面那張，亮度補成一整疊的
+              const L = leads(sc.rows.length)[line], fold = smooth(0.12, 0.24, ((sc.p - BURST) / (1 - BURST) * 1.7 - line * 0.03 - 0.03) / 1.25);
+              if (c.i === L.i) glow *= 1 + (L.n - 1) * fold; else alpha *= 1 - fold;
+            }
+            if (sc.p >= 0.97) alpha = 0; if (sc.sink) alpha *= sc.p < BURST ? 1 - smooth(SUCK, SUCK + 0.02, sc.p) : smooth(0, 0.06, s2);   // 看板的桌布這時已經蓋滿（app.js 的 inn）
           }
         } else if (sc.mode === 'states') {
           const s = slots[c.i], k = clamp(Math.floor(sc.k + 1e-4), 0, 3), keys = ['block', 'ask', 'work', 'done'];
@@ -349,13 +378,27 @@
           if (c.found) { const s = 1.06; w *= s; h *= s; }
         } else if (sc.mode === 'finale') { z += near * 90; ry += near * c.dx * 0.008; rx += near * c.dy * 0.008; }
         const tx_ = sc.mode === 'states' ? lightTex[c.i % lightTex.length] : c.tex;
-        c.o = [x, y, z, rx, ry, rz, w, h, col[0], col[1], col[2], alpha, lit, row, bright, glow, tx_, A.dark[tx_], rad];
+        c.o = [x, y, z, rx, ry, rz, w, h, col[0], col[1], col[2], alpha, lit, row, bright, glow, tx_, A.dark[tx_], rad, 0];
         zkey[c.i] = z;
       }
       idx.sort((a, b) => zkey[a] - zkey[b] || a - b);
-      idx.forEach((id, n) => buf.set(cards[id].o, n * F));
+      let solid = 0, all = 0;
+      for (let n = 0; n < N; n++) { const o = cards[idx[n]].o; if (o[11] < 0.002) continue; o[19] = 1 - 2 * (n + 1) / (N + 1); buf.set(o, (N + all++) * F); }
+      for (let n = N - 1; n >= 0; n--) { const o = cards[idx[n]].o; if (o[11] > 0.998) buf.set(o, solid++ * F); }
 
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.BLEND);
+      // 先畫卡片實心的部分並記下深度，後面的底色、星空和被蓋住的卡片就只算看得到的地方：
+      // 彈出看板時 72 張大卡片疊在同一處，這裡省下的最多
+      const pw = Math.round(canvas.width * quality), ph = Math.round(canvas.height * quality), use = [pw / canvas.width, ph / canvas.height, (pw - 0.5) / canvas.width, (ph - 0.5) / canvas.height];
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, pw, ph); gl.disable(gl.BLEND);
+      gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.bindBuffer(gl.ARRAY_BUFFER, ibuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf); gl.activeTexture(gl.TEXTURE0);
+      const cy = Math.cos(camx), sy = Math.sin(camx), cp = Math.cos(camy), sp = Math.sin(camy), cam = [cy, sy * sp, -sy * cp, 0, cp, sp, sy, -cy * sp, cy * cp];
+      const drawCards = (k, v, n, px, bias) => {
+        if (!n) return; gl.useProgram(k.p); gl.bindVertexArray(v); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(k.u.uAtlas, 0); gl.uniform2f(k.u.uCells, A.nx, A.ny);
+        gl.uniform3f(k.u.uView, W, H, D); gl.uniform1f(k.u.uSolid, px); gl.uniform1f(k.u.uBias, bias); gl.uniformMatrix3fv(k.u.uCam, false, cam);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+      };
+      drawCards(core, vCore, solid, 1 / (dpr * quality), 0); gl.depthMask(false);
       gl.useProgram(bg.p); gl.bindVertexArray(vQuad);
       gl.uniform3f(bg.u.uView, W, H, D); gl.uniform3fv(bg.u.uA, sc.bg.a); gl.uniform3fv(bg.u.uB, sc.bg.b); gl.uniform3fv(bg.u.uTop, sc.bg.top || INK);
       gl.uniform4f(bg.u.uWipe, sc.bg.x, sc.bg.y, sc.bg.r, 0); gl.uniform1f(bg.u.uSplit, sc.bg.split ?? -10);
@@ -365,19 +408,30 @@
         gl.useProgram(streak.p); gl.bindVertexArray(vStreak); gl.uniform3f(streak.u.uView, W, H, D); gl.uniform1f(streak.u.uT, travel); gl.uniform1f(streak.u.uWarp, warp); gl.uniform2f(streak.u.uO, sOx, sOy);
         gl.uniform3f(streak.u.uTint, 0.85, 0.87, 0.95); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, SN);
       }
-      gl.useProgram(card.p); gl.bindVertexArray(vCard); gl.bindBuffer(gl.ARRAY_BUFFER, ibuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(card.u.uAtlas, 0); gl.uniform2f(card.u.uCells, A.nx, A.ny);
-      gl.uniform3f(card.u.uView, W, H, D);
-      const cy = Math.cos(camx), sy = Math.sin(camx), cp = Math.cos(camy), sp = Math.sin(camy);
-      gl.uniformMatrix3fv(card.u.uCam, false, [cy, sy * sp, -sy * cp, 0, cp, sp, sy, -cy * sp, cy * cp]);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, N);
-      gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.useProgram(post.p); gl.bindVertexArray(vQuad); gl.bindTexture(gl.TEXTURE_2D, ftex); gl.uniform1i(post.u.uTex, 0);
-      gl.uniform1f(post.u.uWarp, warp); gl.uniform3f(post.u.uC, 0.5 + sOx / W, 0.5 + sOy / H, 1 - 0.45 * sinkK); gl.uniform1f(post.u.uSeed, opt.reduced ? 1 : t % 10); gl.uniform3f(post.u.uView, W, H, D);
+      drawCards(card, vCard, all, 0, 1 / (N + 1));   // 深度往後半格：自己實心的部分已經畫過，不重畫
+      gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]);
+
+      const lens = (k) => {
+        gl.useProgram(k.p); gl.bindVertexArray(vQuad); gl.bindTexture(gl.TEXTURE_2D, ftex); gl.uniform1i(k.u.uTex, 0); gl.uniform4fv(k.u.uUse, use);
+        gl.uniform1f(k.u.uWarp, warp); gl.uniform3f(k.u.uC, 0.5 + sOx / W, 0.5 + sOy / H, 1 - 0.45 * sinkK); gl.uniform1f(k.u.uSeed, opt.reduced ? 1 : t % 10); gl.uniform3f(k.u.uView, W, H, D);
+      };
+      if (warp >= 0.012) { gl.bindFramebuffer(gl.FRAMEBUFFER, bfbo); gl.viewport(0, 0, Math.ceil(canvas.width / 2), Math.ceil(canvas.height / 2)); lens(blur); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); lens(post);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, btex); gl.uniform1i(post.u.uBlur, 1); gl.activeTexture(gl.TEXTURE0);
+      // 撞上、彈出那一刻（sc.hit＝過了幾秒）：一圈震波、一下閃光、畫面震一下
+      const hit = sc.hit ?? -1, sk = hit < 0 ? 0 : 13 * Math.exp(-8 * hit);
+      gl.uniform3f(post.u.uBoom, 0.04 + 1.5 * (1 - Math.exp(-5 * hit)), Math.exp(-12 * hit), hit < 0 ? 0 : Math.exp(-4.5 * hit));
+      gl.uniform2f(post.u.uShake, Math.sin(t * 110) * sk, -Math.cos(t * 140) * sk);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-      // 跑不動就降解析度，保住流暢
-      frames++; if (frames > 40) { slow = slow * 0.96 + dt * 0.04; if (slow > 0.026 && quality > 0.55 && !document.hidden) { quality *= 0.8; slow = 0; frames = 0; resize(); } }
+      // 跑不動就少畫一點像素，保住流暢。只縮小畫的範圍、不重設畫布（重設會頓一下）。
+      // 縮了卻沒有比較快，代表是螢幕本來就慢（30Hz 螢幕、省電模式），恢復原本的解析度，不再為這個速度降
+      const now = performance.now(), gap = (now - last) / 1000; last = now;
+      if (gap > 0.25) { if (trial) quality = full; frames = 0; trial = 0; } else if (++frames > 20) slow = frames === 21 ? gap : slow * 0.95 + gap * 0.05;
+      if (frames > 70) {
+        if (trial) { if (slow > trial * 0.9) { quality = full; limit = slow * 1.3; } trial = 0; frames = 0; }
+        else if (slow > limit && quality > 0.55) { trial = slow; full = quality; quality *= 0.78; frames = 0; }
+      }
       return found;
     }
     resize();
