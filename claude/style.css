@@ -175,6 +175,40 @@ h1{font-size:clamp(40px,6.300vw,112px);line-height:1.08}
 .rows{display:grid;gap:7px}.afoot{display:flex;align-items:center;gap:12px;margin:9px 8px -5px;font:500 12px/1.5 var(--body);color:#a3a7b0;text-decoration:none;white-space:nowrap;overflow:hidden}.afoot b{font-weight:500}.afoot span{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.afoot svg{width:12px;height:12px}.afoot s{text-decoration:none}.afoot:hover b{text-decoration:underline}
 :is(.afoot,.pmem) [data-l=warn]{color:var(--work)}:is(.afoot,.pmem) [data-l=hot]{color:var(--block)}.afoot em,.pmem em{flex:none;font-style:normal}.sample{position:absolute;left:var(--gut);bottom:22px;max-width:calc(50% - 320px);font-size:13px;line-height:1.5;color:#c9d3dc}
 
+/* 介紹影片：看板之後把鏡頭拉遠，同一張桌布出現在一台真的 MacBook 上。整段只放一個畫面。
+   寬度同時受視窗高度限制（--fw）：標題、整個畫面和下面那行說明要在一個螢幕裡看得完，影片底部的字幕才不會落在視窗外。
+   手機直立播直式那一支，幾乎佔滿整個螢幕；播到一半轉向時由 app.js 的 data-fmt 鎖住比例，不換檔 */
+.watch{display:inline-flex;align-items:center;gap:9px}.watch svg{flex:none;width:11px;height:13px;fill:currentColor}
+.film{background:var(--ink);padding:clamp(64px,9vh,104px) var(--gut) clamp(64px,10vh,120px)}
+.fin{--fw:min(100%,1280px,max(300px,(100vh - 290px)*16/9));--fw:min(100%,1280px,max(300px,(100svh - 290px)*16/9));display:grid;justify-items:center}
+.fhead{width:var(--fw);display:grid;grid-template-columns:max-content minmax(0,26em);justify-content:space-between;align-items:end;gap:12px 44px;margin-bottom:clamp(18px,3vh,28px)}
+.fhead h2{font-size:clamp(30px,3.200vw,54px);line-height:1.1}.fhead p{font-size:clamp(15px,1.150vw,18px);line-height:1.6;color:#d6d8dd;text-wrap:balance;padding-bottom:.25em}
+@media(max-width:820px){.fhead{grid-template-columns:1fr}.fhead p{padding:0}}
+.fbox{position:relative;isolation:isolate;width:var(--fw)}
+/* 框後面的光：封面縮成 64×36 再放大，本身就是一片柔光，不用即時算模糊。兩道漸層遮罩相交，讓光順著框的四邊往外淡掉 */
+.fglow{--mx:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);--my:linear-gradient(transparent,#000 17%,#000 83%,transparent);position:absolute;z-index:-1;inset:-16% -10%;background:url(../media/film-16x9-glow.jpg) center/100% 100% no-repeat;opacity:.75;transition:opacity .8s;-webkit-mask:var(--mx),var(--my);-webkit-mask-composite:source-in;mask:var(--mx),var(--my);mask-composite:intersect}
+[data-film=play] .fglow{opacity:.4}
+.fscreen{position:relative;aspect-ratio:16/9;border-radius:clamp(12px,1.500vw,22px);overflow:hidden;background:#000;box-shadow:0 0 0 1px #ffffff1f,0 34px 90px -24px #000;transform:translateZ(0)}
+.fscreen:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff1c;pointer-events:none}
+.fscreen video,.fposter,.fposter img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fscreen video{background:#000}.fposter{transition:opacity .45s,visibility .45s}.fposter img{transition:transform 1.200s cubic-bezier(.2,.8,.2,1)}
+.fbox:not([data-film=play]) .fscreen{cursor:pointer}
+.fplay{position:absolute;left:clamp(12px,1.800vw,26px);bottom:clamp(12px,1.800vw,26px);display:inline-flex;align-items:center;gap:13px;min-height:60px;padding:0 24px 0 9px;border-radius:99px;background:var(--white);color:#000;font-weight:800;font-size:18px;line-height:1.2;box-shadow:0 12px 40px #000a;transition:transform .18s,background .18s,opacity .3s,visibility .3s}
+.fplay i{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#000}.fplay svg{width:13px;height:15px;margin-left:3px;fill:#fff}
+.fplay time{font:600 14px/1 var(--mono);opacity:.55}
+@media(hover:hover){.fbox:not([data-film]) .fscreen:hover .fposter img{transform:scale(1.025)}.fbox:not([data-film]) .fscreen:hover .fplay{background:var(--work);transform:translateY(-2px)}}
+.fplay:active{transform:scale(.97)}
+/* 按下去到真的開始播之間：按鈕上的三角形換成轉圈 */
+[data-film=load] .fplay svg{display:none}[data-film=load] .fplay i:after{content:"";width:18px;height:18px;border-radius:50%;border:2.500px solid #fff5;border-top-color:#fff;animation:fspin .7s linear infinite}@keyframes fspin{to{transform:rotate(1turn)}}
+[data-film=play] :is(.fposter,.fplay){opacity:0;visibility:hidden}
+.fnote{width:var(--fw);margin-top:14px}
+@media(max-height:640px){.fin{--fw:min(100%,1280px,max(300px,(100vh - 76px)*16/9));--fw:min(100%,1280px,max(300px,(100svh - 76px)*16/9))}}
+@media(max-width:699px) and (orientation:portrait){
+  .film{padding-top:56px}.fhead{width:100%}.fnote{width:100%;text-align:center}.fplay{min-height:54px;font-size:17px;padding-right:20px}.fplay i{width:38px;height:38px}
+  .fbox:not([data-fmt=wide]){width:min(100%,(100vh - 76px)*9/16);width:min(100%,(100svh - 76px)*9/16)}.fbox:not([data-fmt=wide]) .fscreen{aspect-ratio:9/16}.fbox:not([data-fmt=wide]) .fglow{background-image:url(../media/film-9x16-glow.jpg);inset:-8% -16%}
+}
+.fbox[data-fmt=tall]{width:min(100%,(100vh - 76px)*9/16);width:min(100%,(100svh - 76px)*9/16)}.fbox[data-fmt=tall] .fscreen{aspect-ratio:9/16}.fbox[data-fmt=tall] .fglow{background-image:url(../media/film-9x16-glow.jpg);inset:-8% -16%}
+
 /* 狀態：整個畫面就是燈號 */
 .states{height:520vh;color:#000}
 .panel{position:absolute;inset:auto var(--gut) clamp(20px,4vh,48px);display:grid;gap:clamp(12px,2.400vh,26px);opacity:0;visibility:hidden}
