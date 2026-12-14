@@ -21,6 +21,7 @@
     work: svg(BOLT),
     done: svg('<circle cx="8" cy="8" r="7"/><path class="cut" d="m4.900 8.200 2.200 2.300 4-4.700"/>'),
     idle: svg('<path d="M14 10.300A6.500 6.500 0 0 1 6 2a6.500 6.500 0 1 0 8 8.300z"/>'),
+    off: svg('<path d="m3.500 3.500 9 9m0-9-9 9" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/>'),
   };
 
   // ---- 共用狀態 ----
@@ -111,7 +112,9 @@
       const c = el('span', 'ctx', r.ctx + '%'), k = el('span', 'cache' + (r.cache <= 10 ? ' low' : '')); c.style.setProperty('--p', r.ctx);
       k.innerHTML = svg(BOLT); k.append(I.cache.replace('#', r.cache)); m.append(c, k);
     }
-    main.append(t, m); const side = el('span', 'side'), st = el('span', 'st'), sy = el('span', 'sy'), sx = el('span', 'sx'), tm = el('span', 'tm'); st.append(sy, sx); side.append(st, tm); b.append(el('i', 'dot'), main, side);
+    main.append(t, m); const side = el('span', 'side'), st = el('span', 'st'), sy = el('span', 'sy'), sx = el('span', 'sx'), tm = el('span', 'tm'); side.append(st, tm); b.append(el('i', 'dot'), main, side);
+    // 滑鼠移到膠囊上，換成點下去會變成的狀態（待命或移除）。兩種字疊在同一格，寬度先留好，換字時不會忽大忽小
+    const cur = el('span', 'pnow'), nx = el('span', 'pnext'), ny = el('span', 'sy'), nt = el('span', 'sx'); nx.setAttribute('aria-hidden', 'true'); cur.append(sy, sx); nx.append(ny, nt); st.append(cur, nx);
     b.addEventListener('click', (e) => { if (!(onPill(e, st) && tapStatus(r, macAsk))) open(r, b); });
     const ap = el('div', 'approve'), inner = el('div'), cmd = el('code'), no = el('button', 'no', I.deny), yes = el('button', 'yes', I.allow);
     inner.append(cmd, no, yes); ap.append(inner); box.append(el('i', 'sheen'), ap);   // 第一個要是 .row、最後一個要是 .approve：fitRows 靠它們量高度
@@ -121,6 +124,7 @@
       if (last !== r.phase) sy.innerHTML = SYM[r.phase];
       box.dataset.p = r.phase; sx.textContent = label(r); tm.textContent = (r.phase === 'work' ? I.sent : I.stopped).replace('#', clock(r.at));
       const tap = canTap(r); st.classList.toggle('tap', tap); st.title = !tap ? '' : r.phase === 'idle' ? I.tap.off : I.tap.idle; sb(tap);
+      nx.hidden = !tap; if (tap) { const to = r.phase === 'idle' ? 'off' : 'idle'; if (nx.dataset.to !== to) { nx.dataset.to = to; ny.innerHTML = SYM[to]; nt.textContent = to === 'off' ? I.ask.yes : I.phase.idle; } }
       const can = r.phase === 'block'; box.classList.toggle('can', can); no.disabled = yes.disabled = !can; inner.inert = !can;
       if (can) { cmd.textContent = ''; cmd.append(el('b', '', 'Bash'), ' ' + ask(r).c); }
       if (last && last !== r.phase && !reduced) box.animate([{ filter: 'brightness(1.7)' }, { filter: 'none' }], { duration: 700, easing: 'ease-out' });
