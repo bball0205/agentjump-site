@@ -114,7 +114,7 @@
     main.append(t, m); const side = el('span', 'side'), st = el('span', 'st'), sy = el('span', 'sy'), sx = el('span', 'sx'), tm = el('span', 'tm'); st.append(sy, sx); side.append(st, tm); b.append(el('i', 'dot'), main, side);
     b.addEventListener('click', (e) => { if (!(onPill(e, st) && tapStatus(r, macAsk))) open(r, b); });
     const ap = el('div', 'approve'), inner = el('div'), cmd = el('code'), no = el('button', 'no', I.deny), yes = el('button', 'yes', I.allow);
-    inner.append(cmd, no, yes); ap.append(inner); box.append(ap);
+    inner.append(cmd, no, yes); ap.append(inner); box.append(el('i', 'sheen'), ap);   // 第一個要是 .row、最後一個要是 .approve：fitRows 靠它們量高度
     no.addEventListener('click', () => answer(r, false)); yes.addEventListener('click', () => answer(r, true));
     let last = '';
     const draw = () => {
@@ -133,9 +133,7 @@
   [$('rows'), $('notchRows')].forEach((list) => { const m = new Map(rows.map((r) => [r, rowView(r)])), lay = () => reorder(list, onBoard().map((r) => m.get(r))); list.dataset.none = I.none; subs.push(lay); lay(); });
   const auras = [...document.querySelectorAll('.aura i')];
   subs.push(() => document.querySelectorAll('[data-cn]').forEach((n) => { const c = count(n.dataset.cn); n.textContent = c; n.parentNode.hidden = !c; }));
-  const cnodes = ['block', 'ask', 'work', 'done'].map((p) => { const d = el('div'); d.dataset.p = p; const b = el('b'); d.append(b, el('span', '', I.phase[p])); $('counts').append(d); return [p, b]; });
   subs.push(() => {
-    cnodes.forEach(([p, b]) => { const n = count(p); if (b.textContent !== String(n)) { b.textContent = n; b.parentNode.classList.toggle('zero', !n); } });
     document.querySelectorAll('.cnt').forEach((c) => {
       const b = c.querySelector('b'), n = String(count(c.dataset.c)); if (b.textContent === n) return; const first = b.textContent === ''; b.textContent = n; c.hidden = n === '0';
       if (!first && !reduced) c.animate([{ transform: 'translateY(-70%) scale(1.5)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,1.6,.4,1)' });
@@ -166,11 +164,11 @@
     n.append(el('i'), el('b', '', VERB[look]?.[name] || name), term ? `(${arg})` : el('code', '', arg)); return n;
   }
   const button = (text, cls, f) => { const b = el('button', cls, text); b.addEventListener('click', f); return b; };
-  function composer(look, text, busy) {
+  function composer(look, text, busy, hint = I.reply[look]) {
     if (look === 'term') {
       const c = el('div', 'tin'), p = el('p', 'tp'); p.append(el('span', 'tx', text || ''), el('i', 'cur')); c.append(p); return [c, el('p', 'thint', busy ? '' : '? for shortcuts')];
     }
-    const c = el('div', 'comp'), row = el('div', 'crow'); c.append(el('p', 'tx' + (text ? '' : ' ph'), text || I.reply[look]));
+    const c = el('div', 'comp'), row = el('div', 'crow'); c.append(el('p', 'tx' + (text ? '' : ' ph'), text || hint));
     row.append(el('span', 'plus'), el('span', 'mode', look === 'codex' || look === 'agy' ? '' : I.mode), el('span', busy ? 'send stop' : 'send')); c.append(row); return [c];
   }
   // 底部：依狀態換成授權詢問、等你回覆、執行中或輸入框
@@ -190,7 +188,7 @@
     } else if (mode === 'work') {
       const s = el('p', 'busy'), t0 = performance.now(), tick = () => { const n = Math.round((performance.now() - t0) / 1000); s.lastChild.textContent = v.still ? I.running : term ? `Running… (${n}s · esc to interrupt)` : `${I.running} ${n}s`; };
       s.append(el('i', 'spin'), el('span')); tick(); if (!v.still) v.tick = setInterval(tick, 500); act.append(s, ...composer(look, '', true));
-    } else act.append(...composer(look));
+    } else act.append(...composer(look, '', false, r.path ? I.reply.agy : undefined));
     tail(v);
   }
   /// 把接下來的內容一行一行跑出來；中途換對話或關視窗就停。播完回傳 true
@@ -221,10 +219,11 @@
     if (me === v.run && await play(v, r, lines, me)) leave(v, me);
   }
   async function leave(v, me) { clearInterval(v.tick); await wait(1000); if (me === v.run) v.leave(); }
+  const FOLDER = '<svg viewBox="0 0 20 16" aria-hidden="true"><path d="M1.800 13V3a1.500 1.500 0 0 1 1.500-1.500h4L9.200 3.600h7.500a1.500 1.500 0 0 1 1.500 1.500V13a1.500 1.500 0 0 1-1.500 1.500H3.300A1.500 1.500 0 0 1 1.800 13z" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/></svg>';
   const heading = (r) => (r.look === 'term' ? `${r.project} — ✳ ${r.title}` : r.look === 'code' ? `${r.file} — ${r.project}` : r.title);
   function talk(v, r) {
     const { body } = v, look = v.look(r); v.el.dataset.p = r.phase;
-    body.textContent = ''; body.append(el('p', 'me', r.me)); r.log.forEach((l) => body.append(l.startsWith('> ') ? el('p', 'me', l.slice(2)) : line(look, l)));
+    body.textContent = ''; if (r.path) { const n = el('div', 'blank'); n.innerHTML = FOLDER; n.append(el('b', '', r.project), el('span', '', r.place), el('code', '', r.path)); body.append(n); } else body.append(el('p', 'me', r.me)); r.log.forEach((l) => body.append(l.startsWith('> ') ? el('p', 'me', l.slice(2)) : line(look, l)));
     if (r.phase === 'block') { const n = line(look, '$ ' + ask(r).c); n.className = 'tool pend'; body.append(n); }
     foot(v, r, r.phase);
   }
@@ -371,7 +370,7 @@
   function setNotch(o) {
     clearTimeout(nt); if (o === peek) return; peek = o; if (o) live = true;
     notch.classList.toggle('open', o); nbtn.setAttribute('aria-expanded', o); $('notchDrop').inert = !o;
-    clearTimeout(pt0); root.classList.add('peeking'); void root.offsetWidth; root.classList.toggle('peek', o); if (!o) pt0 = setTimeout(() => root.classList.remove('peeking'), 480);
+    clearTimeout(pt0); root.classList.add('peeking'); void root.offsetWidth; root.classList.toggle('peek', o); if (!o) pt0 = setTimeout(() => { root.classList.remove('peeking'); closePick(); }, 480);
   }
   function closeNotch() { setNotch(false); }
   $('notchDrop').inert = true;
@@ -384,6 +383,37 @@
   document.addEventListener('pointerdown', (e) => { if (!notch.contains(e.target)) closeNotch(); });
   notch.addEventListener('focusout', (e) => { if (e.relatedTarget && !notch.contains(e.relatedTarget)) closeNotch(); });
   $('nBoard').addEventListener('click', () => { closeNotch(); glide(boardY(), 1100); });
+
+  // ---- 看板頂部：額度、重設時間、「＋」。狀態板和瀏海各一份，展開狀態各記各的，和 App 一樣 ----
+  // 「＋」選一家服務、點專案就開新對話：狀態板是跳出來的小面板，瀏海裡是把對話清單換成專案清單（「＋」轉成「×」）
+  const HEAD = I.head, HERE = I.rows[0].place, FAR = 'dev-server', LOOK = { Claude: 'claude', Codex: 'codex', Antigravity: 'agy' };
+  const PROJECTS = { Claude: [['shop-web'], ['order-api'], ['docs'], ['mobile-app'], ['infra', FAR]], Codex: [['order-api', FAR], ['shop-web'], ['docs']], Antigravity: [['design-system'], ['mobile-app']] };
+  let pickSvc = 'Claude', closePick = () => {};
+  // 點專案時不往上傳（stopPropagation）：面板這時已經拿掉，桌面會以為點到空白處，把剛開的視窗收起來
+  function picker(add) {
+    const box = el('div', 'npick'), tabs = el('div', 'ntabs'), list = el('div', 'nlist'), other = el('button', 'nother');
+    const draw = () => {
+      tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.n === pickSvc)); list.textContent = '';
+      PROJECTS[pickSvc].forEach(([project, host]) => {
+        const b = el('button', 'nproj'), n = el('span'), path = (host ? '/home/demo/' : '~/Projects/') + project; n.append(el('b', '', project), el('code', '', path)); b.append(n, el('em', '', host || HERE));
+        b.addEventListener('click', (e) => { e.stopPropagation(); if (!notch.contains(add)) closePick(); open({ id: 'new', service: pickSvc, project, place: host || HERE, path, look: LOOK[pickSvc], title: HEAD.new, app: project, log: [], phase: 'idle' }, add); }); list.append(b);
+      });
+    };
+    Object.keys(PROJECTS).forEach((s) => { const b = el('button'), ic = el('span', 'ic'); ic.dataset.s = s; b.dataset.n = s; b.append(ic, s); b.addEventListener('click', () => { pickSvc = s; draw(); }); tabs.append(b); });
+    other.innerHTML = FOLDER; other.append(el('span', '', HEAD.folder), el('em', '', HEAD.only)); box.append(tabs, list, other); draw(); return box;
+  }
+  document.querySelectorAll('.uhead').forEach((head) => {
+    const add = head.querySelector('.uadd'), tog = head.querySelector('.utog'), inNotch = notch.contains(head), name = (b, s) => { b.title = s; b.setAttribute('aria-label', s); }; let box = null;
+    const show = (o) => {
+      if (o === !!box) return; if (o) { closePick(); box = picker(add); if (inNotch) head.after(box); else head.append(box); closePick = () => show(false); } else { box.remove(); box = null; closePick = () => {}; }
+      head.classList.toggle('picking', o); add.setAttribute('aria-expanded', o); if (inNotch) { $('notchRows').hidden = o; name(add, o ? HEAD.close : HEAD.new); }
+    };
+    add.addEventListener('click', () => show(!box));
+    tog.addEventListener('click', () => { const o = head.classList.toggle('times'); tog.setAttribute('aria-expanded', o); name(tog, o ? HEAD.hide : HEAD.show); });
+    if (inNotch) return;   // 瀏海的跟著整個面板一起收
+    document.addEventListener('pointerdown', (e) => { if (box && !head.contains(e.target)) show(false); });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && box) { e.preventDefault(); e.stopPropagation(); show(false); add.focus({ preventScroll: true }); } }, true);
+  });
 
   // ---- 捲動 ----
   const hero = $('hero'), statesEl = $('states'), finale = $('install'), chaos = $('chaos'), landed = $('board'), app = $('app');
@@ -568,7 +598,7 @@
     const box = el('div', 'pitem'), card = el('button', 'rowbox pcard'), t = el('span', 't'), ic = el('span', 'ic'), m = el('span', 'm'), b = el('span', 'ps'), st = el('span', 'st'), sy = el('span', 'sy'), sx = el('span', 'sx'), tm = el('span', 'tm'), chip = el('span', 'chip');
     ic.dataset.s = r.service; t.append(el('i', 'dot'), ic, el('span', 'tt', r.title)); m.append(el('b', '', r.project), el('span', '', where(r)));
     if (r.ctx) { const c = el('span', 'ctx', r.ctx + '%'), k = el('span', 'cache' + (r.cache <= 10 ? ' low' : '')); c.style.setProperty('--p', r.ctx); k.innerHTML = svg(BOLT); k.append(H_.min.replace('#', r.cache)); m.append(c, k); }
-    st.append(sy, sx); b.append(st, tm, chip); card.append(t, m, b); box.append(card);
+    st.append(sy, sx); b.append(st, tm, chip); card.append(el('i', 'sheen'), t, m, b); box.append(card);
     // 點膠囊和 Mac 一樣；做完用底下的提示說一聲
     const told = (did) => toast(fill(did === 'idle' ? H_.idled : H_.removed, { t: r.title }));
     card.addEventListener('click', (e) => { if (!(onPill(e, st) && tapStatus(r, phoneAsk, told))) tapCard(r, card); }); const sb = statusButton(r, box, phoneAsk, told);
