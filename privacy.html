@@ -92,7 +92,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <h3>讀取哪些資料（只在本機）</h3>
 <ul>
 <li><strong>ChatGPT 網頁版（實驗功能）</strong>。瀏覽器偵測預設關閉。開啟後，AgentJump 會透過 macOS「自動化」比對 Safari 和 Google Chrome 中開著的分頁網址，用 ChatGPT 對話的標題與識別碼顯示卡片及切回分頁。Safari 可能包含私密瀏覽分頁，Chrome 會略過無痕視窗。若已允許「輔助使用」，AgentJump 也會查看各視窗目前顯示的 ChatGPT 分頁上的介面控制項，辨認模型與回答狀態。這些資料只在這台 Mac 的記憶體中處理，不會同步到 iPhone。AgentJump 不會讀取訊息內容或登入憑證。關閉偵測就會清掉清單，瀏覽器分頁會保留。</li>
-<li><strong>Chrome 擴充功能（選用）</strong>。開啟 Chrome 背景偵測後，AgentJump 擴充功能會在 chatgpt.com 的一般分頁查看輸入區按鈕、模型選單和側欄中的對話狀態，以便在同一分頁切換對話時繼續追蹤。擴充功能透過本機連線將追蹤中對話的識別碼、標題、狀態和模型傳給 AgentJump，不讀取訊息、草稿或登入資訊。這些資料只在這台 Mac 的記憶體中處理。關閉背景偵測後，擴充功能會停止傳送，AgentJump 也會清除背景偵測資料。</li>
+<li><strong>Chrome 擴充功能（選用）</strong>。AgentJump 擴充功能只在 chatgpt.com 的一般分頁運作。它會透過 Chrome 的 scripting 權限，自動將內建的偵測程式載入已開啟的分頁，不會重新整理網頁或改動草稿。開啟背景偵測後，擴充功能會查看輸入區按鈕、模型選單和側欄的對話狀態，讓你在同一分頁切換對話時仍能追蹤進度。擴充功能只會透過本機連線將追蹤中對話的識別碼、標題、狀態和模型傳給 AgentJump，不讀取訊息、草稿或登入資訊。這些資料只在這台 Mac 的記憶體中處理。關閉背景偵測後，擴充功能會停止傳送，AgentJump 也會清除背景偵測資料。</li>
 <li><strong>Claude 桌面 App 的工作階段紀錄</strong>（<code>~/Library/Application Support/Claude/claude-code-sessions</code>）：標題、專案資料夾、建立與活動時間、狀態。</li>
 <li><strong>Claude 桌面 App 記錄的上下文上限</strong>（<code>~/Library/Application Support/Claude/Local Storage</code>）：只讀取「每個對話的上下文上限」這一項，用來算出和 Claude 相同的百分比；不使用裡面的其他資料。</li>
 <li><strong>Claude Code 的即時狀態</strong>（<code>~/.claude/sessions</code>）與<strong>對話紀錄</strong>（<code>~/.claude/projects</code>）：用來判斷狀態、計算對話長度、快取剩餘時間與用量。對話內容不會被顯示或傳出。</li>
