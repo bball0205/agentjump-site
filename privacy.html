@@ -78,17 +78,17 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <section><div class="wrap doc">
 <h1>隱私權說明</h1>
 <p>最後更新：2026 年 12 月</p>
-<p>AgentJump 包含 Mac App 與搭配使用的 iPhone App。我們不收集、不出售、不分享任何個人資料，也沒有分析、廣告、追蹤或當機回報。我們只有一台轉送伺服器，專門用來即時更新 iPhone 上的常駐顯示。它收不到對話標題和內容，也不保存任何資料。</p>
+<p>AgentJump 包含 Mac App 與搭配使用的 iPhone App。我們不出售、不分享任何個人資料，也沒有分析、廣告、追蹤或當機回報。我們有兩台伺服器：一台轉送伺服器，專門用來即時更新 iPhone 上的常駐顯示，它收不到對話標題和內容，也不保存任何資料；一台方案伺服器，用來記住你的方案，只存一個匿名代碼和它的訂閱狀態（見下面的「訂閱方案」）。</p>
 <h2>iPhone App</h2>
 <ul>
-<li><b>不收集資料。</b>不需要帳號，我們也不會保存任何關於你或你的對話的資料。</li>
+<li><b>不需要帳號。</b>不用註冊，也不用登入。除了「訂閱方案」說的匿名代碼與訂閱狀態，我們不會保存任何關於你或你的對話的資料。</li>
 <li><b>iCloud。</b>看板內容（對話標題、專案名稱、狀態與額度）由你的 Mac 寫進<i>你自己的</i> iCloud 私人資料庫（CloudKit），再由 iPhone 讀取，只有你的 Apple 帳號讀得到。通知也經由 iCloud 推播。</li>
 <li><b>常駐顯示的即時更新。</b>等你處理的對話有增減時，你的 Mac 會透過我們的轉送伺服器，請 Apple 更新 iPhone 動態島與鎖定畫面上的常駐顯示。送出的只有：常駐顯示的推播代碼、有幾個對話在等你、各是需要確認還是待決策、從什麼時候開始等，以及看不出是哪個對話的代號。標題、專案名稱和對話內容都不會送出，標題由 iPhone 從你自己的 iCloud 讀取。伺服器架在 Cloudflare 上，轉送給 Apple 之後不保留內容，也不留紀錄。在 iPhone App 的設定選「只有通知」，就不會再送出。</li>
 <li><b>區域網路。</b>iPhone 和 Mac 在同一個 Wi-Fi 時，App 直接連到你的 Mac，即時更新看板、開啟對話、回答授權請求。這些訊息都用 Mac 產生、只經過你 iCloud 交給 iPhone 的金鑰加密與簽章。授權請求預設不寫進 iCloud，iPhone 也不存檔。如果你打開「不在同一個 Wi-Fi 也能回答」（預設關閉），等你確認的請求會加密放進你自己的 iCloud，回答或收回後就刪除。</li>
 <li><b>權限。</b>通知與區域網路都是選用；拒絕時仍可從 iCloud 看看板。</li>
 </ul>
 <h2>Mac App（完整說明）</h2>
-<p>AgentJump 在你的 Mac 上執行，沒有任何分析、追蹤或當機回報。我們只有一台轉送伺服器，用來即時更新 iPhone 上的常駐顯示（見「會連到網路的情況」），它收不到對話標題和內容，也不保存資料。</p>
+<p>AgentJump 在你的 Mac 上執行，沒有任何分析、追蹤或當機回報。除了記住方案用的方案伺服器（見「訂閱方案」），我們只有一台轉送伺服器，用來即時更新 iPhone 上的常駐顯示（見「會連到網路的情況」），它收不到對話標題和內容，也不保存資料。</p>
 <h3>讀取哪些資料（只在本機）</h3>
 <ul>
 <li><strong>Claude 桌面 App 的工作階段紀錄</strong>（<code>~/Library/Application Support/Claude/claude-code-sessions</code>）：標題、專案資料夾、建立與活動時間、狀態。</li>
@@ -133,9 +133,17 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <li>專案清單：<code>~/Library/Application Support/AgentJump/projects.json</code></li>
 <li>桌面小工具的快照：App Group 容器裡的 <code>status.json</code></li>
 </ul>
-<p>診斷匯出包含版本、權限、來源狀態與筆數。原始紀錄檔獨立保存在這台 Mac，可能包含操作過的 Claude 對話標題與專案名稱。</p><h2>聯絡</h2><p>有任何問題請寄信到 <a href="mailto:bball0205@gmail.com?subject=AgentJump">bball0205@gmail.com</a>。</p></div></section>
+<p>診斷匯出包含版本、權限、來源狀態與筆數。原始紀錄檔獨立保存在這台 Mac，可能包含操作過的 Claude 對話標題與專案名稱。</p><h2>訂閱方案（AgentJump Pro）</h2><p>這一段說明 AgentJump 為了免費版、試用與訂閱多做的事，Mac App 與 iPhone App 都適用。</p>
+<ul>
+<li><strong>方案伺服器</strong>：為了記住你的方案（試用、訂閱或早期使用者），App 會把一個匿名代碼送到我們架在 Cloudflare 的方案伺服器。代碼是由你的 iCloud 帳號識別碼算出來的單向雜湊值（SHA-256），同一個 iCloud 帳號的 Mac 和 iPhone 算出來的一樣，所以會一起解鎖；從代碼推不回你的 iCloud 帳號，也看不出你是誰。Mac 沒有登入 iCloud 時，改用這台 Mac 自己隨機產生的識別碼。</li>
+<li><strong>伺服器存什麼</strong>：只有這個代碼、它第一次出現的時間（試用從這時起算）、是不是早期使用者，以及訂閱狀態：哪一種方案、到什麼時候，還有 Paddle 或 Apple 給這筆訂閱的編號（用來查詢狀態、開啟管理訂閱的頁面）。不存姓名、email、付款資料，也不留請求紀錄。</li>
+<li><strong>在網站訂閱</strong>：付款由 Paddle 處理，Paddle 是這筆訂單的銷售方。你在結帳畫面填的 email、付款方式與帳單資料直接交給 Paddle；付款資料只有 Paddle 有，我們看不到卡號。Paddle 的賣家後台會讓我們看到訂單（email、國家與金額），用來處理帳務問題與退款，我們不會把這些資料存進自己的伺服器。升級頁只把上面的匿名代碼交給 Paddle，讓 Paddle 通知方案伺服器是哪個代碼訂閱了。代碼放在網址的 <code>#</code> 後面，瀏覽器不會把這一段送給網站主機。升級頁會向 Paddle 載入結帳用的程式，網站的其他頁面不載入任何第三方的東西。Paddle 怎麼處理資料，見 <a href="https://www.paddle.com/legal/privacy">Paddle 的隱私權政策</a>。</li>
+<li><strong>在 iPhone 訂閱</strong>：由 Apple 的 App 內購買處理。App 把 Apple 發的交易編號送到方案伺服器，伺服器再向 Apple 確認這筆訂閱的狀態。我們拿不到你的 Apple 帳號，也拿不到付款資料。</li>
+<li><strong>不用於追蹤</strong>：代碼只用來解鎖功能，不和其他資料合併，也不用於廣告。</li>
+</ul><h2>聯絡</h2><p>有任何問題請寄信到 <a href="mailto:bball0205@gmail.com?subject=AgentJump">bball0205@gmail.com</a>。</p></div></section>
 <footer><div class="wrap">
 <span>© 2026 AgentJump · AgentJump 為獨立開發的工具，與 Anthropic、OpenAI、Google 沒有隸屬或合作關係。Claude、Codex、Antigravity 為各公司的商標。</span>
+<span><a href="./#pricing">價格</a> · <a href="./terms/">服務條款</a> · <a href="./refund/">退款政策</a> · <a href="./privacy.html">隱私權</a> · <a href="mailto:bball0205@gmail.com?subject=AgentJump">問題回報</a></span>
 <span><a href="privacy.html" lang="zh-Hant">繁體中文</a> · <a href="en/privacy.html" lang="en">English</a> · <a href="ja/privacy.html" lang="ja">日本語</a> · <a href="ko/privacy.html" lang="ko">한국어</a> · <a href="de/privacy.html" lang="de">Deutsch</a> · <a href="fr/privacy.html" lang="fr">Français</a> · <a href="es/privacy.html" lang="es">Español</a> · <a href="pt-br/privacy.html" lang="pt-BR">Português</a> · <a href="zh-hans/privacy.html" lang="zh-Hans">简体中文</a></span>
 </div></footer>
 </body>

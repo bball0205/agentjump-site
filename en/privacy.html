@@ -77,10 +77,10 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 </div></nav>
 <section><div class="wrap doc"><h1>Privacy Policy</h1>
 <p>Last updated: December 2026</p>
-<p>AgentJump is a Mac app and a companion iPhone app. We do not collect, sell, or share any personal data. There is no analytics, advertising, tracking, or crash reporting. We run one small server, used only to keep the Live Activity on your iPhone up to date. It never receives chat titles or content, and it stores nothing.</p>
+<p>AgentJump is a Mac app and a companion iPhone app. We do not sell or share any personal data. There is no analytics, advertising, tracking, or crash reporting. We run two small servers. One keeps the Live Activity on your iPhone up to date. It never receives chat titles or content, and it stores nothing. The other remembers your plan. It stores an anonymous ID and its subscription status and nothing else, as described under “Plans and subscriptions” below.</p>
 <h2>iPhone app</h2>
 <ul>
-<li><b>No data collection.</b> The app has no account, and we keep no information about you or your chats.</li>
+<li><b>No account.</b> You never sign up or sign in. Apart from the anonymous ID and subscription status described under “Plans and subscriptions”, we keep no information about you or your chats.</li>
 <li><b>iCloud.</b> The board (chat titles, project names, status, and usage limits) is written by your Mac to <i>your own</i> iCloud private database (CloudKit) and read by your iPhone. Only your Apple Account can access it. Notifications are delivered through iCloud.</li>
 <li><b>Live Activity updates.</b> When a chat starts or stops waiting on you, your Mac asks Apple, through our relay server, to update the Live Activity on your iPhone. It sends only the Live Activity’s push token, how many chats are waiting, whether each one needs approval or a decision, when it started waiting, and a code that does not reveal which chat it is. Titles, project names, and chat content are never sent. Your iPhone gets the titles from your own iCloud. The server is hosted on Cloudflare. It passes the request on to Apple and keeps no copy or log. To turn this off, choose “Notification only” in the iPhone app’s settings.</li>
 <li><b>Local network.</b> When your iPhone and Mac are on the same Wi-Fi, the app connects directly to your Mac for instant updates, opening chats, and answering permission requests. These messages are encrypted and signed with a key created by your Mac and shared only through your iCloud. By default, permission requests are never stored on the iPhone or in iCloud. If you turn on answering away from your Mac’s Wi-Fi (off by default), pending requests are kept encrypted in your own iCloud and deleted once they are answered or withdrawn.</li>
@@ -93,11 +93,21 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <li>Settings and logs stay on your Mac. You can export diagnostics yourself from the Help menu.</li>
 </ul>
 <p>The full, detailed list is in Chinese, on the <a href="../privacy.html">Chinese version of this page</a>.</p>
+<h2>Plans and subscriptions</h2>
+<p>This section covers what AgentJump does for the free plan, the trial, and subscriptions. It applies to both the Mac app and the iPhone app, in addition to everything listed above.</p>
+<ul>
+<li><b>Plan server.</b> To remember your plan (trial, subscription, or early user), the app sends an anonymous ID to our plan server, which is hosted on Cloudflare. The ID is a one-way hash (SHA-256) derived from your iCloud account’s identifier. Every Mac and iPhone on the same iCloud account gets the same ID, which is why they unlock together. The ID can’t be turned back into your iCloud account and doesn’t reveal who you are. If your Mac isn’t signed in to iCloud, a random ID created on that Mac is used instead.</li>
+<li><b>What the server stores.</b> Only that ID, when it first appeared (your trial starts then), whether you’re an early user, and your subscription status: which plan, when it ends, and the reference Paddle or Apple gave the subscription, which is needed to check its status and to open the page where you manage it. No name, no email address, no payment details, and no request logs.</li>
+<li><b>Subscribing on the website.</b> Paddle handles the payment and is the Merchant of Record for the order. The email address, payment method, and billing details you enter at checkout go straight to Paddle. Only Paddle holds your payment details, and we never see your card number. Paddle’s seller dashboard shows us the order (email address, country, and amount) so we can help with billing questions and refunds. We don’t copy any of it to our own server. The upgrade page gives Paddle only the anonymous ID, so Paddle can tell the plan server which ID subscribed. The ID travels in the part of the address after the #, which browsers don’t send to the website’s host. The upgrade page loads Paddle’s checkout script from Paddle. No other page on this website loads anything from a third party. See <a href="https://www.paddle.com/legal/privacy">Paddle’s privacy policy</a>.</li>
+<li><b>Subscribing on iPhone.</b> Apple’s In-App Purchase handles it. The app sends the plan server the transaction ID that Apple issues, and the server asks Apple for the subscription’s status. We never receive your Apple Account or your payment details.</li>
+<li><b>Not used for tracking.</b> The ID is used only to unlock features. It isn’t combined with other data or used for advertising.</li>
+</ul>
 <h2>Contact</h2>
 <p>Questions: <a href="mailto:bball0205@gmail.com?subject=AgentJump">bball0205@gmail.com</a>.</p>
 </div></section>
 <footer><div class="wrap">
 <span>© 2026 AgentJump · AgentJump is an independent tool and is not affiliated with Anthropic, OpenAI, or Google. Claude, Codex, and Antigravity are trademarks of their respective owners.</span>
+<span><a href="./#pricing">Pricing</a> · <a href="./terms/">Terms</a> · <a href="./refund/">Refunds</a> · <a href="./privacy.html">Privacy</a> · <a href="mailto:bball0205@gmail.com?subject=AgentJump">Support</a></span>
 <span><a href="../privacy.html" lang="zh-Hant">繁體中文</a> · <a href="../en/privacy.html" lang="en">English</a> · <a href="../ja/privacy.html" lang="ja">日本語</a> · <a href="../ko/privacy.html" lang="ko">한국어</a> · <a href="../de/privacy.html" lang="de">Deutsch</a> · <a href="../fr/privacy.html" lang="fr">Français</a> · <a href="../es/privacy.html" lang="es">Español</a> · <a href="../pt-br/privacy.html" lang="pt-BR">Português</a> · <a href="../zh-hans/privacy.html" lang="zh-Hans">简体中文</a></span>
 </div></footer>
 </body>

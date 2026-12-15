@@ -77,10 +77,10 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 </div></nav>
 <section><div class="wrap doc"><h1>プライバシーポリシー</h1>
 <p>最終更新：2026年12月</p>
-<p>AgentJumpは、Macアプリと、それと一緒に使うiPhoneアプリです。個人データの収集、販売、共有は一切行いません。分析、広告、トラッキング、クラッシュレポートの送信もありません。開発者が運営するサーバは、iPhoneの常時表示をすぐに更新するための中継サーバだけです。セッションのタイトルや会話の内容は受け取らず、何も保存しません。</p>
+<p>AgentJumpは、Macアプリと、それと一緒に使うiPhoneアプリです。個人データの販売や共有は一切行いません。分析、広告、トラッキング、クラッシュレポートの送信もありません。開発者が運営するサーバは2つだけです。1つは、iPhoneの常時表示をすぐに更新するための中継サーバで、セッションのタイトルや会話の内容は受け取らず、何も保存しません。もう1つは、プランを記憶するためのプランサーバで、保存するのは匿名IDとそのサブスクリプションの状態だけです。詳しくは、下の「プランとサブスクリプション」で説明します。</p>
 <h2>iPhoneアプリ</h2>
 <ul>
-<li><b>データ収集なし。</b>アカウントはなく、お使いの方やセッションに関する情報を開発者が保存することはありません。</li>
+<li><b>アカウント不要。</b>アカウントの登録もログインも必要ありません。「プランとサブスクリプション」で説明する匿名IDとサブスクリプションの状態を除き、お使いの方やセッションに関する情報を開発者が保存することはありません。</li>
 <li><b>iCloud。</b>ボードの内容（セッションのタイトル、プロジェクト名、状態、使用枠）は、Macが<i>ご自身の</i>iCloudのプライベートデータベース（CloudKit）に書き込み、iPhoneが読み取ります。アクセスできるのはご自身のApple Accountだけです。通知もiCloudを通じて届きます。</li>
 <li><b>常時表示の即時更新。</b>対応待ちのセッションが増減すると、Macが開発者の中継サーバを通じて、iPhoneの常時表示（Dynamic Islandとロック画面）の更新をAppleに依頼します。送信するのは、常時表示用のプッシュトークン、対応待ちの件数、それぞれが承認待ちか回答待ちか、待ち始めた時刻、どのセッションかは判別できない符号だけです。タイトル、プロジェクト名、会話の内容は送信しません。タイトルはiPhoneがご自身のiCloudから読み取ります。中継サーバはCloudflare上にあり、Appleに転送したあと、内容も記録も残しません。iPhoneアプリの設定で「通知のみ」を選ぶと、送信されなくなります。</li>
 <li><b>ローカルネットワーク。</b>iPhoneとMacが同じWi-Fiに接続しているときは、Macに直接接続し、ボードの即時更新、セッションを開く操作、許可リクエストへの回答を行います。通信は、Macが作成し、ご自身のiCloudを通じてのみ共有される鍵で暗号化・署名されます。初期設定では、許可リクエストがiPhoneやiCloudに保存されることはありません。「別のネットワークからでも答える」をオンにした場合（初期設定はオフ）は、未回答のリクエストが暗号化された状態でご自身のiCloudに保存され、回答または取り下げの後に削除されます。</li>
@@ -93,11 +93,21 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <li>設定とログはMacに保存されます。診断情報は、「ヘルプ」メニューからご自身で書き出せます。</li>
 </ul>
 <p>より詳しい一覧（中国語）は、<a href="../privacy.html">このページの中国語版</a>に掲載しています。</p>
+<h2>プランとサブスクリプション</h2>
+<p>ここでは、無料版、トライアル、サブスクリプションのためにAgentJumpが行うことを説明します。MacアプリとiPhoneアプリの両方に当てはまり、ここまでに挙げた内容に加わるものです。</p>
+<ul>
+<li><b>プランサーバ。</b>プラン（トライアル、サブスクリプション、初期からのユーザ）を記憶するため、アプリは匿名IDを開発者のプランサーバに送信します。プランサーバはCloudflare上にあります。このIDは、iCloudアカウントの識別子から算出した一方向ハッシュ（SHA-256）です。同じiCloudアカウントのMacとiPhoneでは同じIDになるため、一緒にアンロックされます。IDからiCloudアカウントを割り出すことはできず、個人を特定することもできません。MacがiCloudにサインインしていない場合は、そのMacで作成したランダムなIDを代わりに使います。</li>
+<li><b>サーバに保存される情報。</b>保存されるのは、このID、IDが最初に確認された日時（トライアルはこの時点から始まります）、初期からのユーザかどうか、そしてサブスクリプションの状態だけです。サブスクリプションの状態とは、プランの種類、有効期限、PaddleまたはAppleがそのサブスクリプションに割り当てた参照番号のことで、参照番号は状態の確認と管理ページの表示に必要です。名前、メールアドレス、支払い情報は保存せず、リクエストのログも残しません。</li>
+<li><b>Webサイトでの登録。</b>支払いはPaddleが処理し、Paddleがその注文の販売者（Merchant of Record）となります。購入手続きの画面で入力したメールアドレス、支払い方法、請求先情報は、Paddleに直接送られます。支払い情報を保持するのはPaddleだけで、開発者がカード番号を見ることはありません。請求に関するお問い合わせや返金に対応できるよう、開発者はPaddleの管理画面で注文の情報（メールアドレス、国、金額）を確認できます。これらの情報を開発者のサーバにコピーすることはありません。AgentJump Proの登録ページがPaddleに渡すのは匿名IDだけで、これによってPaddleは、どのIDが登録したかをプランサーバに通知できます。IDはURLの「#」より後ろの部分に入っており、この部分はブラウザからWebサイトのホストには送信されません。登録ページは、Paddleの購入手続き用スクリプトをPaddleから読み込みます。このWebサイトのほかのページが、第三者から何かを読み込むことはありません。詳しくは、<a href="https://www.paddle.com/legal/privacy">Paddleのプライバシーポリシー</a>をご覧ください。</li>
+<li><b>iPhoneでの登録。</b>Appleのアプリ内課金で処理されます。アプリは、Appleが発行したトランザクションIDをプランサーバに送信し、プランサーバがAppleにサブスクリプションの状態を問い合わせます。開発者が、お使いのApple Accountや支払い情報を受け取ることはありません。</li>
+<li><b>トラッキングには使いません。</b>IDは機能のアンロックにだけ使います。ほかのデータと組み合わせることも、広告に使うこともありません。</li>
+</ul>
 <h2>お問い合わせ</h2>
 <p>ご質問は<a href="mailto:bball0205@gmail.com?subject=AgentJump">bball0205@gmail.com</a>までお寄せください。</p>
 </div></section>
 <footer><div class="wrap">
 <span>© 2026 AgentJump · AgentJumpは独自に開発されたツールであり、Anthropic、OpenAI、Googleとの提携関係はありません。Claude、Codex、Antigravityは各社の商標です。</span>
+<span><a href="./#pricing">料金</a> · <a href="./terms/">利用規約</a> · <a href="./refund/">返金ポリシー</a> · <a href="./privacy.html">プライバシー</a> · <a href="mailto:bball0205@gmail.com?subject=AgentJump">お問い合わせ</a></span>
 <span><a href="../privacy.html" lang="zh-Hant">繁體中文</a> · <a href="../en/privacy.html" lang="en">English</a> · <a href="../ja/privacy.html" lang="ja">日本語</a> · <a href="../ko/privacy.html" lang="ko">한국어</a> · <a href="../de/privacy.html" lang="de">Deutsch</a> · <a href="../fr/privacy.html" lang="fr">Français</a> · <a href="../es/privacy.html" lang="es">Español</a> · <a href="../pt-br/privacy.html" lang="pt-BR">Português</a> · <a href="../zh-hans/privacy.html" lang="zh-Hans">简体中文</a></span>
 </div></footer>
 </body>
