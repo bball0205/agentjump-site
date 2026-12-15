@@ -91,7 +91,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <p>AgentJump 在你的 Mac 上執行，沒有任何分析、追蹤或當機回報。除了記住方案用的方案伺服器（見「訂閱方案」），我們只有一台轉送伺服器，用來即時更新 iPhone 上的常駐顯示（見「會連到網路的情況」），它收不到對話標題和內容，也不保存資料。</p>
 <h3>讀取哪些資料（只在本機）</h3>
 <ul>
-<li><strong>ChatGPT 網頁版（實驗功能）</strong>。瀏覽器偵測預設關閉。開啟後，AgentJump 會透過 macOS「自動化」比對 Safari 和 Google Chrome 中開著的分頁網址。Safari 可能包含私密瀏覽分頁，Chrome 會略過無痕視窗。AgentJump 只用 ChatGPT 對話的標題與識別碼顯示卡片及切回分頁。這些資料只在這台 Mac 上處理，不會同步到 iPhone。AgentJump 不會讀取分頁中的訊息或登入憑證。分頁網址、標題與識別碼只在記憶體中處理。關閉偵測就會清掉清單，瀏覽器分頁會保留。</li>
+<li><strong>ChatGPT 網頁版（實驗功能）</strong>。瀏覽器偵測預設關閉。開啟後，AgentJump 會透過 macOS「自動化」比對 Safari 和 Google Chrome 中開著的分頁網址，用 ChatGPT 對話的標題與識別碼顯示卡片及切回分頁。Safari 可能包含私密瀏覽分頁，Chrome 會略過無痕視窗。若已允許「輔助使用」，AgentJump 也會查看各視窗目前顯示的 ChatGPT 分頁上的介面控制項，辨認模型與回答狀態。這些資料只在這台 Mac 的記憶體中處理，不會同步到 iPhone。AgentJump 不會讀取訊息內容或登入憑證。關閉偵測就會清掉清單，瀏覽器分頁會保留。</li>
 <li><strong>Claude 桌面 App 的工作階段紀錄</strong>（<code>~/Library/Application Support/Claude/claude-code-sessions</code>）：標題、專案資料夾、建立與活動時間、狀態。</li>
 <li><strong>Claude 桌面 App 記錄的上下文上限</strong>（<code>~/Library/Application Support/Claude/Local Storage</code>）：只讀取「每個對話的上下文上限」這一項，用來算出和 Claude 相同的百分比；不使用裡面的其他資料。</li>
 <li><strong>Claude Code 的即時狀態</strong>（<code>~/.claude/sessions</code>）與<strong>對話紀錄</strong>（<code>~/.claude/projects</code>）：用來判斷狀態、計算對話長度、快取剩餘時間與用量。對話內容不會被顯示或傳出。</li>
