@@ -33,6 +33,9 @@
   // 膠囊的字和 App 相同：要你授權的寫「需要授權」，其他就是狀態名稱
   const label = (r) => (r.phase === 'block' ? I.auth : I.phase[r.phase]);
   const count = (p) => rows.filter((r) => r.phase === p).length;
+  // 卡片依狀態上色；「待決策」設為待命的（asked）是紫灰色，排在灰色待命的上面，和 App 一樣
+  const tone = (n, r) => { n.dataset.p = r.phase; n.toggleAttribute('data-q', r.phase === 'idle' && !!r.asked); };
+  const askedFirst = (a, b) => !!b.asked - !!a.asked;
   const ask = (r) => r.asks[r.cmd % r.asks.length];
   const note = (r, lines) => { r.log = [...r.log, ...lines].slice(-16); };
   function set(r, phase, extra) { Object.assign(r, { phase, at: Date.now(), then: '', mine: false, off: false, asked: false }, extra); emit(); }
@@ -122,7 +125,7 @@
     let last = '';
     const draw = () => {
       if (last !== r.phase) sy.innerHTML = SYM[r.phase];
-      box.dataset.p = r.phase; sx.textContent = label(r); tm.textContent = (r.phase === 'work' ? I.sent : I.stopped).replace('#', clock(r.at));
+      tone(box, r); sx.textContent = label(r); tm.textContent = (r.phase === 'work' ? I.sent : I.stopped).replace('#', clock(r.at));
       const tap = canTap(r); st.classList.toggle('tap', tap); st.title = !tap ? '' : r.phase === 'idle' ? I.tap.off : I.tap.idle; sb(tap);
       nx.hidden = !tap; if (tap) { const to = r.phase === 'idle' ? 'off' : 'idle'; if (nx.dataset.to !== to) { nx.dataset.to = to; ny.innerHTML = SYM[to]; nt.textContent = to === 'off' ? I.ask.yes : I.phase.idle; } }
       const can = r.phase === 'block'; box.classList.toggle('can', can); no.disabled = yes.disabled = !can; inner.inert = !can;
@@ -132,8 +135,8 @@
     };
     subs.push(draw); draw(); return box;
   }
-  // 看板上的順序：待命的排到最下面（新的在前），其他照原本的順序；從狀態板移除的不放
-  const onBoard = () => rows.filter((r) => !r.off).sort((a, b) => (a.phase === 'idle') - (b.phase === 'idle') || (a.phase === 'idle' ? b.at - a.at : 0));
+  // 看板上的順序：待命的排到最下面（還沒回答的在上面，再來新的在前），其他照原本的順序；從狀態板移除的不放
+  const onBoard = () => rows.filter((r) => !r.off).sort((a, b) => (a.phase === 'idle') - (b.phase === 'idle') || (a.phase === 'idle' ? askedFirst(a, b) || b.at - a.at : 0));
   [$('rows'), $('notchRows')].forEach((list) => { const m = new Map(rows.map((r) => [r, rowView(r)])), lay = () => reorder(list, onBoard().map((r) => m.get(r))); list.dataset.none = I.none; subs.push(lay); lay(); });
   const auras = [...document.querySelectorAll('.aura i')];
   subs.push(() => document.querySelectorAll('[data-cn]').forEach((n) => { const c = count(n.dataset.cn); n.textContent = c; n.parentNode.hidden = !c; }));
@@ -144,7 +147,7 @@
     });
     // 瀏海背後的光：永遠是現在最急的那個狀態
     const top = ['block', 'ask', 'work', 'done'].find(count); auras.forEach((a) => a.classList.toggle('on', a.dataset.c === top));
-    document.querySelectorAll('.place').forEach((p) => { const r = byId[p.dataset.row]; p.dataset.p = r.phase; p.querySelector('em').textContent = label(r); });
+    document.querySelectorAll('.place').forEach((p) => { const r = byId[p.dataset.row]; tone(p, r); p.querySelector('em').textContent = label(r); });
   });
   emit();
 
@@ -641,14 +644,14 @@
     if (r.ctx) { const c = el('span', 'ctx', r.ctx + '%'), k = el('span', 'cache' + (r.cache <= 10 ? ' low' : '')); c.style.setProperty('--p', r.ctx); k.innerHTML = svg(BOLT); k.append(H_.min.replace('#', r.cache)); m.append(c, k); }
     st.append(sy, sx); b.append(st, tm, chip); card.append(el('i', 'sheen'), t, m, b); box.append(card);
     // 點膠囊和 Mac 一樣；做完用底下的提示說一聲
-    const told = (did) => toast(fill(did === 'idle' ? H_.idled : H_.removed, { t: r.title }));
+    const told = (did) => toast(fill(did === 'idle' ? (r.asked ? H_.idled_ask : H_.idled) : H_.removed, { t: r.title }));
     card.addEventListener('click', (e) => { if (!(onPill(e, st) && tapStatus(r, phoneAsk, told))) tapCard(r, card); }); const sb = statusButton(r, box, phoneAsk, told);
     const ap = el('div', 'pap'), inner = el('div'), q = el('div', 'pq'), cmd = el('code'), say = (ok) => { answer(r, ok); toast(ok ? H_.allowed : H_.denied); };
     q.append(cmd, button(I.deny, 'no', () => say(false)), button(I.allow, 'yes', () => say(true))); inner.append(q); ap.append(inner); box.append(ap);
     let last = '', mode = null;
     const draw = () => {
       if (last !== r.phase) sy.innerHTML = SYM[r.phase];
-      card.dataset.p = r.phase; st.classList.toggle('tap', canTap(r)); sb(canTap(r)); sx.textContent = r.phase === 'block' ? H_.auth : I.phase[r.phase]; tm.textContent = (r.phase === 'work' ? H_.sent : H_.stopped).replace('#', clock(r.at));
+      tone(card, r); st.classList.toggle('tap', canTap(r)); sb(canTap(r)); sx.textContent = r.phase === 'block' ? H_.auth : I.phase[r.phase]; tm.textContent = (r.phase === 'work' ? H_.sent : H_.stopped).replace('#', clock(r.at));
       if (mode !== toMac) { mode = toMac; chip.innerHTML = toMac ? DESK : direct(r) ? GO : INFO; chip.append(chipText(r)); chip.className = 'chip' + (toMac ? ' tomac' : direct(r) ? '' : ' weak'); }
       const can = r.phase === 'block'; box.classList.toggle('can', can); inner.inert = !can; if (can) { cmd.textContent = ''; cmd.append(el('b', '', 'Bash'), '  ' + ask(r).c); }
       if (last && last !== r.phase && !reduced) card.animate([{ filter: 'brightness(1.7)' }, { filter: 'none' }], { duration: 700, easing: 'ease-out' });
@@ -656,8 +659,8 @@
     };
     subs.push(draw); draw(); r.item = box; r.card = card; return box;
   }
-  // 排序和 App 的預設一樣：需要確認、待決策、作業中、完成，待命最後；同一種狀態新的在前
-  const RANK = ['block', 'ask', 'work', 'done', 'idle'], sorted = () => rows.filter((r) => !r.off).sort((a, b) => RANK.indexOf(a.phase) - RANK.indexOf(b.phase) || b.at - a.at);
+  // 排序和 App 的預設一樣：需要確認、待決策、作業中、完成，待命最後（還沒回答的在上面）；同一種狀態新的在前
+  const RANK = ['block', 'ask', 'work', 'done', 'idle'], sorted = () => rows.filter((r) => !r.off).sort((a, b) => RANK.indexOf(a.phase) - RANK.indexOf(b.phase) || askedFirst(a, b) || b.at - a.at);
   const pRows = $('phoneRows'); pRows.dataset.none = I.none; rows.forEach(phoneRow);
   const order = () => reorder(pRows, sorted().map((r) => r.item), $('pList')); order();
   function toast(text) { const n = $('pToast'); n.textContent = text; n.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => n.classList.remove('on'), 2800); }
