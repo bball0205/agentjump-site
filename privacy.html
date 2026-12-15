@@ -92,6 +92,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <h3>讀取哪些資料（只在本機）</h3>
 <ul>
 <li><strong>ChatGPT 網頁版（實驗功能）</strong>。瀏覽器偵測預設關閉。開啟後，AgentJump 會透過 macOS「自動化」比對 Safari 和 Google Chrome 中開著的分頁網址，用 ChatGPT 對話的標題與識別碼顯示卡片及切回分頁。Safari 可能包含私密瀏覽分頁，Chrome 會略過無痕視窗。若已允許「輔助使用」，AgentJump 也會查看各視窗目前顯示的 ChatGPT 分頁上的介面控制項，辨認模型與回答狀態。這些資料只在這台 Mac 的記憶體中處理，不會同步到 iPhone。AgentJump 不會讀取訊息內容或登入憑證。關閉偵測就會清掉清單，瀏覽器分頁會保留。</li>
+<li><strong>Chrome 擴充功能（選用）</strong>。啟用 Chrome 背景偵測後，AgentJump 擴充功能只會在 chatgpt.com 的一般分頁查看輸入區按鈕和模型選單，透過本機連線將對話識別碼、回答狀態與模型傳給這台 Mac 上的 AgentJump。關閉背景偵測就會停止傳送並清除背景資料。這些資料只留在記憶體中，不會寫入檔案或傳到網路。</li>
 <li><strong>Claude 桌面 App 的工作階段紀錄</strong>（<code>~/Library/Application Support/Claude/claude-code-sessions</code>）：標題、專案資料夾、建立與活動時間、狀態。</li>
 <li><strong>Claude 桌面 App 記錄的上下文上限</strong>（<code>~/Library/Application Support/Claude/Local Storage</code>）：只讀取「每個對話的上下文上限」這一項，用來算出和 Claude 相同的百分比；不使用裡面的其他資料。</li>
 <li><strong>Claude Code 的即時狀態</strong>（<code>~/.claude/sessions</code>）與<strong>對話紀錄</strong>（<code>~/.claude/projects</code>）：用來判斷狀態、計算對話長度、快取剩餘時間與用量。對話內容不會被顯示或傳出。</li>
@@ -112,6 +113,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <ul>
 <li><strong>ssh 遠端</strong>：用你自己的 ssh 設定連到你在 Claude 桌面 App 裡設定的主機，讀 <code>~/.claude/sessions</code>；手機在那台主機開的對話，另外從 <code>~/.claude/projects</code> 讀標題或第一則提問，當作狀態板上的標題。可在設定裡關閉。</li>
 <li><strong>Codex SSH 主機</strong>：狀態板會透過你既有的 SSH 設定，將 App 隨附的 Python 查詢程式送到已設定的 Codex 主機執行，讀取該帳號的對話識別碼、標題、專案路徑、活動時間與回合狀態，並在主機上檢查工作階段紀錄是否有尚未回答的提問卡（只傳回是或否）。這些資料傳回你的 Mac，供狀態板、通知與 Widget 使用。程式由 SSH 的標準輸入送入，無須安裝遠端服務。Claude 桌面 App 裡設定的 Windows 主機也會以同樣方式讀取 Codex 對話，改用隨附的 PowerShell 程式，另外會讀取那台電腦的 Codex Remote Control 環境識別碼，存在這台 Mac 上，用來開啟對應的對話。可在「設定 › 遠端與程序」關閉 SSH 監看。</li>
+<li><strong>SSH 主機的即時更新</strong>：狀態板執行時，會在有對話的主機上透過 SSH 執行一小段查看程式，讀 <code>~/.claude/sessions</code> 的狀態，以及 Codex 對話檔新增的部分，只用來找一輪開始、結束和提問的標記。它只送回「Claude 有變化」「Codex 有變化」，不傳回檔案內容，不寫入檔案，連線結束後就跟著結束。</li>
 <li><strong>Codex SSH 專案捷徑</strong>：點開捷徑時，狀態板使用已設定的 SSH 連線，在對應的專案資料夾建立空白 Codex 對話，再用回傳的對話識別碼開啟桌面 App。</li>
 <li><strong>claude.ai 方案額度</strong>：偵測到有組織代碼的 Claude 訂閱帳號時，狀態板可能會連到 claude.ai 查詢同一組織的訂閱方案與額度。顯示帳號的線上額度需要登入。登入狀態存在 macOS 的網頁資料中，可在設定中登出清除。</li>
 <li><strong>iPhone 常駐顯示的即時更新</strong>（開了 iPhone 同步、手機也選了「通知＋常駐」才有）：需要確認或待決策的對話有增減時，狀態板會送一則請求到我們架在 Cloudflare 的轉送伺服器，由它轉給 Apple 的推播服務更新手機上的卡片。內容只有這張卡片的推播代碼（由 iPhone 寫在你自己的 iCloud）、對話數量、各自的狀態與開始等待的時間，以及用你 iCloud 裡的金鑰算出來、看不出是哪個對話的代號。標題、專案名稱和對話內容不會送出。伺服器轉送後不保留內容，也不留紀錄。連不上時，改由你自己的 iCloud 更新，只是比較慢。</li>
@@ -132,6 +134,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <li>紀錄檔：<code>~/Library/Logs/AgentJump/agentjump.log</code></li>
 <li>價格設定檔：<code>~/Library/Application Support/AgentJump/prices.json</code></li>
 <li>專案清單：<code>~/Library/Application Support/AgentJump/projects.json</code></li>
+<li>Chrome 背景偵測（選用）會將擴充功能放在 <code>~/Library/Application Support/AgentJump/ChromeExtension</code>，並在 <code>~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.bb.agentjump.chrome.json</code> 登記與 Mac App 通訊的程式。這兩處都不保存對話資料。</li>
 <li>桌面小工具的快照：App Group 容器裡的 <code>status.json</code></li>
 </ul>
 <p>診斷匯出包含版本、權限、來源狀態與筆數。原始紀錄檔獨立保存在這台 Mac，可能包含操作過的 Claude 對話標題與專案名稱。</p><h2>訂閱方案（AgentJump Pro）</h2><p>這一段說明 AgentJump 為了免費版、試用與訂閱多做的事，Mac App 與 iPhone App 都適用。</p>
