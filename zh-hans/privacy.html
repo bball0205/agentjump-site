@@ -81,7 +81,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <h2>iPhone App</h2>
 <ul>
 <li><b>没有账号系统。</b>不用注册，也不用登录。除了“方案与订阅”中说明的匿名代码和订阅状态，我们不会保存任何关于你或你的对话的信息。</li>
-<li><b>iCloud。</b>看板内容（对话标题、项目名称、状态和用量额度）由你的 Mac 写入<i>你自己的</i> iCloud 私有数据库（CloudKit），再由 iPhone 读取。只有你的 Apple 账户可以访问。通知通过 iCloud 推送。</li>
+<li><b>iCloud。</b>看板内容（对话与任务的标题，包括桌面 App 和浏览器里的，以及项目名称、状态和用量额度）由你的 Mac 写入<i>你自己的</i> iCloud 私有数据库（CloudKit），再由 iPhone 读取。只有你的 Apple 账户可以访问。通知通过 iCloud 推送。</li>
 <li><b>常驻显示的即时更新。</b>等你处理的对话有增减时，你的 Mac 会通过我们的转发服务器，请 Apple 更新 iPhone 灵动岛和锁定屏幕上的常驻显示。发送的内容只有：常驻显示的推送令牌、有几个对话在等你、各自是待确认还是待回复、从什么时候开始等，以及看不出是哪个对话的代号。标题、项目名称和对话内容都不会发送，标题由 iPhone 从你自己的 iCloud 读取。服务器架设在 Cloudflare 上，转发给 Apple 之后不保留内容，也不留日志。在 iPhone App 的设置里选择“仅通知”，就不会再发送。</li>
 <li><b>本地网络。</b>iPhone 和 Mac 在同一个 Wi-Fi 时，App 会直接连接你的 Mac，用于即时更新、打开对话和回答授权请求。这些消息经过加密和签名，密钥由你的 Mac 生成，只通过你的 iCloud 共享。默认情况下，授权请求不会保存在 iPhone 或 iCloud 上。如果你打开“不在同一个 Wi‑Fi 时也可以回答”（默认关闭），待处理的请求会加密保存在你自己的 iCloud 里，回答或撤回后即删除。</li>
 <li><b>权限。</b>通知和本地网络权限都是可选的。即使拒绝，App 仍会通过 iCloud 显示看板。</li>
@@ -89,11 +89,11 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <h2>Mac App</h2>
 <ul>
 <li>仅在你的 Mac 上读取 Claude Code、Codex 和 Antigravity 的会话记录，用来显示状态、标题、上下文长度、缓存时间和用量。对话内容不会显示，也不会上传。</li>
-<li>Claude、ChatGPT 和 Gemini 桌面 App 中聊天与任务（包括 Cowork 和 Work）的标题和状态。默认开启，可在“设置 › 高级”中关闭。对于 Claude，AgentJump 通过“辅助功能”权限读取边栏中的聊天标题、链接和状态文字，并查看是否出现停止按钮、权限请求或选项提问。对于 ChatGPT，AgentJump 从 App 存在这台 Mac 上的聊天目录（<code>~/.codex/sqlite/codex.db</code>）读取标题、ID、时间和未读状态；如果已授予“辅助功能”权限，还会读取边栏中的状态文字，并查看打开的对话中是否出现停止按钮、选项提问或批准请求。对于 Gemini，AgentJump 通过“辅助功能”权限读取边栏中当前显示的对话标题、ID 和状态文字，以及窗口标题，并查看是否出现停止按钮或选项提问。卡片只保存在这台 Mac 的内存中，不会同步到 iPhone。不会读取消息内容或登录信息。</li>
-<li>浏览器检测默认关闭。开启后，AgentJump 会通过 macOS 的“自动化”功能比对 Safari 和 Google Chrome 中已打开的标签页网址，使用 ChatGPT、Claude、Gemini 和 Muse 对话的标题和 ID 显示卡片和切换标签页。Safari 的无痕浏览标签页也可能包含在内，Chrome 的无痕窗口会被跳过。如果已授予“辅助功能”权限，AgentJump 还会查看各窗口当前显示的 ChatGPT 标签页中的控件，识别模型和回复状态。这些信息只在这台 Mac 的内存中处理，不会同步到 iPhone。AgentJump 不会读取消息内容或登录凭据。</li>
+<li>Claude、ChatGPT 和 Gemini 桌面 App 中聊天与任务（包括 Cowork 和 Work）的标题和状态。默认开启，可在“设置 › 高级”中关闭。对于 Claude，AgentJump 通过“辅助功能”权限读取边栏中的聊天标题、链接和状态文字，并查看是否出现停止按钮、权限请求或选项提问。对于 ChatGPT，AgentJump 从 App 存在这台 Mac 上的聊天目录（<code>~/.codex/sqlite/codex.db</code>）读取标题、ID、时间和未读状态；如果已授予“辅助功能”权限，还会读取边栏中的状态文字，并查看打开的对话中是否出现停止按钮、选项提问或批准请求。对于 Gemini，AgentJump 通过“辅助功能”权限读取边栏中当前显示的对话标题、ID 和状态文字，以及窗口标题，并查看是否出现停止按钮或选项提问。卡片保留在这台 Mac 的内存中。开启“同步到 iPhone”时，标题、ID 和状态也会保存到你自己的 iCloud，供你的 iPhone 显示。不会读取消息内容或登录信息。</li>
+<li>浏览器检测默认关闭。开启后，AgentJump 会通过 macOS 的“自动化”功能比对 Safari 和 Google Chrome 中已打开的标签页网址，使用 ChatGPT、Claude、Gemini 和 Muse 对话的标题和 ID 显示卡片和切换标签页。Safari 的无痕浏览标签页也可能包含在内，Chrome 的无痕窗口会被跳过。如果已授予“辅助功能”权限，AgentJump 还会查看各窗口当前显示的 ChatGPT 标签页中的控件，识别模型和回复状态。这些信息在这台 Mac 的内存中处理。开启“同步到 iPhone”时，标题、ID、模型和状态也会保存到你自己的 iCloud，供你的 iPhone 显示卡片。AgentJump 不会读取消息内容或登录凭据。</li>
 <li>关闭标签页后，AgentJump 会在这台 Mac 的内存中保留对话 ID、标题、模型和上次确认的状态，直到卡片被移除、你关闭浏览器检测或退出 AgentJump。这也可能包括 Safari 无痕浏览标签页。点按卡片标题会直接打开对话，不再询问。浏览器可能使用其他账号或普通窗口，网址也可能存入浏览记录。为了回到原窗口，Chrome 扩展程序会在内存中保留最近 256 组对话和窗口的标识符。开启最小化窗口跟踪后，未完成的对话也会自动重新打开。开启这项可选功能后，扩展程序会用同一个 Chrome 个人资料，在最小化窗口中加载未结束的对话，必要时重试，最多跟踪 30 分钟。你也可以手动将原标签页移到最小化窗口中。确认完成后，跟踪标签页会自动关闭。这可能会留下浏览记录或将回复标为已读。Muse 会先在后台加载，再最小化到程序坞，期间窗口可能会短暂显示。</li>
-<li>AgentJump 扩展程序仅在 chatgpt.com、claude.ai、gemini.google.com 和 muse.ai 的普通标签页中运行。它使用 Chrome 的 scripting 权限，自动将内置检测脚本加载到已打开的标签页中，不会刷新网页或改动草稿。开启后台检测后，扩展程序会查看输入框内的按钮、模型菜单和网站提供的对话状态。它会通过本地连接将所跟踪对话的 ID、标题、状态和模型，以及支持的标签页数和已连接的标签页数发送给 AgentJump。扩展程序不读取消息、草稿或登录信息。这些数据仅在这台 Mac 的内存中处理。关闭后台检测后，扩展程序会停止发送数据，AgentJump 会清除后台检测数据。</li>
-<li>Muse 桌面版任务检测默认关闭。开启后，AgentJump 通过 macOS 的“辅助功能”从动态列表的条目标签中提取标题和时间，并根据按钮状态判断进度。条目标签可能包含摘要，AgentJump 不会保存摘要，也不读取对话正文或草稿。卡片仅保留在这台 Mac 的内存中，关闭检测后即清除。</li>
+<li>AgentJump 扩展程序仅在 chatgpt.com、claude.ai、gemini.google.com 和 muse.ai 的普通标签页中运行。它使用 Chrome 的 scripting 权限，自动将内置检测脚本加载到已打开的标签页中，不会刷新网页或改动草稿。开启后台检测后，扩展程序会查看输入框内的按钮、模型菜单和网站提供的对话状态。它会通过本地连接将所跟踪对话的 ID、标题、状态和模型，以及支持的标签页数和已连接的标签页数发送给 AgentJump。扩展程序不读取消息、草稿或登录信息。这些数据在这台 Mac 的内存中处理。关闭后台检测后，扩展程序会停止发送数据，AgentJump 会清除后台检测数据。</li>
+<li>Muse 桌面版任务检测默认关闭。开启后，AgentJump 通过 macOS 的“辅助功能”从动态列表的条目标签中提取标题和时间，并根据按钮状态判断进度。条目标签可能包含摘要，AgentJump 不会保存摘要，也不读取对话正文或草稿。卡片保留在这台 Mac 的内存中，关闭检测后即清除。</li>
 <li>在扩展程序的说明页点按“同意并开始”之前，扩展程序不会读取任何数据。Chrome 只会保存这项选择。要撤回同意，请在其他网站上点按扩展程序图标，然后选择“撤回同意”，读取会立即停止。扩展程序对通过 Google API 获得的信息的使用，遵守 <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use">Chrome 应用商店用户数据政策</a>，包括其中的“有限使用”（Limited Use）要求。我们不会出售这些数据，不会将其用于广告或信用评估，也不会让任何人查看。</li>
 <li>Chrome 扩展程序会从 Muse 首页的动态列表中读取任务标题、标识符、时间和状态。它只将标题、标识符的哈希值、时间和状态传给本机上的 AgentJump，不读取任务摘要或消息内容。收起列表后，卡片保留上次确认的状态。</li>
 <li>如果你在回答生成期间关闭标签页，扩展程序会在同一 Chrome 个人资料中查看同一网站其他标签页对话列表里的进度和未读标记。为了继续跟踪，扩展程序会在内存中保留对话 ID 和之前的标记状态，最长 30 分钟。Muse 的副聊天室还会按标题匹配，遇到重名则跳过。关闭后台检测后，这些数据会被清除。</li>
