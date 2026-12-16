@@ -89,6 +89,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <h2>Mac App</h2>
 <ul>
 <li>仅在你的 Mac 上读取 Claude Code、Codex 和 Antigravity 的会话记录，用来显示状态、标题、上下文长度、缓存时间和用量。对话内容不会显示，也不会上传。</li>
+<li>Claude 和 ChatGPT 桌面 App 中聊天与任务（包括 Cowork 和 Work）的标题和状态。默认开启，可在“设置 › 高级”中关闭。对于 Claude，AgentJump 通过“辅助功能”权限读取边栏中的聊天标题、链接和状态文字，并查看停止按钮是否出现。对于 ChatGPT，AgentJump 从 App 存在这台 Mac 上的聊天目录（<code>~/.codex/sqlite/codex.db</code>）读取标题、ID、时间和未读状态；如果已授予“辅助功能”权限，还会读取边栏中的状态文字。卡片只保存在这台 Mac 的内存中，不会同步到 iPhone。不会读取消息内容或登录信息。</li>
 <li>浏览器检测默认关闭。开启后，AgentJump 会通过 macOS 的“自动化”功能比对 Safari 和 Google Chrome 中已打开的标签页网址，使用 ChatGPT、Claude、Gemini 和 Muse 对话的标题和 ID 显示卡片和切换标签页。Safari 的无痕浏览标签页也可能包含在内，Chrome 的无痕窗口会被跳过。如果已授予“辅助功能”权限，AgentJump 还会查看各窗口当前显示的 ChatGPT 标签页中的控件，识别模型和回复状态。这些信息只在这台 Mac 的内存中处理，不会同步到 iPhone。AgentJump 不会读取消息内容或登录凭据。</li>
 <li>关闭标签页后，AgentJump 会在这台 Mac 的内存中保留对话 ID、标题、模型和上次确认的状态，直到卡片被移除、你关闭浏览器检测或退出 AgentJump。这也可能包括 Safari 无痕浏览标签页。点按卡片标题会直接打开对话，不再询问。浏览器可能使用其他账号或普通窗口，网址也可能存入浏览记录。为了回到原窗口，Chrome 扩展程序会在内存中保留最近 256 组对话和窗口的标识符。开启最小化窗口跟踪后，未完成的对话也会自动重新打开。开启这项可选功能后，扩展程序会用同一个 Chrome 个人资料，在最小化窗口中加载未结束的对话，必要时重试，最多跟踪 30 分钟。你也可以手动将原标签页移到最小化窗口中。确认完成后，跟踪标签页会自动关闭。这可能会留下浏览记录或将回复标为已读。Muse 会先在后台加载，再最小化到程序坞，期间窗口可能会短暂显示。</li>
 <li>AgentJump 扩展程序仅在 chatgpt.com、claude.ai、gemini.google.com 和 muse.ai 的普通标签页中运行。它使用 Chrome 的 scripting 权限，自动将内置检测脚本加载到已打开的标签页中，不会刷新网页或改动草稿。开启后台检测后，扩展程序会查看输入框内的按钮、模型菜单和网站提供的对话状态。它会通过本地连接将所跟踪对话的 ID、标题、状态和模型，以及支持的标签页数和已连接的标签页数发送给 AgentJump。扩展程序不读取消息、草稿或登录信息。这些数据仅在这台 Mac 的内存中处理。关闭后台检测后，扩展程序会停止发送数据，AgentJump 会清除后台检测数据。</li>

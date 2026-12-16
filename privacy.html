@@ -91,6 +91,9 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <p>AgentJump 在你的 Mac 上執行，沒有任何分析、追蹤或當機回報。除了記住方案用的方案伺服器（見「訂閱方案」），我們只有一台轉送伺服器，用來即時更新 iPhone 上的常駐顯示（見「會連到網路的情況」），它收不到對話標題和內容，也不保存資料。</p>
 <h3>讀取哪些資料（只在本機）</h3>
 <ul>
+<li><strong>Claude 和 ChatGPT 桌面 App 的聊天與任務</strong>（包括 Cowork 和 Work）。預設開啟，可在「設定 › 進階 › 資料來源」關閉。卡片只放在這台 Mac 的記憶體，不寫入檔案，也不會同步到 iPhone；狀態改變時，會照你的通知設定在這台 Mac 顯示標題。不讀取訊息內容、草稿或登入資料。</li>
+<li>Claude：透過「輔助使用」讀側邊欄裡每個聊天的標題、連結和狀態文字（例如「執行中」「未讀回應」），以及目前頁面的網址、標題和有沒有「停止回應」按鈕。沒有這個權限就不讀。</li>
+<li>ChatGPT：唯讀查詢 App 存在這台 Mac 的聊天目錄（<code>~/.codex/sqlite/codex.db</code>），讀標題、識別碼、更新時間、是不是 Work 和有沒有未讀的回答；已允許「輔助使用」時，再讀側邊欄的標題和狀態文字，分辨正在執行和等你核准。</li>
 <li><strong>瀏覽器中的 AI 對話（實驗功能）</strong>。瀏覽器偵測預設關閉。開啟後，AgentJump 會透過 macOS「自動化」比對 Safari 和 Google Chrome 中開著的分頁網址，用 ChatGPT、Claude、Gemini 和 Muse 對話的標題與識別碼顯示卡片及切回分頁。Safari 可能包含私密瀏覽分頁，Chrome 會略過無痕視窗。若已允許「輔助使用」，AgentJump 也會查看各視窗目前顯示的 ChatGPT 分頁上的控制項，辨認模型與回答狀態。這些資料只在這台 Mac 的記憶體中處理，不會同步到 iPhone。AgentJump 不會讀取訊息內容或登入憑證。關閉偵測就會清掉清單，瀏覽器分頁會保留。</li>
 <li>關閉分頁後，AgentJump 會在這台 Mac 的記憶體中保留對話識別碼、標題、模型和最後確認的狀態，直到卡片移除、關閉瀏覽器偵測或結束 AgentJump。這也可能包含 Safari 私密瀏覽分頁。點卡片標題會直接開啟對話，不再詢問。瀏覽器可能使用其他帳號或一般視窗，網址也可能存入瀏覽紀錄。為了回到原視窗，Chrome 擴充功能會在記憶體中記住最近 256 筆對話和視窗的識別碼。開啟最小化視窗追蹤後，未完成的對話也會自動重新開啟。這項選用功能會用同一個 Chrome 個人資料，在最小化視窗載入未結束的對話，必要時重試，最多追蹤 30 分鐘。你也可以主動將原分頁移到最小化視窗。確認完成後會關閉追蹤頁。這可能留下瀏覽紀錄或將回覆標為已讀。Muse 會先在背景載入，再縮到 Dock，這段時間可能會短暫看到視窗。</li>
 <li><strong>Chrome 擴充功能（選用）</strong>。AgentJump 擴充功能只在 chatgpt.com、claude.ai、gemini.google.com 和 muse.ai 的一般分頁運作。它會透過 Chrome 的 scripting 權限，自動將內建的偵測程式載入已開啟的分頁，不會重新整理網頁或改動草稿。開啟背景偵測後，擴充功能會查看輸入區按鈕、模型選單和網站提供的對話狀態。它會透過本機連線將追蹤中對話的識別碼、標題、狀態與模型，以及支援的分頁數和已連線的分頁數傳給 AgentJump。擴充功能不讀取訊息、草稿或登入資訊。這些資料只在這台 Mac 的記憶體中處理。關閉背景偵測後，擴充功能會停止傳送，AgentJump 也會清除背景偵測資料。</li>
@@ -99,7 +102,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <li>Muse 桌面版任務偵測預設關閉。開啟後，AgentJump 會透過 macOS「輔助使用」從動態清單的項目標籤取出標題和時間，並依按鈕狀態判斷進度。項目標籤可能包含摘要，AgentJump 不會儲存摘要，也不讀取對話正文或草稿。卡片只保留在這台 Mac 的記憶體中，關閉偵測就會清除。</li>
 <li>Chrome 擴充功能會從 Muse 首頁的動態清單讀取任務標題、識別碼、時間和狀態。只把標題、識別碼的雜湊值、時間和狀態交給這台 Mac 上的 AgentJump，不讀取任務摘要或訊息內容。收合清單後，卡片保留最後確認的狀態。</li>
 <li>你切到其他網站後，若 AgentJump 仍在追蹤 Muse 的回答，擴充功能可能會在背景分頁展開對話清單，查看未讀標記。它不會切換對話或讀取訊息。</li>
-<li><strong>Claude 桌面 App 的工作階段紀錄</strong>（<code>~/Library/Application Support/Claude/claude-code-sessions</code>）：標題、專案資料夾、建立與活動時間、狀態。</li>
+<li><strong>Claude 桌面 App 的 Code 工作階段紀錄</strong>（<code>~/Library/Application Support/Claude/claude-code-sessions</code>）：標題、專案資料夾、建立與活動時間、狀態。</li>
 <li><strong>Claude 桌面 App 記錄的上下文上限</strong>（<code>~/Library/Application Support/Claude/Local Storage</code>）：只讀取「每個對話的上下文上限」這一項，用來算出和 Claude 相同的百分比；不使用裡面的其他資料。</li>
 <li><strong>Claude Code 的即時狀態</strong>（<code>~/.claude/sessions</code>）與<strong>對話紀錄</strong>（<code>~/.claude/projects</code>）：用來判斷狀態、計算對話長度、快取剩餘時間與用量。對話內容不會被顯示或傳出。</li>
 <li><strong>帳號類型</strong>（<code>~/.claude.json</code> 的方案與組織代碼）：決定顯示方案額度還是花費。</li>

@@ -349,7 +349,7 @@
   }
   /// 有事要通知：現在有空位就跳出；沒有的話，要你處理的先排隊，「完成」過了就算了（晚到的完成通知不算新聞）
   function offer(r) {
-    const host = stage(); if (!host) return;
+    const host = stage(); if (!host || (r.mac && host.id === 'phoneBanners')) return;
     if (clear(r.phase)) post(r, host); else if (r.phase !== 'done') queue.add(r.id);
   }
   /// 每一格畫面檢查一次：離開那一段就收回；輪到排隊的就放出來
@@ -655,8 +655,8 @@
     subs.push(draw); draw(); r.item = box; r.card = card; return box;
   }
   // 排序和 App 的預設一樣：需要確認、待決策、作業中、完成，待命最後（還沒回答的在上面）；同一種狀態新的在前
-  const RANK = ['block', 'ask', 'work', 'done', 'idle'], sorted = () => rows.filter((r) => !r.off).sort((a, b) => RANK.indexOf(a.phase) - RANK.indexOf(b.phase) || askedFirst(a, b) || b.at - a.at);
-  const pRows = $('phoneRows'); pRows.dataset.none = I.none; rows.forEach(phoneRow);
+  const RANK = ['block', 'ask', 'work', 'done', 'idle'], sorted = () => rows.filter((r) => !r.off && !r.mac).sort((a, b) => RANK.indexOf(a.phase) - RANK.indexOf(b.phase) || askedFirst(a, b) || b.at - a.at);
+  const pRows = $('phoneRows'); pRows.dataset.none = I.none; rows.filter((r) => !r.mac).forEach(phoneRow);   // App 的聊天與 Cowork 只在 Mac 上顯示
   const order = () => reorder(pRows, sorted().map((r) => r.item), $('pList')); order();
   function toast(text) { const n = $('pToast'); n.textContent = text; n.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => n.classList.remove('on'), 2800); }
 
