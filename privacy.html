@@ -105,6 +105,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <li>Chrome 擴充功能會從 Muse 首頁的動態清單讀取任務標題、識別碼、時間和狀態。只把標題、識別碼的雜湊值、時間和狀態交給這台 Mac 上的 AgentJump，不讀取任務摘要或訊息內容。收合清單後，卡片保留最後確認的狀態。</li>
 <li>Chrome 擴充功能會讀取 ChatGPT、Claude、Gemini 和 Muse 網站上的方案名稱、用量百分比與重設時間，用來顯示額度。ChatGPT 取用網頁已載入的數字，另外三家由擴充功能在已開啟的分頁裡向同一個網站查詢，不讀取登入憑證。這台 Mac 會保存最後一次的數字，關閉背景偵測就會刪除。</li>
 <li>你切到其他網站後，若 AgentJump 仍在追蹤 Muse 的回答，擴充功能可能會在背景分頁展開對話清單，查看未讀標記。它不會切換對話或讀取訊息。</li>
+<li><strong>Safari 延伸功能（選用）</strong>。AgentJump 內附一個 Safari 延伸功能，和 Chrome 擴充功能是同一套程式：讀取的資料、傳送的內容、額度的讀法、Muse 任務與「同意並開始」的規則都和上面幾項相同，只在 chatgpt.com、claude.ai、gemini.google.com 和 muse.ai 的一般視窗運作，不在私密視窗運作，也不讀取訊息、草稿或登入資訊。要先在 Safari 設定的「延伸功能」打開它，並允許這四個網站；按「同意並開始」之前不會讀取任何資料，Safari 只會儲存這項選擇。資料經 App 內附的處理程式交給這台 Mac 上的 AgentJump，這個處理程式在 macOS 的沙盒裡，只連這台 Mac 上的 AgentJump，不連網路、不寫檔案。Safari 延伸功能沒有最小化視窗追蹤。關閉瀏覽器偵測後，AgentJump 不再接收它的資料，並刪除它讀到的額度。</li>
 <li><strong>Claude 桌面 App 的 Code 工作階段紀錄</strong>（<code>~/Library/Application Support/Claude/claude-code-sessions</code>）：標題、專案資料夾、建立與活動時間、狀態。</li>
 <li><strong>Claude 桌面 App 記錄的上下文上限</strong>（<code>~/Library/Application Support/Claude/Local Storage</code>）：只讀取「每個對話的上下文上限」這一項，用來算出和 Claude 相同的百分比；不使用裡面的其他資料。</li>
 <li><strong>Claude Code 的即時狀態</strong>（<code>~/.claude/sessions</code>）與<strong>對話紀錄</strong>（<code>~/.claude/projects</code>）：用來判斷狀態、計算對話長度、快取剩餘時間與用量。對話內容不會被顯示或傳出。</li>
