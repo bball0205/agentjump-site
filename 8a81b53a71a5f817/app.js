@@ -124,7 +124,7 @@
     const cur = el('span', 'pnow'), nx = el('span', 'pnext'), ny = el('span', 'sy'), nt = el('span', 'sx'); nx.setAttribute('aria-hidden', 'true'); cur.append(sy, sx); nx.append(ny, nt); st.append(cur, nx);
     b.addEventListener('click', (e) => { if (!(onPill(e, st) && tapStatus(r, macAsk))) open(r, b); });
     const ap = el('div', 'approve'), inner = el('div'), cmd = el('code'), no = el('button', 'no', I.deny), yes = el('button', 'yes', I.allow);
-    inner.append(cmd, no, yes); ap.append(inner); box.append(el('i', 'sheen'), ap);   // 第一個要是 .row、最後一個要是 .approve：fitRows 靠它們量高度
+    inner.append(cmd, no, yes); ap.append(inner); box.append(el('i', 'sheen'), el('i', 'nowon'), ap);   // 第一個要是 .row、最後一個要是 .approve：fitRows 靠它們量高度
     no.addEventListener('click', () => answer(r, false)); yes.addEventListener('click', () => answer(r, true));
     let last = '';
     const draw = () => {
@@ -170,6 +170,8 @@
 
   // ---- 跳到對話：每個工具畫成自己的視窗 ----
   const win = $('win'), frame = $('frame'), body = $('winBody'), act = $('winAct'); let from = null, shutting = false;
+  // 正在看的對話（示範視窗開著的那一個），它在看板和瀏海清單的卡片邊緣內側泛白光，和 App 一樣（src/Views.swift 的 currentGlow）
+  const lookAt = (r) => document.querySelectorAll('#rows>.rowbox,#notchRows>.rowbox').forEach((b) => b.classList.toggle('viewing', !!r && rowOf.get(b) === r));
   const wait = (ms) => new Promise((f) => setTimeout(f, ms));
   // 同一套內容畫在三個地方：對話視窗、手機裡的 App、Mac 上的視窗。run 是播放代號，換對話或關掉就作廢
   const V = { el: win, body, act, run: 0, look: (r) => r.look, up: () => win.open && !shutting, leave: () => shut(), repaint: (r) => paint(r) };
@@ -286,7 +288,7 @@
   }
   function openDesk(r, btn) {
     if (win.open && opened === r && !shutting) { body.focus({ preventScroll: true }); return; }   // 已經在最前面
-    frame.getAnimations().forEach((a) => a.cancel()); if (win.open && !shutting) stash(); V.run++; opened = r; from = btn; shutting = false; win.classList.remove('closing'); win.classList.add('desk'); root.classList.add('hasdesk'); seat(); if (!win.open) win.show(); paint(r); body.focus({ preventScroll: true }); space?.kick(0.3);
+    frame.getAnimations().forEach((a) => a.cancel()); if (win.open && !shutting) stash(); V.run++; opened = r; lookAt(r); from = btn; shutting = false; win.classList.remove('closing'); win.classList.add('desk'); root.classList.add('hasdesk'); seat(); if (!win.open) win.show(); paint(r); body.focus({ preventScroll: true }); space?.kick(0.3);
     if (!reduced) { bounce(r.look); pull(frame, r.look, false, { delay: 170 }).finished.then((a) => a.cancel(), () => {}); }
     if (r.phase === 'work') watch(V, r);
   }
@@ -308,7 +310,7 @@
     return `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})`;
   };
   function open(r, btn) {
-    const a = btn.getBoundingClientRect(); closeNotch(); retract(r.id); if (onDesk()) { openDesk(r, btn); return; } if (win.open && win.classList.contains('desk')) win.close(); V.run++; opened = r; from = btn; shutting = false; win.classList.remove('closing'); if (!win.open) win.showModal(); body.focus({ preventScroll: true }); paint(r); space?.kick(1);
+    const a = btn.getBoundingClientRect(); closeNotch(); retract(r.id); if (onDesk()) { openDesk(r, btn); return; } if (win.open && win.classList.contains('desk')) win.close(); V.run++; opened = r; lookAt(r); from = btn; shutting = false; win.classList.remove('closing'); if (!win.open) win.showModal(); body.focus({ preventScroll: true }); paint(r); space?.kick(1);
     if (!reduced) {
       const b = frame.getBoundingClientRect();
       frame.animate([{ transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width},${a.height / b.height})`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.16,1.1,.3,1)' });
@@ -317,7 +319,7 @@
   }
   function shut() {
     if (!win.open || shutting) return; V.run++; clearInterval(V.tick); if (reduced) { win.close(); return; }
-    shutting = true; win.classList.add('closing'); const desk = win.classList.contains('desk'); if (desk) root.classList.remove('hasdesk');
+    shutting = true; lookAt(null); win.classList.add('closing'); const desk = win.classList.contains('desk'); if (desk) root.classList.remove('hasdesk');
     const an = desk ? pull(frame, frame.dataset.k, true, { duration: 400 }) : frame.animate([{ transform: 'none', opacity: 1 }, { transform: spot(), opacity: 0.1 }], { duration: 380, easing: 'cubic-bezier(.5,0,.7,.4)', fill: 'forwards' });
     const end = () => { if (!shutting) return; shutting = false; win.close(); an.cancel(); }; an.onfinish = end; setTimeout(end, 600);
   }
@@ -329,7 +331,7 @@
     if (d) { e.preventDefault(); q[(Math.max(0, i) + d + q.length) % q.length].focus(); } else if (e.key === 'Enter' && i < 0) { e.preventDefault(); q[0].click(); }
   });
   win.addEventListener('cancel', (e) => { e.preventDefault(); shut(); });
-  win.addEventListener('close', () => { V.run++; clearInterval(V.tick); opened = null; win.classList.remove('closing'); unseat(); from?.focus({ preventScroll: true }); flush(); });
+  win.addEventListener('close', () => { V.run++; clearInterval(V.tick); opened = null; lookAt(null); win.classList.remove('closing'); unseat(); from?.focus({ preventScroll: true }); flush(); });
   win.addEventListener('click', (e) => { if (e.target === win) shut(); }); $('winClose').addEventListener('click', shut); $('winBack').addEventListener('click', shut);
 
   // ---- 通知：規則、文字和 App 相同。變成需要確認、待決策、剛做完時跳出；狀態變了或點開看過就收回 ----

@@ -90,6 +90,12 @@ html:not([data-tone=light]) .get{background:#000;color:#fff}
 .rowbox:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
 /* 作業中：一道光由左往右掃過整張卡片，寬度、亮度、速度照 App（src/LayerAnim.swift 的 sheen） */
 .sheen{display:none;position:absolute;z-index:-1;inset:0 auto 0 0;width:35%;pointer-events:none;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c) 22%,transparent),transparent);transform:translateX(-100%)}.rowbox[data-p=work]>.sheen{display:block;animation:sheen 2.800s linear infinite}@keyframes sheen{to{transform:translateX(285.800%)}}
+/* 正在看的卡片（示範視窗開著的那一張）：照 App 的 currentGlow（src/Views.swift），邊緣內側泛半透明白光，再疊一層同色薄染；不畫實線。
+   兩層模糊只在標記的那一張才產生，其他卡片不付這個成本 */
+.nowon{display:none;position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 18%,transparent),color-mix(in srgb,var(--c) 14%,transparent))}
+.nowon:before,.nowon:after{content:"";position:absolute;inset:0;border-radius:inherit}.nowon:before{border:5px solid #ffffff80;filter:blur(7px)}.nowon:after{border:3px solid #fff;filter:blur(3px)}
+.rowbox.viewing>.nowon{display:block;animation:nowon .28s ease-out}@keyframes nowon{from{opacity:0}}
+.rowbox[data-p=idle]>.nowon{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 10%,transparent),color-mix(in srgb,var(--c) 6%,transparent))}
 /* 需要確認、待決策：閃一下，再像餘光一樣慢慢暗下來。光從四邊往內透，外框同步亮；節奏與亮度照 App（src/LayerAnim.swift 的 flash）：亮 0.22 秒、暗 1 秒，紅色 1.4 秒一次、紫色 2.1 秒一次。手機示範也一樣，和 iPhone App 相同（ios/Shared/Anim.swift） */
 .rowbox:is([data-p=block],[data-p=ask]){box-shadow:inset 0 0 0 1.500px color-mix(in srgb,var(--c) 60%,transparent)}
 .rowbox:is([data-p=block],[data-p=ask])>.sheen{display:block;width:100%;transform:none;opacity:0;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 42%,transparent),color-mix(in srgb,var(--c) 13%,transparent) 16%,color-mix(in srgb,var(--c) 8%,transparent) 70%,color-mix(in srgb,var(--c) 16%,transparent));box-shadow:inset 0 0 20px color-mix(in srgb,var(--c) 85%,transparent)}
