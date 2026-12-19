@@ -409,13 +409,12 @@
     other.innerHTML = FOLDER; other.append(el('span', '', HEAD.folder), el('em', '', HEAD.only)); box.append(tabs, list, other); draw(); return box;
   }
   document.querySelectorAll('.uhead').forEach((head) => {
-    const add = head.querySelector('.uadd'), tog = head.querySelector('.utog'), inNotch = notch.contains(head), name = (b, s) => { b.title = s; b.setAttribute('aria-label', s); }; let box = null;
+    const add = head.querySelector('.uadd'), inNotch = notch.contains(head), name = (b, s) => { b.title = s; b.setAttribute('aria-label', s); }; let box = null;
     const show = (o) => {
       if (o === !!box) return; if (o) { closePick(); box = picker(add); if (inNotch) head.after(box); else head.append(box); closePick = () => show(false); } else { box.remove(); box = null; closePick = () => {}; }
       head.classList.toggle('picking', o); add.setAttribute('aria-expanded', o); if (inNotch) { $('notchRows').hidden = o; name(add, o ? HEAD.close : HEAD.new); }
     };
     add.addEventListener('click', () => show(!box));
-    tog.addEventListener('click', () => { const o = head.classList.toggle('times'); tog.setAttribute('aria-expanded', o); name(tog, o ? HEAD.hide : HEAD.show); });
     if (inNotch) return;   // 瀏海的跟著整個面板一起收
     document.addEventListener('pointerdown', (e) => { if (box && !head.contains(e.target)) show(false); });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && box) { e.preventDefault(); e.stopPropagation(); show(false); add.focus({ preventScroll: true }); } }, true);
@@ -504,11 +503,11 @@
     if (fine) { p.addEventListener('mouseenter', () => { hoverPlace = p; }); p.addEventListener('mouseleave', () => { hoverPlace = null; }); }
   });
 
-  // ---- 額度：拉一拉看變色（75% 橘、90% 紅，和 App 相同）----
+  // ---- 額度：拉一拉看變色（到 90% 變紅，和 App 相同）----
   // 整條都能拖，不必對準那條線（iOS 的滑桿只認把手）。手指直的滑照樣捲頁面，橫的才改數字；鍵盤仍由藏起來的滑桿處理
   document.querySelectorAll('.g input').forEach((inp) => {
     const g = inp.closest('.g'), out = g.querySelector('b');
-    const draw = () => { g.style.setProperty('--v', inp.value + '%'); out.textContent = inp.value + '%'; g.dataset.l = inp.value >= 90 ? 'hot' : inp.value >= 75 ? 'warn' : ''; };
+    const draw = () => { g.style.setProperty('--v', inp.value + '%'); out.textContent = inp.value + '%'; g.dataset.l = inp.value >= 90 ? 'hot' : ''; };
     const at = (x) => { const b = g.getBoundingClientRect(); inp.value = Math.round(clamp((x - b.left - 12) / (b.width - 24)) * 100); draw(); };
     let d = null;
     g.addEventListener('pointerdown', (e) => {
