@@ -81,7 +81,7 @@
   }`;
   const STREAK_VS = `#version 300 es
   layout(location=0) in vec2 corner; layout(location=1) in vec4 iS;
-  uniform vec3 uView; uniform float uT, uWarp; out float vF; out float vE;
+  uniform vec3 uView; uniform float uT, uWarp; uniform vec2 uO; out float vF; out float vE;
   void main(){
     float span=5200., D=uView.z, z=mod(iS.z*span+uT, span)-span+D*.8;
     float len=40.+uWarp*1500.;
@@ -89,7 +89,7 @@
     float w0=max((D-z)/D,.05), w1=(D-(z-len))/D;
     vec2 a=c/w0, b=c/w1, dir=normalize(a-b+1e-4), n=vec2(-dir.y,dir.x);
     vec2 p=mix(b,a,corner.y*.5+.5)+n*corner.x*(iS.w*.9/w0+.35);
-    gl_Position=vec4(p/(uView.xy*.5),.9999,1.);
+    gl_Position=vec4((p+uO)/(uView.xy*.5),.9999,1.);
     vE=corner.x; vF=(corner.y*.5+.5)*smoothstep(-span+D,-span*.45,z);
   }`;
   const STREAK_FS = `#version 300 es
@@ -99,11 +99,11 @@
   // 放射模糊：一邊取樣，一邊依遠近偏紅偏藍。糊的東西用一半大小的畫面算就夠，看不出差別
   const BLUR_FS = `#version 300 es
   precision highp float; in vec2 v; out vec4 o;
-  uniform sampler2D uTex; uniform float uWarp, uSeed; uniform vec3 uView; uniform vec4 uUse;
+  uniform sampler2D uTex; uniform float uWarp, uSeed; uniform vec3 uView; uniform vec3 uC; uniform vec4 uUse;
   ${HASH}
   void main(){
-    vec2 c=v-.5; float r2=dot(c,c);
-    vec2 q=.5+c*(1.-uWarp*.22*r2);
+    vec2 d=v-uC.xy, c=d*uC.z; float r2=dot(c,c);
+    vec2 q=uC.xy+d*(1.-uWarp*.22*r2);
     vec3 col=vec3(0.), tot=vec3(0.); float j=h(v*uView.xy);
     for(int i=0;i<11;i++){
       float k=(float(i)+j)/11.; vec2 s=c*uWarp*.19*k*(.25+r2*2.6);
@@ -114,16 +114,16 @@
   // uUse＝這一格實際畫到多大（占整張的比例）和取樣的上限；uBoom＝震波半徑、閃光、整體濃淡；uShake＝畫面震動（px）
   const POST_FS = `#version 300 es
   precision highp float; in vec2 v; out vec4 o;
-  uniform sampler2D uTex, uBlur; uniform float uWarp, uSeed; uniform vec3 uView, uBoom; uniform vec4 uUse; uniform vec2 uShake;
+  uniform sampler2D uTex, uBlur; uniform float uWarp, uSeed; uniform vec3 uView, uBoom, uC; uniform vec4 uUse; uniform vec2 uShake;
   ${HASH}
   void main(){
-    vec2 u=v-uShake/uView.xy, c=u-.5; float r2=dot(c,c);
-    vec3 col=texture(uTex,clamp((.5+c*(1.-uWarp*.22*r2))*uUse.xy,vec2(0.),uUse.zw)).rgb;
+    vec2 u=v-uShake/uView.xy, m=u-uC.xy, c=m*uC.z; float r2=dot(c,c);
+    vec3 col=texture(uTex,clamp((uC.xy+m*(1.-uWarp*.22*r2))*uUse.xy,vec2(0.),uUse.zw)).rgb;
     if(uWarp>=.012){   // 拖影不到一個像素的地方（畫面中間）留著清楚的，其他換成模糊的
       float len=length(c*uView.xy)*uWarp*.19*(.25+r2*2.6); col=mix(col,texture(uBlur,u).rgb,smoothstep(.5,2.5,len));
     }
     if(uBoom.z>.002){
-      float V=max(uView.x,uView.y), d=length((v-.5)*uView.xy), e=(d-.5*V*uBoom.x)/uBoom.x;
+      float V=max(uView.x,uView.y), d=length((v-uC.xy)*uView.xy), e=(d-.5*V*uBoom.x)/uBoom.x;
       float ring=e>0. ? .55*(1.-smoothstep(-60.,60.,e)) : max(.35*smoothstep(-90.,90.,e), smoothstep(-3.6,-2.8,e));
       float g=d/(V*1.4142), flash=(g<.14 ? mix(1.,.25,g/.14) : .25*(1.-smoothstep(.14,.46,g)))*uBoom.y;
       col=1.-(1.-col)*(1.-ring*uBoom.z)*(1.-flash*uBoom.z);
@@ -133,12 +133,14 @@
   }`;
 
   // 視窗貼圖：純灰階，這樣「不亮燈就看不出狀態」
-  function atlas(titles, stale) {
+  function atlas(titles, stale, tabs) {
     const cw = 512, ch = 340, nx = 4, ny = 5;
     const cv = document.createElement('canvas'); cv.width = cw * nx; cv.height = ch * ny;
     const g = cv.getContext('2d');
-    const sans = '-apple-system,"PingFang TC","Noto Sans TC",sans-serif', mono = 'ui-monospace,Menlo,monospace';
+    const sans = '-apple-system,"PingFang TC","Noto Sans TC",sans-serif';
     const dark = [];
+    // 標題放不下時用刪節號截短。別的語言的標題比中文長很多，交給 fillText 的最大寬度會把字壓扁
+    const fit = (t, w) => { if (g.measureText(t).width <= w) return t; let s = t; while (s.length > 1 && g.measureText(s + '…').width > w) s = s.slice(0, -1); return s.trimEnd() + '…'; };
     for (let i = 0; i < nx * ny; i++) {
       const x = (i % nx) * cw, y = Math.floor(i / nx) * ch, kind = i % 4, title = titles[i % titles.length];
       const D = kind === 1 || i % 7 === 5; dark.push(D ? 1 : 0);
@@ -150,29 +152,39 @@
       g.fillStyle = px(P.bg); g.fillRect(0, 0, cw, ch);
       g.fillStyle = px(P.bar); g.fillRect(0, 0, cw, 46);
       g.fillStyle = px(P.dim); for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(24 + k * 20, 23, 6, 0, 7); g.fill(); }
-      g.fillStyle = px(P.ink); g.font = `600 21px ${sans}`; g.textBaseline = 'middle'; g.fillText(title, 94, 24, 390);
+      g.fillStyle = px(P.ink); g.font = `600 21px ${sans}`; g.textBaseline = 'middle'; if (kind !== 1) g.fillText(fit(title, 390), 94, 24);
       const line = (lx, ly, w, h = 9, c = P.dim) => { g.fillStyle = px(c); g.beginPath(); g.roundRect(lx, ly, w, h, h / 2); g.fill(); };
       if (kind === 0) {
         g.fillStyle = px(D ? 30 : 230); g.fillRect(0, 46, 158, ch);
         g.font = `500 15px ${sans}`;
         for (let k = 0; k < 8; k++) {
           if (k === 2) { g.fillStyle = px(P.fill - 12); g.beginPath(); g.roundRect(8, 60 + k * 34 - 4, 142, 30, 7); g.fill(); }
-          g.fillStyle = px(k === 2 ? P.ink : P.dim); g.fillText(stale[(i + k) % stale.length], 18, 71 + k * 34, 126);
+          g.fillStyle = px(k === 2 ? P.ink : P.dim); g.fillText(fit(stale[(i + k) % stale.length], 126), 18, 71 + k * 34);
         }
         g.fillStyle = px(P.fill); g.beginPath(); g.roundRect(290, 66, 200, 46, 14); g.fill();
         line(306, 84, 150, 9, P.ink);
         for (let k = 0; k < 6; k++) line(184, 136 + k * 22, 120 + rnd() * 180);
         g.strokeStyle = px(P.dim); g.lineWidth = 2; g.beginPath(); g.roundRect(184, 284, 306, 38, 12); g.stroke();
       } else if (kind === 1) {
-        g.font = `500 17px ${mono}`;
-        const L = ['$ claude', '● Read(src/checkout.ts)', '  ⎿ 214 lines', '● Bash(npm run test)', '  ⎿ 38 passed, 1 failed', '● Update(src/cart.ts)', '  ⎿ +12 −4', '✳ Thinking…', '>'];
-        L.forEach((l, k) => { g.fillStyle = px(l.startsWith('  ') ? P.dim : P.ink); g.fillText(l, 22, 74 + k * 29); });
-      } else if (kind === 2) {
-        g.fillStyle = px(D ? 30 : 230); g.fillRect(0, 46, 44, ch);
-        for (let k = 0; k < 12; k++) {
-          const ind = [0, 1, 1, 2, 2, 3, 2, 1, 1, 2, 1, 0][k] * 22; let lx = 66 + ind;
-          for (let j = 0; j < 3; j++) { const w = 24 + rnd() * 84; if (lx + w > 480) break; line(lx, 66 + k * 22, w, 10, j === 0 ? P.ink : P.dim); lx += w + 12; }
+        // 瀏覽器：分頁列、網址列，底下是一段對話
+        const names = tabs && tabs.length ? tabs : titles;
+        g.font = `500 16px ${sans}`;
+        for (let k = 0; k < 3; k++) {
+          const tx = 92 + k * 136, on = k === i % 3;
+          if (on) { g.fillStyle = px(P.bg); g.beginPath(); g.roundRect(tx, 8, 130, 38, [10, 10, 0, 0]); g.fill(); }
+          g.fillStyle = px(on ? P.ink : P.dim); g.fillText(fit(names[(i + k) % names.length], 104), tx + 14, 27);
         }
+        g.fillStyle = px(P.fill); g.beginPath(); g.roundRect(20, 56, cw - 40, 28, 14); g.fill();
+        line(40, 66, 130 + rnd() * 60, 8);
+        g.fillStyle = px(P.fill); g.beginPath(); g.roundRect(252, 104, 238, 44, 14); g.fill(); line(270, 121, 130 + rnd() * 60, 9, P.ink);
+        for (let k = 0; k < 5; k++) line(28, 172 + k * 22, 200 + rnd() * 230);
+        g.strokeStyle = px(P.dim); g.lineWidth = 2; g.beginPath(); g.roundRect(28, 288, cw - 56, 36, 12); g.stroke();
+      } else if (kind === 2) {
+        // 文件：標題、幾行內文、一張表格
+        line(40, 72, 190 + rnd() * 130, 14, P.ink);
+        for (let k = 0; k < 4; k++) line(40, 106 + k * 22, 290 + rnd() * 140);
+        g.strokeStyle = px(P.dim); g.lineWidth = 1.5;
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { g.strokeRect(40 + c * 144, 204 + r * 30, 144, 30); line(52 + c * 144, 215 + r * 30, 40 + rnd() * 70, 8, r ? P.dim : P.ink); }
       } else {
         for (let k = 0; k < 3; k++) {
           const yy = 66 + k * 84;
@@ -186,7 +198,7 @@
   }
 
   // 收成看板的進度 p：0→SUCK 吸進去，SUCK→BURST 停一拍，BURST→1 彈出來排好
-  const SUCK = 0.5, BURST = 0.56;
+  const SUCK = 0.4, BURST = 0.6;
   function create(canvas, opt) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
     if (!gl) return null;
@@ -222,7 +234,7 @@
     const sbuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, sbuf); gl.bufferData(gl.ARRAY_BUFFER, sdata, gl.STATIC_DRAW);
     const vStreak = vao([4], 4, sbuf);
 
-    const A = atlas(opt.titles, opt.stale);
+    const A = atlas(opt.titles, opt.stale, opt.tabs);
     const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, A.cv);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
@@ -282,6 +294,7 @@
     // scene：{mode, p, rows, k, bg:{a,b,top,split,wipe}, slot, build, hunt, intro}
     function frame(t, dt, sc) {
       const cw = opt.reduced ? 0 : 1;
+      const sinkK = sc.mode === 'hero' && sc.sink ? smooth(0.02, 0.22, sc.p) * (1 - smooth(0.8, 1, sc.p)) : 0, sOx = sinkK ? (sc.sink.x - W / 2) * sinkK : 0, sOy = sinkK ? (H / 2 - sc.sink.y) * sinkK : 0;
       kick *= Math.exp(-dt * 3.2);
       const wantWarp = cw * clamp(kick + (sc.warp || 0), 0, 1.2); warp += (wantWarp - warp) * (1 - Math.exp(-dt * (sc.snap ? 45 : 14)));
       travel += dt * (60 + warp * 5200) * cw * (sc.dir || 1);
@@ -326,7 +339,8 @@
             const core = e1 * e1 * e1 * (1 - e2); col = mix3(col, [1, 1, 1], core * 0.85);   // 縮成一點時變成白熱的光點，停一拍時再收緊
             const hold = mix(1, 0.3, clamp((sc.p - SUCK) / (BURST - SUCK)) * (1 - e2)), spread = 12 * hold; w *= hold; h *= hold;
             const tw = e1 * 4.2 - wind * 0.07, cs = Math.cos(tw), sn = Math.sin(tw), X = x * cs - y * sn, Y = x * sn + y * cs;
-            x = mix(X, Math.cos(c.ph) * spread, e1); y = mix(Y, Math.sin(c.ph) * spread, e1); z = mix(z, -1500, e1); rz += tw; bright = mix(bright, 1, e1);
+            const zf = sc.sink ? -700 : -1500, pf = D / (D - zf), gx = sc.sink ? (sc.sink.x - W / 2) / pf : 0, gy = sc.sink ? (H / 2 - sc.sink.y) / pf : 0;
+            x = mix(X, gx + Math.cos(c.ph) * spread, e1); y = mix(Y, gy + Math.sin(c.ph) * spread, e1); z = mix(z, zf, e1); rz += tw; bright = mix(bright, 1, e1);
             lit = e1; push = 1 - clamp(u * 2);
             if (s2 > 0 && sc.rows.length) {
               const tr = sc.rows[line], back = 1500 * (1 - Math.pow(2, -34 * s2)) * Math.pow(2, -6.5 * s2) * (1 - s2);   // 先衝到鏡頭前，再慢慢退回定位
@@ -340,7 +354,7 @@
               const L = leads(sc.rows.length)[line], fold = smooth(0.12, 0.24, ((sc.p - BURST) / (1 - BURST) * 1.7 - line * 0.03 - 0.03) / 1.25);
               if (c.i === L.i) glow *= 1 + (L.n - 1) * fold; else alpha *= 1 - fold;
             }
-            if (sc.p >= 0.97) alpha = 0;   // 看板的桌布這時已經蓋滿（app.js 的 inn）
+            if (sc.p >= 0.97) alpha = 0; if (sc.sink) alpha *= sc.p < BURST ? 1 - smooth(SUCK, SUCK + 0.02, sc.p) : smooth(0, 0.06, s2);   // 看板的桌布這時已經蓋滿（app.js 的 inn）
           }
         } else if (sc.mode === 'states') {
           const s = slots[c.i], k = clamp(Math.floor(sc.k + 1e-4), 0, 3), keys = ['block', 'ask', 'work', 'done'];
@@ -403,7 +417,7 @@
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       if (warp > 0.01 && sc.mode !== 'states') {
-        gl.useProgram(streak.p); gl.bindVertexArray(vStreak); gl.uniform3f(streak.u.uView, W, H, D); gl.uniform1f(streak.u.uT, travel); gl.uniform1f(streak.u.uWarp, warp);
+        gl.useProgram(streak.p); gl.bindVertexArray(vStreak); gl.uniform3f(streak.u.uView, W, H, D); gl.uniform1f(streak.u.uT, travel); gl.uniform1f(streak.u.uWarp, warp); gl.uniform2f(streak.u.uO, sOx, sOy);
         gl.uniform3f(streak.u.uTint, 0.85, 0.87, 0.95); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, SN);
       }
       drawCards(card, vCard, all, 0, 1 / (N + 1));   // 深度往後半格：自己實心的部分已經畫過，不重畫
@@ -411,7 +425,7 @@
 
       const lens = (k) => {
         gl.useProgram(k.p); gl.bindVertexArray(vQuad); gl.bindTexture(gl.TEXTURE_2D, ftex); gl.uniform1i(k.u.uTex, 0); gl.uniform4fv(k.u.uUse, use);
-        gl.uniform1f(k.u.uWarp, warp); gl.uniform1f(k.u.uSeed, opt.reduced ? 1 : t % 10); gl.uniform3f(k.u.uView, W, H, D);
+        gl.uniform1f(k.u.uWarp, warp); gl.uniform3f(k.u.uC, 0.5 + sOx / W, 0.5 + sOy / H, 1 - 0.45 * sinkK); gl.uniform1f(k.u.uSeed, opt.reduced ? 1 : t % 10); gl.uniform3f(k.u.uView, W, H, D);
       };
       if (warp >= 0.012) { gl.bindFramebuffer(gl.FRAMEBUFFER, bfbo); gl.viewport(0, 0, Math.ceil(canvas.width / 2), Math.ceil(canvas.height / 2)); lens(blur); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); lens(post);

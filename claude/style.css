@@ -90,6 +90,12 @@ html:not([data-tone=light]) .get{background:#000;color:#fff}
 .rowbox:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
 /* 作業中：一道光由左往右掃過整張卡片，寬度、亮度、速度照 App（src/LayerAnim.swift 的 sheen） */
 .sheen{display:none;position:absolute;z-index:-1;inset:0 auto 0 0;width:35%;pointer-events:none;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c) 22%,transparent),transparent);transform:translateX(-100%)}.rowbox[data-p=work]>.sheen{display:block;animation:sheen 2.800s linear infinite}@keyframes sheen{to{transform:translateX(285.800%)}}
+/* 正在看的卡片（示範視窗開著的那一張）：照 App 的 currentGlow（src/Views.swift），邊緣內側泛半透明白光，再疊一層同色薄染；不畫實線。
+   兩層模糊只在標記的那一張才產生，其他卡片不付這個成本 */
+.nowon{display:none;position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 18%,transparent),color-mix(in srgb,var(--c) 14%,transparent))}
+.nowon:before,.nowon:after{content:"";position:absolute;inset:0;border-radius:inherit}.nowon:before{border:5px solid #ffffff80;filter:blur(7px)}.nowon:after{border:3px solid #fff;filter:blur(3px)}
+.rowbox.viewing>.nowon{display:block;animation:nowon .28s ease-out}@keyframes nowon{from{opacity:0}}
+.rowbox[data-p=idle]>.nowon{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 10%,transparent),color-mix(in srgb,var(--c) 6%,transparent))}
 /* 需要確認、待決策：閃一下，再像餘光一樣慢慢暗下來。光從四邊往內透，外框同步亮；節奏與亮度照 App（src/LayerAnim.swift 的 flash）：亮 0.22 秒、暗 1 秒，紅色 1.4 秒一次、紫色 2.1 秒一次。手機示範也一樣，和 iPhone App 相同（ios/Shared/Anim.swift） */
 .rowbox:is([data-p=block],[data-p=ask]){box-shadow:inset 0 0 0 1.500px color-mix(in srgb,var(--c) 60%,transparent)}
 .rowbox:is([data-p=block],[data-p=ask])>.sheen{display:block;width:100%;transform:none;opacity:0;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 42%,transparent),color-mix(in srgb,var(--c) 13%,transparent) 16%,color-mix(in srgb,var(--c) 8%,transparent) 70%,color-mix(in srgb,var(--c) 16%,transparent));box-shadow:inset 0 0 20px color-mix(in srgb,var(--c) 85%,transparent)}
@@ -514,3 +520,257 @@ dialog.desk{position:fixed;z-index:12;margin:0}dialog.desk[open]{display:block}.
 @media(max-width:1240px),(max-height:700px){.sample{display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 @media(max-height:860px) and (min-width:821px) and (max-width:1100px){.rows .rowbox:nth-child(7){display:none}}
+/* ---- 第一畫面：一進來，視窗湧進來、整批吸進瀏海、燈亮起來，然後停在「桌面清空、瀏海亮燈」這個畫面；往下捲，看板才從瀏海彈出來 ---- */
+/* 新增的樣式一律掛在 #calm 或瀏海底下，不用會和原本撞名的短類別（原本的 .ck 是程式碼關鍵字的顏色） */
+.hero{height:240vh}
+/* 還沒收之前，瀏海和一般 Mac 一樣是空的；收進去之後才亮燈（html.pre 由 app.js 依進度切換） */
+.notch{--hot:0}
+.notch:not(.open){transition:width .55s cubic-bezier(.2,1.700,.3,1),border-radius .3s;box-shadow:0 0 calc(var(--hot)*44px) calc(var(--hot)*9px) rgb(255 255 255/calc(var(--hot)*.95)),0 0 calc(var(--hot)*170px) calc(var(--hot)*52px) rgb(255 176 64/calc(var(--hot)*.62))}
+.pre .notch:not(.open){width:184px}
+.notch .cnt{transition:opacity .2s,transform .6s cubic-bezier(.2,1.900,.4,1)}
+.pre .notch:not(.open) .cnt{opacity:0;transform:scale(.1)}
+html:not(.pre) .notch .cnt[data-c=ask]{transition-delay:.17s}html:not(.pre) .notch .cnt[data-c=work]{transition-delay:.34s}html:not(.pre) .notch .cnt[data-c=done]{transition-delay:.51s}
+.pre .aura{opacity:0}
+/* 新的第一畫面：桌面是空的，只有一句話、四盞燈的意思、和接下來能做的事 */
+#calm{position:absolute;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;text-align:center;padding:74px var(--gut) 34px;opacity:0;visibility:hidden;pointer-events:none}
+#calm.on :is(a,button){pointer-events:auto}
+.peek #calm{opacity:0!important}
+/* 標題只在出現時由糊到清楚；離開時單純淡出（大字的模糊每一格都要重畫，離開時不做） */
+#calm h2{font-size:clamp(44px,7.400vw,128px);line-height:1.040}
+#calm.on h2{animation:calmIn .75s cubic-bezier(.16,1,.3,1) both}@keyframes calmIn{from{transform:scale(1.220);filter:blur(16px)}60%{filter:none}to{transform:none;filter:none}}
+#calm .ckick{font-size:clamp(15px,1.300vw,20px);font-weight:600;color:#aeb3bd;margin-bottom:18px;letter-spacing:.04em;opacity:0;transition:opacity .5s .1s}
+#calm .ckick b{color:#fff;font-variant-numeric:tabular-nums}
+#calm.on .ckick{opacity:1}
+#calm .clead{font-size:clamp(16px,1.350vw,21px);line-height:1.65;max-width:34em;margin-top:22px;color:#d6d8dd;text-wrap:balance;opacity:0;transform:translateY(12px);transition:opacity .5s .28s,transform .6s .28s}
+#calm.on .clead{opacity:1;transform:none}
+#calm .clights{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 12px;margin-top:26px;max-width:min(92vw,900px)}
+#calm .clights span{display:inline-flex;align-items:center;gap:9px;padding:9px 17px 9px 13px;border-radius:99px;background:color-mix(in srgb,var(--c) 15%,#0b0c10);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent);font-weight:600;font-size:clamp(15px,1.250vw,19px);opacity:0;transform:translateY(-46px) scale(.6);transition:opacity .3s,transform .65s cubic-bezier(.2,1.500,.4,1)}
+#calm .clights span:before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
+#calm .clights b{font:700 1.150em/1 ui-rounded,"SF Pro Rounded",var(--body);font-variant-numeric:tabular-nums;margin-right:-3px}
+#calm .clights span[hidden]{display:none}
+#calm.on .clights span{opacity:1;transform:none;transition-delay:.22s}#calm.on .clights span:nth-child(2){transition-delay:.35s}#calm.on .clights span:nth-child(3){transition-delay:.48s}#calm.on .clights span:nth-child(4){transition-delay:.61s}
+#calm .cact{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 16px;margin-top:30px;opacity:0;transition:opacity .5s .75s}
+#calm.on .cact{opacity:1}
+#calm .solid{margin-top:0}
+#calm .cgo{display:inline-flex;align-items:center;gap:14px;min-height:56px;padding:0 12px 0 24px;border-radius:14px;font-weight:700;font-size:18px;color:#fff;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff3d;transition:background .18s}
+#calm .cgo:hover{background:#ffffff26}
+#calm .cgo kbd{font:600 13px/1 var(--body);padding:8px 10px;border-radius:8px;background:#ffffff1f;color:#d6d8dd}
+#calm .chunt{margin-top:18px;padding:6px 4px;font-size:14px;font-weight:600;color:#9aa0aa;text-decoration:underline;text-underline-offset:4px;opacity:0;transition:opacity .5s .95s,color .18s}
+#calm.on .chunt{opacity:1}#calm .chunt:hover{color:#fff}
+/* 瀏海正下方的小箭頭：告訴人燈在上面，可以點開 */
+#calm .cup{position:absolute;top:50px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;font-weight:600;color:#d6d8dd;white-space:nowrap;opacity:0;transition:opacity .4s .9s}
+#calm .cup:before{content:"";width:0;height:0;border:7px solid transparent;border-top:0;border-bottom:9px solid #d6d8dd;animation:cupBob 1s ease-in-out infinite alternate}
+#calm.on .cup{opacity:1}@keyframes cupBob{to{transform:translateY(-5px)}}
+@media(hover:none){#calm .cgo kbd{display:none}#calm .cgo{padding:0 24px}}
+@media(prefers-reduced-motion:reduce){#calm .chunt{display:none}}
+@media(max-width:480px){.pre .notch:not(.open){width:132px}#calm{padding-top:84px}#calm h2{font-size:clamp(38px,11.500vw,60px)}#calm .clead{font-size:15.500px;margin-top:16px}#calm .clights{margin-top:20px;gap:8px}#calm .clights span{padding:7px 13px 7px 10px}#calm .cact{margin-top:22px}#calm :is(.solid,.cgo){min-height:50px;font-size:17px}}
+@media(max-height:700px){#calm .ckick,#calm .chunt{display:none}#calm .clights{margin-top:18px}#calm .cact{margin-top:20px}}
+@media(max-height:560px){#calm .cup,#calm .clead{display:none}}
+
+/* ======== 2026-12 改版加進來的段落：卡片邊緣的光、四色列與光效試播、額度圓環、「給寫程式的人」 ======== */
+/* 服務與瀏覽器的圖示。Chrome 開的對話一律用 Chrome 的標誌（網站名稱寫在標題下面），和 App 的 WebCardLogo 一樣 */
+.ic[data-s=ChatGPT]{-webkit-mask:url(logo-codex.png) center/contain no-repeat;mask:url(logo-codex.png) center/contain no-repeat}
+.ic:is([data-s=Chrome],[data-s=Gemini],[data-s=Muse]){background:center/contain no-repeat}.ic[data-s=Chrome]{background-image:url(logo-chrome.png)}.ic[data-s=Gemini]{background-image:url(logo-gemini.png)}.ic[data-s=Muse]{background-image:url(logo-muse.png)}
+.di .ic[data-s=ChatGPT]{color:#0d0d0d}.di[data-look=safari] .ic{width:40px;height:40px}.di[data-look=chrome] .ic{width:38px;height:38px}.qr .ic[data-s=ChatGPT]{color:#d6d8dd}
+.apptag:is([data-s=ChatGPT],[data-s=Gemini],[data-s=Muse])>i{background:#fff}.apptag[data-s=ChatGPT]>i .ic{color:#0d0d0d}.splash .ic[data-s=ChatGPT]{color:#fff}
+/* 聊天與任務的卡片：第二行是「網站 · 瀏覽器」，不轉大寫 */
+[data-chat] .m b{text-transform:none}
+/* 不會動的示範卡片（四種顏色、給寫程式的人） */
+.rowbox.demo{display:block;text-align:left;pointer-events:none}.rowbox.demo .row{padding:10px 12px 10px 20px;gap:11px}.rowbox.demo .tt{font-size:16.500px}.rowbox.demo .m{font-size:12px}.rowbox.demo .tm{font-size:12px}.rowbox.demo .st{font-size:13px}
+
+/* ---- 瀏海燈光（glow.js）。放在選單列裡：墊在選單文字和瀏海下面、選單列底色上面，光會像真的 Mac 一樣照到選單列 ----
+   畫布只在散光的那一兩秒才顯示；邊緣的光是用陰影畫的膠囊，平常只動透明度，由瀏覽器的合成執行緒播放 */
+.bar>.nfx{position:absolute;z-index:0;top:0;left:50%;width:0;height:0;pointer-events:none;transition:opacity .4s;--nw:300px}
+.nfx.dim,.nfx.off,.peek .nfx,.pre .nfx{opacity:0}
+.nfx canvas{position:absolute;top:0;display:none;max-width:none}.nfx canvas.on{display:block}
+.nrest{position:absolute;left:0;top:0;opacity:0}
+/* 和 App 的 NotchGlow.image 同一張圖：外圈大片柔光（模糊 30）、內圈貼著邊緣亮一點（模糊 12）、最貼邊一圈摻白的細線 */
+.nedge{position:absolute;top:0;left:calc(var(--nw)/-2);width:var(--nw);height:38px;border-radius:0 0 18px 18px;opacity:0;color:var(--block);
+  box-shadow:0 0 0 1.500px color-mix(in srgb,currentColor 80%,#fff),0 0 12px color-mix(in srgb,currentColor 80%,transparent),0 0 30px color-mix(in srgb,currentColor 85%,transparent)}
+[data-c=ask]>.nedge,.nedge[data-c=ask]{color:var(--ask)}[data-c=work]>.nedge,.nedge[data-c=work]{color:var(--work)}.nedge[data-c=done]{color:var(--done)}
+/* 呼吸：最暗剩兩成，越不急的越慢（紅 2.6 秒、紫 3.8 秒）；完成的不呼吸 */
+.nedge.breath{animation:nbreath 2.600s ease-in-out infinite}.nedge.breath[data-c=ask]{animation-duration:3.800s}@keyframes nbreath{0%,to{opacity:.2}50%{opacity:1}}
+/* 作業中：底下一層淡光，兩個拖著尾巴的光點隔半圈繞著瀏海轉（位移動畫由 glow.js 的 orbit() 加上） */
+.nedge.orbit{opacity:.22}
+.ncomet{position:absolute;left:0;top:0;border-radius:50%;will-change:transform;background:radial-gradient(closest-side,color-mix(in srgb,var(--work) 45%,#fff),color-mix(in srgb,var(--work) 62%,transparent) 22%,color-mix(in srgb,var(--work) 20%,transparent) 55%,transparent)}
+@media(max-width:820px){.bar>.nfx{--nw:216px}}
+@media(max-width:560px){.rowbox.demo .row{padding:9px 10px 9px 16px;gap:9px}.rowbox.demo .tt{font-size:15.500px}.rowbox.demo .m>*+*:before{margin:0 5px}.cpt .rowbox .m{font-size:11.500px}.cpt .rowbox .m>span:not([class]):has(+.ctx){display:none}}
+@media(prefers-reduced-motion:reduce){.nedge.breath,.nedge.orbit{animation:none;opacity:.75}}
+
+/* ---- 四種顏色：一個畫面看完。四列像看板一樣疊著：顏色的名字、一張真的卡片、說明。點了瀏海就亮那個顏色 ---- */
+.hues{position:relative;background:var(--ink);padding:clamp(96px,12.500vh,140px) var(--gut) clamp(48px,7vh,90px)}
+.hhead{display:grid;justify-items:center;text-align:center}.hues h2{font-size:clamp(38px,5.400vw,88px);line-height:1.08}.hhead .intro{margin-top:16px;color:#c9ccd3;text-wrap:balance;max-width:44em}
+@media(min-width:1101px){.hues h2 br{display:none}}
+.hup{position:absolute;top:50px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;font-weight:600;color:#d6d8dd;white-space:nowrap}
+.hup:before{content:"";width:0;height:0;border:7px solid transparent;border-top:0;border-bottom:9px solid currentColor;animation:cupBob 1s ease-in-out infinite alternate}
+.hgrid{display:grid;gap:8px;max-width:1240px;margin:clamp(24px,3.800vh,44px) auto 0}
+.hue{position:relative;display:grid;grid-template-columns:minmax(150px,.5fr) minmax(300px,400px) minmax(0,1.250fr);align-items:center;gap:8px clamp(16px,2.400vw,36px);padding:9px clamp(14px,1.800vw,26px);border-radius:18px;background:#ffffff08;box-shadow:inset 0 0 0 1px #ffffff17;cursor:pointer;transition:background .25s,box-shadow .25s}
+.hue:hover{background:#ffffff12}.hue.on{background:color-mix(in srgb,var(--c) 12%,#0d0e12);box-shadow:inset 0 0 0 1.500px color-mix(in srgb,var(--c) 72%,transparent),0 20px 60px -34px var(--c)}
+.hpick{display:flex;align-items:center;gap:12px;font:900 clamp(22px,2.200vw,34px)/1.15 var(--disp);letter-spacing:-.02em;color:var(--c);text-align:left}
+.hpick i{flex:none;width:.48em;height:.48em;border-radius:50%;background:var(--c);box-shadow:0 0 14px var(--c)}
+.hue p{font-size:clamp(14.500px,1.150vw,16.500px);line-height:1.6;color:#c2c5cc}
+/* 影片後面的光暈比畫面寬：不擋掉的話，手機上整頁會被撐寬（選單列右邊的按鈕被切掉） */
+.film{overflow-x:clip}
+/* 「＋」面板最下面一排：在瀏覽器開新對話 */
+.nweb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-top:9px;border-top:1px solid #ffffff1f}.nwcap{grid-column:1/-1;padding:0 4px 1px;font:600 12px/1.2 var(--body);color:#999}
+.nwb{display:grid;justify-items:center;align-content:center;gap:5px;height:54px;border-radius:9px;background:#ffffff12;font:700 11.500px/1 ui-rounded,"SF Pro Rounded",var(--body);color:#f5f5f5}.nwb .ic{width:21px;height:21px}.nwb:focus-visible{background:#ffffff38}@media(hover:hover){.nwb:hover{background:#ffffff38}}
+/* 光效試播 */
+.fxbar{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,2fr);gap:14px clamp(20px,3vw,48px);align-items:center;max-width:1240px;margin:clamp(20px,3vh,36px) auto 0;padding:16px clamp(16px,2vw,26px);border-radius:20px;background:#ffffff0a;box-shadow:inset 0 0 0 1px #ffffff1a}
+.fxbar[hidden]{display:none}.fxtext h3{font:800 clamp(19px,1.700vw,24px)/1.25 var(--disp)}.fxtext p{margin-top:8px;font-size:14.500px;line-height:1.6;color:#b9bdc6}
+.fxlist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fxb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px 8px;min-height:46px;padding:7px 12px 7px 15px;border-radius:12px;background:#ffffff0f;box-shadow:inset 0 0 0 1px #ffffff24;font-weight:700;font-size:15.500px;text-align:left;transition:background .15s,box-shadow .15s}
+.fxb[hidden]{display:none}.fxb:hover{background:#ffffff1c}.fxb b{flex:1 1 0;min-width:min-content;line-height:1.2;word-break:keep-all}.fxb em{flex:none;font-style:normal;font-size:11.500px;font-weight:700;line-height:1;padding:4px 7px;border-radius:99px}
+.fxb em.free{background:#33cc6b2e;color:#7ee6a2}.fxb em.pro{background:#ffffff1f;color:#c9ccd3}
+.hues[data-p=block]{--fc:var(--block)}.hues[data-p=ask]{--fc:var(--ask)}.hues[data-p=work]{--fc:var(--work)}.hues[data-p=done]{--fc:var(--done)}
+.fxb[aria-pressed=true]{background:color-mix(in srgb,var(--fc) 20%,#0d0e12);box-shadow:inset 0 0 0 1.500px var(--fc)}
+.fxstill{grid-column:1/-1}.fxstill[hidden]{display:none}
+
+/* ---- 支援範圍：清單下面是瀏覽器燈號的條件 ---- */
+.lnote{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;align-items:baseline;margin-top:26px;font-size:clamp(15px,1.250vw,17px);line-height:1.65;max-width:62em}.lnote b{font-weight:800;white-space:nowrap}
+
+/* ---- 額度：和 App 一樣的環形量表，放大成一排。裡圈 5 小時（白）、外圈每週（黃），到 90% 那一圈才變紅 ---- */
+.limits{background:#0c0d10;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(260px,.72fr) minmax(0,1.500fr);gap:20px clamp(28px,5vw,90px);align-items:center;padding:clamp(60px,9vh,110px) var(--gut)}
+.limits h2{font-size:clamp(30px,3.800vw,60px);line-height:1.1}.limits .intro{margin-top:16px;font-size:clamp(16px,1.300vw,18.500px);color:#c9ccd3}.limits .ltext .fine{margin-top:14px;line-height:1.6}
+.lrings{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px clamp(6px,1vw,16px)}
+.lring{position:relative;display:grid;justify-items:center;align-content:start;gap:3px;text-align:center}
+.lrbox{position:relative;width:min(100%,128px);aspect-ratio:1;display:grid;place-items:center;cursor:grab;touch-action:pan-y;border-radius:50%}.lrbox:active{cursor:grabbing}
+.lrbox svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}.lrbox circle{fill:none;stroke:currentColor;stroke-width:9.500;opacity:.17}.lrbox .lo{opacity:1;stroke-linecap:round;transition:stroke .2s}
+.lrbox .ic{width:34%;height:34%}.lrbox .ic[data-s=ChatGPT]{color:#d6d8dd}
+.lf{color:#f5f5f5}.lw{color:var(--work)}.lf.hot,.lw.hot{color:var(--block)}
+.lin{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}.lrbox:has(.lin:focus-visible){outline:3px solid var(--ask);outline-offset:6px}
+.lname{margin-top:9px;font:700 16px/1.3 ui-rounded,"SF Pro Rounded",var(--body)}
+.lline{display:flex;justify-content:center;align-items:baseline;gap:6px;font:500 12.500px/1.45 var(--mono);white-space:nowrap}.lline i{font-style:normal;opacity:.62}.lline b{font-weight:700;font-variant-numeric:tabular-nums}.lline time{display:none}
+/* 小卡：滑鼠停在圓環上（或用鍵盤選到）就跳出來，寫用了多少、還有多久重設 */
+.lpop{position:absolute;z-index:2;left:50%;bottom:calc(100% + 10px);display:grid;gap:5px;min-width:max-content;padding:11px 14px 12px;border-radius:12px;background:#24262cf7;box-shadow:0 0 0 1px #ffffff2e,0 16px 40px #000c;font:500 13px/1.4 var(--body);text-align:left;opacity:0;transform:translate(-50%,6px);transition:opacity .15s,transform .15s;pointer-events:none}
+.lpop>b{font:700 14px/1.2 ui-rounded,"SF Pro Rounded",var(--body);color:#fff;margin-bottom:2px}.lpop span{display:grid;grid-template-columns:4.200em 3.200em auto;gap:8px;align-items:baseline}.lpop i{font-style:normal;opacity:.75}.lpop span b{font-variant-numeric:tabular-nums}.lpop u{text-decoration:none;color:#c9ccd3}
+.lrbox:is(:hover,:active,:has(.lin:focus-visible)) .lpop,.lring.tip .lpop{opacity:1;transform:translate(-50%,0)}
+.lsample{grid-column:2;text-align:right;margin-top:-6px}
+
+/* ---- 給寫程式的人：終端機、SSH、對話長度與花費、記憶體，只有在電腦上開程序的對話才有 ---- */
+.coders{background:#deddd5;color:#000;border-top:3px solid #000;padding:clamp(60px,9vh,110px) var(--gut) clamp(70px,11vh,130px)}
+.ckicker{display:inline-block;padding:6px 14px;border-radius:99px;background:#000;color:#fff;font-weight:700;font-size:14px;margin-bottom:18px}
+.coders h2{font-size:clamp(34px,4.600vw,76px);line-height:1.08}.coders>.intro{max-width:44em}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px clamp(18px,2.600vw,44px);margin-top:clamp(32px,5vh,56px);padding-top:26px;border-top:3px solid #000}
+.cpt{display:grid;align-content:start;gap:10px}.cpt h3{font:800 clamp(19px,1.600vw,23px)/1.3 var(--disp)}.cpt p{font-size:15.500px;line-height:1.62}.cpt .rowbox{margin-top:6px}.cpt .rowbox .cache,.cpt .rowbox .ctx{display:inline-flex}.cpt .rowbox .m>*{flex:none}.cpt .rowbox .m>*+*:before{margin:0 5px}.cpt .rowbox .ctx:after,.cpt .rowbox .cache svg{flex:none;margin-right:4px}.cpt .rowbox .cache.low svg{fill:var(--work)}.cpt .rowbox .row{padding-right:10px;gap:9px}
+.coders .mem{margin-top:clamp(28px,4.500vh,50px)}.coders .mpts{margin-top:clamp(30px,5vh,56px)}
+
+/* ---- 對話視窗：瀏覽器的分頁（一個分頁加網址列）---- */
+.frame:is([data-k=chrome],[data-k=safari]){--w:#1f2023;--wb:#35363a;--t:#e8eaed;--d:#9aa0a6;--bub:#303134;--box:#2a2b2f;--acc:#8ab4f8}
+.frame[data-k=safari]{--w:#1c1c1e;--wb:#2c2c2e;--bub:#2f2f32;--box:#28282a;--acc:#0a84ff}
+[data-web] .wbar{flex-wrap:wrap;height:auto;padding:0;gap:0;border-bottom:0}[data-web] .wbar .tl{padding:13px 12px 13px 16px}
+[data-web] .wbar .ic{order:1;position:relative;z-index:1;margin:0 -27px 0 10px;width:16px;height:16px}[data-web] .wbar .ic[data-s=ChatGPT]{color:#e8eaed}
+[data-web] .wbar b{order:2;flex:0 1 250px;align-self:flex-end;padding:9px 14px 9px 36px;border-radius:10px 10px 0 0;background:var(--w);font-weight:500;font-size:13px}
+[data-web] #winApp{order:3;flex:0 0 100%;position:relative;z-index:0;padding:13px 20px 13px;background:var(--w);border-bottom:1px solid #0006;text-align:center;font-size:13px;color:#c5c8cd}
+[data-web] #winApp:before{content:"";position:absolute;z-index:-1;inset:6px clamp(14px,12%,120px);border-radius:99px;background:#ffffff14}
+.mwin[data-web] .wbar b{flex-basis:60%}
+:is([data-k=chrome],[data-k=safari]) .spin{-webkit-mask:none;mask:none;background:none;border:2px solid currentColor;border-right-color:transparent;border-radius:50%}
+[data-k=chrome] .send,[data-k=safari] .send{border-radius:50%}
+
+/* 第一畫面：多一顆「看 75 秒介紹」 */
+#calm .cfilm{display:inline-flex;align-items:center;gap:9px;min-height:56px;padding:0 8px;font-weight:600;font-size:16px;color:#d6d8dd;text-decoration:none}#calm .cfilm:hover{color:#fff}#calm .cfilm svg{width:11px;height:13px;fill:currentColor}
+
+@media(max-width:1100px){
+  .hue{grid-template-columns:minmax(0,1fr) minmax(280px,380px)}.hue p{grid-column:1/-1}.fxbar{grid-template-columns:1fr}.cgrid{grid-template-columns:1fr 1fr}.cpt:last-child{grid-column:1/-1}
+  .limits{grid-template-columns:1fr}.lsample{grid-column:1}
+}
+@media(max-width:820px){
+  .hues{padding-top:92px}.hup{top:46px;font-size:13px}.hue{grid-template-columns:1fr;padding:13px 12px 14px;gap:9px;border-radius:16px}.hue p{font-size:14.500px;line-height:1.55}
+  .fxlist{grid-template-columns:repeat(2,minmax(0,1fr))}.cgrid{grid-template-columns:1fr}.lnote{grid-template-columns:1fr}
+  .lrings{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px}.lrbox{width:min(100%,104px)}.lline time{display:none}
+  /* 三欄時小卡不能超出畫面：左欄靠左、右欄靠右 */
+  .lrings .lring:nth-child(3n+1) .lrbox .lpop{left:0;transform:translate(0,6px)}.lrings .lring:nth-child(3n) .lrbox .lpop{left:auto;right:0;transform:translate(0,6px)}
+  .lrings .lring:is(:nth-child(3n+1),:nth-child(3n)):is(.tip,:has(.lrbox:hover),:has(.lin:focus-visible)) .lrbox .lpop{transform:none}
+  #calm .cfilm{min-height:44px;font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){.hup:before{animation:none}}
+
+/* ── 各語言的字級與斷行 ──
+   同一套版面要裝九種語言：拉丁字母的語言字多、單字長；日文、韓文的標題不能斷在詞中間。
+   靠字級、欄寬和斷行規則解決，譯文不必為了版面改短。改版面時九種語言、桌面和手機都要再看一遍。 */
+/* 日文標題照文節斷行（Chrome 才有，其他瀏覽器照舊）；小標折成兩行時兩行一樣長，不留孤字 */
+html[lang=ja] :is(h1,h2,h3,.place strong){word-break:auto-phrase}
+.cpt h3,.fxtext h3,.ishots h3{text-wrap:balance}
+html:lang(zh) .iget h3{word-break:keep-all}
+/* 「視窗全收」那一幕：內容真的比畫面高時從上面排起，不要往上蓋到瀏海下面的提示 */
+#calm{align-content:safe center}
+/* 四色列：拉丁字母的狀態名（Needs approval、Freigabe nötig…）一行放不下，第一欄加寬、字小一級 */
+@media(min-width:1101px){
+  [data-script=latin] .hue{grid-template-columns:minmax(190px,.62fr) minmax(300px,460px) minmax(0,1.250fr)}[data-script=latin] .hue .rowbox.demo .tt{font-size:15px}
+  [data-script=latin] .hpick{font-size:clamp(20px,1.900vw,30px)}
+}
+/* 示範卡片（四色列、給寫程式的人）：拉丁字母的標題和膠囊都長，各小一級，標題才不會被截掉 */
+[data-script=latin] .rowbox.demo .st{font-size:12px;padding-inline:7px 8px}
+@media(min-width:561px){[data-script=latin] .cpt .rowbox.demo .tt{font-size:15px}html[lang=ja] .cpt .rowbox.demo .tt{font-size:16px}}
+/* 光效按鈕：拉丁字母的名稱長（Poussière d’étoiles、Strahlenkranz），字和標籤小一級 */
+[data-script=latin] .fxb{font-size:14.500px;padding-inline:13px 10px;column-gap:6px}
+[data-script=latin] .fxb em{font-size:10px;padding:4px 5px}
+/* 大字列名：最長的那一列（Cowork／タスク、Cowork/Aufgaben）選中時左右會內縮，要還放得進第一欄 */
+html[lang=ja] .place strong{font-size:clamp(30px,4.500vw,72px)}
+html[lang=de] .place strong{font-size:clamp(28px,4.300vw,70px)}
+/* 大標：這幾種語言照原本的字級會多折一行，或斷在詞中間 */
+html[lang=ja] .iphone h2{font-size:clamp(34px,3vw,50px)}
+:is(html[lang=ja],html[lang=ko],html[lang=pt-BR]) .limits h2{font-size:clamp(30px,3.300vw,52px)}
+html[lang=fr] .put h2{font-size:clamp(38px,5.200vw,90px)}
+html[lang=fr] .vnote h2{font-size:clamp(26px,2.500vw,46px)}
+/* 「給寫程式的人」的示範卡片：別的語言「本機」「快取剩 3 分」比較長，一行放不下。
+   這張卡片要看的是對話長度和快取，主機名稱先讓位，專案名稱放不下就截短 */
+html:not([lang|=zh-Hant]) .cpt .rowbox .m>span:not([class]):has(+.ctx){display:none}
+.cpt .rowbox .m>b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* 繁中四項都留著，剛好差不到一個像素就會把專案名稱截成刪節號，間隔收一點 */
+html[lang|=zh-Hant] .cpt .rowbox .m>*+*:before{margin:0 4px}
+[data-script=latin] .cpt .rowbox .m{font-size:11px}[data-script=latin] .cpt .rowbox .m>*+*:before{margin:0 3px}
+/* 德文有兩處只差不到一個像素就被截成刪節號（長按選單的第一項、手機看板的 Checkout-Redirect fixen），字距收一點 */
+html[lang=de] .shot .cm .el{letter-spacing:-.1px}
+@media(max-width:820px){html[lang=de] :is(#rows,#notchRows) .tt{letter-spacing:-.15px}}
+/* iPhone 特寫用的是 App 實際的字，不為了版面改短。法文特別長（Nouvelle conversation dans ce projet、2 conversations vous attendent）：
+   長按選單撐到和卡片一樣寬、字小一級，鎖定畫面那一列不放右邊的 App 名稱；其他拉丁字母的語言在手機上也把 App 名稱讓出來 */
+html[lang=fr] .shot .cm{width:100%}html[lang=fr] .shot .cm p{font-size:12.500px;padding:0 11px;gap:8px}
+html[lang=fr] .la>p i{display:none}
+@media(max-width:560px){[data-script=latin] .la>p i{display:none}}
+/* 卡片第二行放不下時，最後一項用刪節號收尾，不要硬生生切掉半個字 */
+:is(#rows,#notchRows) .m>span:not([class]):last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* 手機示範的卡片：狀態和「開啟對話」兩顆膠囊字多時，中間的時間會被擠掉 */
+[data-script=latin] .ps .st{padding-inline:6px 7px}[data-script=latin] .ps .chip{padding-inline:7px}
+/* 手機示範最上面那一列：拉丁字母的開關（Open on Mac）很寬，裝置名稱會被擠到只剩三四個字，整列收緊一級 */
+[data-script=latin] .ptop{gap:5px;padding-inline:10px}[data-script=latin] .psw{font-size:11.500px;padding:0 7px 0 10px;gap:5px}
+[data-script=latin] .pmem{gap:6px;font-size:11px}[data-script=latin] .pmem b{font-size:10.500px}[data-script=latin] .pmem>span{padding-left:6px}
+/* 手機示範卡片的中繼列（專案、主機、記憶體、對話長度、快取）：拉丁字母放不下時圖示會被擠扁，字和間隔小一級；圖示本身不許縮 */
+.pcard .m>:is(.ctx,.cache){flex:none}
+[data-script=latin] .pcard .m{font-size:11px}[data-script=latin] .pcard .m>*+*:before{margin:0 3px}html[lang=de] .pcard .m{letter-spacing:-.2px}
+@media(max-width:820px){
+  .fxbar{padding-inline:12px}html[lang=ja] .fxb{font-size:13.500px;padding-inline:12px 9px;column-gap:6px}html[lang=ja] .fxb em{padding:4px 6px}
+  [data-script=latin] .fxb{font-size:13.500px;padding-inline:11px 8px}
+  /* 看板和瀏海清單的卡片：拉丁字母的狀態膠囊很寬（Needs approval）、日文的標題長，標題和膠囊小一級，標題才露得出來 */
+  :is([data-script=latin],[lang=ja]) :is(#rows,#notchRows) .tt{font-size:14px}[data-script=latin] :is(#rows,#notchRows) .st{font-size:11.500px;padding-inline:6px 7px}:is([data-script=latin],[lang=ja]) :is(#rows,#notchRows) .row{gap:8px}
+  /* 大字列：選中時右邊多一顆狀態膠囊，列名和膠囊都小一級才放得下 */
+  [data-script=latin] .place strong{font-size:28px}[data-script=latin] .place em{font-size:13px;padding:6px 10px;max-width:11em}
+}
+@media(max-width:560px){
+  [data-script=latin] .rowbox.demo .st{font-size:11.500px;padding-inline:6px 7px}:is([data-script=latin],[lang=ja]) .rowbox.demo .tt{font-size:14.500px}html[lang=ja] .iget h3{font-size:22px}
+  /* 價格卡片裡的小看板：同樣是膠囊太寬、標題只剩幾個字 */
+  [data-script=latin] .plan-row{font-size:13px;gap:7px;padding:0 8px 0 15px}[data-script=latin] .plan-row em{font-size:11px;padding:1px 7px}
+  /* 手機上連專案名稱也放不下，整個讓給對話長度和快取 */
+  html:not([lang|=zh-Hant]) .cpt .rowbox .m>b:has(~.ctx){display:none}
+}
+@media(max-width:480px){
+  /* 拉丁字母的四顆膠囊小一級，才排得成兩列 */
+  [data-script=latin] #calm .clights{gap:7px}
+  [data-script=latin] #calm .clights span{font-size:13.500px;padding:6px 11px 6px 9px;gap:7px}
+  html[lang=fr] :is(.solid,.plan-go){font-size:16px}html[lang=fr] .plan-go{font-size:15.500px;padding-inline:12px;align-self:stretch;justify-content:center}
+  html[lang=de] .jump{font-size:18px}
+  /* 這幾個大標在手機上只差幾個像素就要多折一行，跟著畫面寬度小一點 */
+  :is(html[lang=de],html[lang=es],html[lang=pt-BR]) .plan-head h2,html[lang=de] .iphone h2,html[lang=es] .places h2,html[lang=pt-BR] .hues h2{font-size:min(38px,8.900vw)}
+  [data-script=latin] .bigsw b{font-size:19px}
+}
+/* 「視窗全收」那一幕放不下時（字多的語言＋矮的畫面），app.js 的 calmFit 一級一級加上這三個類別 */
+#calm.fit1 :is(.ckick,.chunt){display:none}
+#calm.fit2{padding-top:96px;padding-bottom:20px}#calm.fit2 h2{font-size:clamp(38px,6.400vw,104px)}
+#calm.fit2 .clead{font-size:clamp(15px,1.200vw,18px);line-height:1.5;margin-top:12px}#calm.fit2 .clights{margin-top:16px}#calm.fit2 .cact{margin-top:18px;gap:8px 16px}
+#calm.fit2 :is(.solid,.cgo){min-height:46px}#calm.fit2 .cfilm{min-height:36px}
+#calm.fit3 .clead{display:none}
+/* 分享預覽圖（site/og.sh 截 1200×630）：字放大，按鈕、提示和說明都不放；九種語言都要放得下（葡文的膠囊排成兩列） */
+.og #calm :is(.cup,.clead,.cact,.chunt){display:none}
+.og .right :is(time,.langs,.get),.og .nav{display:none}
+.og #calm .ckick{display:block;font-size:23px;margin-bottom:20px}
+.og #calm h2{font-size:128px}
+.og #calm .clights{margin-top:40px;gap:12px 14px;max-width:1100px}.og #calm .clights span{font-size:24px;padding:11px 22px 11px 16px;gap:11px}.og #calm .clights span:before{width:13px;height:13px}
