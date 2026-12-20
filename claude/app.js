@@ -426,13 +426,13 @@
     };
     Object.keys(PROJECTS).forEach((s) => { const b = el('button'), ic = el('span', 'ic'); ic.dataset.s = s; b.dataset.n = s; b.append(ic, s); b.addEventListener('click', () => { pickSvc = s; draw(); }); tabs.append(b); });
     other.innerHTML = FOLDER; other.append(el('span', '', HEAD.folder), el('em', '', HEAD.only));
-    // 最下面一排：直接在瀏覽器開新對話（和 App 的「＋」面板一樣，不分專案）
+    // 最上面一排：直接在瀏覽器開新對話（和 App 的「＋」面板一樣，不分專案）
     const web = el('div', 'nweb'); web.append(el('span', 'nwcap', HEAD.web));
     Object.entries(SITES).forEach(([s, site]) => {
       const b = el('button', 'nwb'), ic = el('span', 'ic'); ic.dataset.s = s; b.append(ic, el('b', '', s));
       b.addEventListener('click', (e) => { e.stopPropagation(); if (!notch.contains(add)) closePick(); open({ id: 'new', service: s, icon: 'Chrome', project: s, place: 'Google Chrome', app: site, look: 'chrome', chat: true, title: HEAD.new, log: [], phase: 'idle' }, add); }); web.append(b);
     });
-    box.append(tabs, list, other, web); draw(); return box;
+    box.append(web, tabs, list, other); draw(); return box;
   }
   document.querySelectorAll('.uhead').forEach((head) => {
     const add = head.querySelector('.uadd'), inNotch = notch.contains(head), name = (b, s) => { b.title = s; b.setAttribute('aria-label', s); }; let box = null;

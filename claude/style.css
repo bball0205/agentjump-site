@@ -171,7 +171,7 @@ h1{font-size:clamp(40px,6.300vw,112px);line-height:1.08}
 .qm .qh{color:#f5f5f5}.qm .qw{color:#ffb51a}.qt{display:grid;grid-template-columns:auto auto;justify-content:start;column-gap:calc(var(--s)*.18);align-items:baseline;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.35}.qt>span{display:contents}.qt b{font-size:calc(var(--s)*.39)}.qt time{font-weight:500;font-size:calc(var(--s)*.35);opacity:.85;letter-spacing:0}
 /* 「＋」打開的專案清單：狀態板是跳出來的面板，瀏海裡直接排在額度下面 */
 .npick{display:grid;gap:8px;font-size:14px}.app .npick{position:absolute;top:calc(100% - 4px);left:10px;width:min(340px,calc(100% - 20px));padding:10px;border-radius:12px;background:#21242b;box-shadow:0 0 0 1px #ffffff2b,0 24px 60px #000c;animation:npop .16s ease-out}@keyframes npop{from{opacity:0;transform:translateY(-6px)}}
-.app .npick:before{content:"";position:absolute;left:10px;top:-6px;width:14px;height:14px;border-radius:3px 0 0;background:#21242b;box-shadow:-1px -1px 0 #ffffff2b;transform:rotate(45deg)}#notchDrop .npick{padding:2px 14px 14px}#notchRows[hidden]{display:none}
+.app .npick:before{content:"";position:absolute;left:10px;top:-6px;width:14px;height:14px;border-radius:3px 0 0;background:#21242b;box-shadow:-1px -1px 0 #ffffff2b;transform:rotate(45deg)}#notchDrop .npick{padding:8px 14px 14px}#notchRows[hidden]{display:none}
 .ntabs{position:relative;display:flex;gap:2px;padding:3px;border-radius:9px;background:#ffffff12}.ntabs button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:6px;height:30px;border-radius:7px;font:700 13px/1 ui-rounded,"SF Pro Rounded",var(--body);color:#999}.ntabs button:hover{color:#f5f5f5}.ntabs [aria-pressed=true]{background:#ffffff2e;color:#f5f5f5}.ntabs .ic{width:15px;height:15px}
 .nproj{display:flex;align-items:center;gap:10px;width:100%;min-height:43px;padding:3px 10px;border-radius:7px}.nproj span{flex:1;display:grid}.nproj b{font:700 15px/1.3 ui-rounded,"SF Pro Rounded",var(--body)}.nproj code{font:500 12px/1.3 var(--mono);color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nproj em{flex:none;font:600 12px/1 var(--body);color:#999}
 .nother{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 10px;border-top:1px solid #ffffff1f;font-size:14px;font-weight:600}.nother svg{flex:none;width:17px;height:14px}.nother span{flex:none;white-space:nowrap}.nother em{margin-left:auto;font:500 12px/1.2 var(--body);color:#999;opacity:0;text-align:right}.nother:is(:hover,:focus) em{opacity:1}
@@ -611,8 +611,8 @@ html:not(.pre) .notch .cnt[data-c=ask]{transition-delay:.17s}html:not(.pre) .not
 .hue p{font-size:clamp(14.500px,1.150vw,16.500px);line-height:1.6;color:#c2c5cc}
 /* 影片後面的光暈比畫面寬：不擋掉的話，手機上整頁會被撐寬（選單列右邊的按鈕被切掉） */
 .film{overflow-x:clip}
-/* 「＋」面板最下面一排：在瀏覽器開新對話 */
-.nweb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-top:9px;border-top:1px solid #ffffff1f}.nwcap{grid-column:1/-1;padding:0 4px 1px;font:600 12px/1.2 var(--body);color:#999}
+/* 「＋」面板最上面一排：在瀏覽器開新對話 */
+.nweb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-bottom:9px;border-bottom:1px solid #ffffff1f}.nwcap{grid-column:1/-1;padding:0 4px 1px;font:600 12px/1.2 var(--body);color:#999}
 .nwb{display:grid;justify-items:center;align-content:center;gap:5px;height:54px;border-radius:9px;background:#ffffff12;font:700 11.500px/1 ui-rounded,"SF Pro Rounded",var(--body);color:#f5f5f5}.nwb .ic{width:21px;height:21px}.nwb:focus-visible{background:#ffffff38}@media(hover:hover){.nwb:hover{background:#ffffff38}}
 /* 光效試播 */
 .fxbar{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,2fr);gap:14px clamp(20px,3vw,48px);align-items:center;max-width:1240px;margin:clamp(20px,3vh,36px) auto 0;padding:16px clamp(16px,2vw,26px);border-radius:20px;background:#ffffff0a;box-shadow:inset 0 0 0 1px #ffffff1a}
