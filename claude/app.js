@@ -7,7 +7,7 @@
   const root = document.documentElement;
   // 分享預覽圖（site/og.sh 用 ?og 開啟、強制減少動態效果）：停在「視窗全收」那一幕，只留瀏海的燈、引言、大標和四顆膠囊
   const og = /[?&]og(?:[&=]|$)/.test(location.search); if (og) root.classList.add('og');
-  const { clamp, smooth, INK } = window.Space;
+  const { clamp, smooth } = window.Space;
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
   // 記憶體大小的寫法和 App 相同：不到 1 GB 用 MB，其餘用 GB。卡片上「本機 768 MB」這一段也和 App 一樣，Codex 是整台共用的合計
@@ -871,7 +871,7 @@
 
   // ---- 主迴圈 ----
   const canvas = $('space'); let space = null;
-  try { space = window.Space.create(canvas, { titles: I.titles, stale: I.stale, tabs: I.tabs, reduced }); } catch (e) { console.warn('WebGL', e); }
+  try { space = window.Space.create(canvas, { titles: I.titles, stale: I.stale, tabs: I.tabs, reduced, hills: [...landed.querySelectorAll('.wallpic path')].slice(2) }); } catch (e) { console.warn('WebGL', e); }
   if (!space) root.classList.add('nogl');
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); space = null; root.classList.add('nogl'); });
   if (space) {
@@ -899,7 +899,12 @@
   // 各語言字數差很多（葡文的說明加四顆膠囊，比中文高出一百多像素），矮的畫面放不下時一級一級收：
   // 先拿掉引言和「自己找找看」，再把大標和間距收緊，最後不放說明。放得下的畫面什麼都不變。
   // 用版面位置算（offsetTop 不受進場動畫的位移、縮放影響）；只在載入、字型到齊、視窗大小改變時算
+  let calmBox = null;   // 文字的上緣和半寬，給 space.js 的星空讓位
   const calmFit = () => {
+    calmTight(); const kids = [...calmEl.querySelectorAll('.ckick,h2,.clead')].filter((k) => k.offsetHeight);
+    calmBox = [Math.min(...kids.map((k) => k.offsetTop)), Math.max(...kids.map((k) => k.offsetWidth)) / 2];
+  };
+  const calmTight = () => {
     if (og) return;
     const cup = calmEl.querySelector('.cup'), kids = [...calmEl.children].filter((k) => k !== cup);
     calmEl.classList.remove('fit1', 'fit2', 'fit3');
@@ -911,7 +916,7 @@
     }
   };
   { let q = 0; calmFit(); addEventListener('resize', () => { cancelAnimationFrame(q); q = requestAnimationFrame(calmFit); }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(calmFit); }
-  const pinned = hero.firstElementChild, fadeIn = [landed.querySelector('.wallpic'), app, sayEl, landed.querySelector('.sample')], dockEl = $('dock'); let lastP = -1;
+  const pinned = hero.firstElementChild, fadeIn = [landed.querySelector('.wallpic'), app, sayEl, landed.querySelector('.sample')], dockEl = $('dock'); let lastP = -1, skyA = 0;
 
   function loop(now) {
     // 載入時卡住一下，第一格的時間會比 prev 還早；時間差不能是負的，否則星空會被推到算不出來的位置，再也不出現
@@ -934,6 +939,7 @@
     const pre = p < SUCK * 0.985 && !peek; if (root.classList.contains('pre') !== pre) { root.classList.toggle('pre', pre); glow?.hide(pre); }
     notch.style.setProperty('--hot', (reduced ? 0 : p < SUCK ? Math.pow(clamp((p / SUCK - 0.6) / 0.4), 3) : seqHit ? Math.exp(-(now - seqHit) / 260) : 0).toFixed(3));
     const calmK = smooth(SUCK + 0.012, SUCK + 0.04, p) * (1 - smooth(BURST - 0.035, BURST - 0.004, p)); calmEl.style.opacity = calmK; calmEl.style.visibility = calmK > 0.01 ? 'visible' : 'hidden'; calmEl.classList.toggle('on', calmK > 0.25); calmEl.inert = calmK < 0.5;
+    skyA = p >= SUCK ? 1 : Math.min(skyA, smooth(SUCK * 0.45, SUCK, p));   // 視窗收光才看得到桌面；把視窗放回來時跟著暗下去
     const covered = inn >= 1 && pinned.getBoundingClientRect().bottom >= canvas.clientHeight - 1;   // 桌布已經蓋滿，後面的畫布不必再畫
     const spots = []; if (space && p > SUCK * 0.8 && !covered && hr.bottom > 0) for (const n of rowsEl.children) { const b = n.getBoundingClientRect(); if (b.width && n.offsetParent) spots.push({ x: b.left, y: b.top, w: b.width, h: b.height, r: 12, state: n.dataset.p }); }   // 先量完再改樣式
     // 彈出那一刻：一圈震波、一下閃光、畫面震一下（畫在 space.js 裡）
@@ -974,11 +980,12 @@
           }
         }
         const hunt = p < 0.05 && intro >= 1; if (hunt && space.ptr.on && !huntStart) huntStart = t; if (hunt && huntStart && found < reds) huntTime = t - huntStart;
-        const nr = notch.getBoundingClientRect(); const got = space.frame(t, dt, { mode: 'hero', p, rows: spots, hit, intro, hunt, field, sink: { x: nr.left + nr.width / 2, y: nr.top + 19 }, snap: p > 0 && p < 1, dir: p > 0.02 && p < BURST ? -1 : 1, warp: Math.max(rush(p), (1 - intro) * 0.9, 0), bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
+        const nr = notch.getBoundingClientRect(); const got = space.frame(t, dt, { mode: 'hero', p, rows: spots, hit, intro, hunt, field, sink: { x: nr.left + nr.width / 2, y: nr.top + 19 }, snap: p > 0 && p < 1, dir: p > 0.02 && p < BURST ? -1 : 1, warp: Math.max(rush(p), (1 - intro) * 0.9, 0),
+          sky: { a: skyA, hit: seqHit ? (now - seqHit) / 1000 : -1, dawn: smooth(BURST, 0.88, p), h: landed.clientHeight, text: calmBox } });
         if (got.length) { found += got.length; drawScore(); verdict.textContent = found === reds ? fill(I.verdict_all, { s: Math.round(huntTime), n: total }) : fill(I.verdict_some, { s: Math.max(1, Math.round(huntTime)), a: found, b: reds }); }
       } else if (fr.top < H) {
         canvas.style.visibility = ''; const s = islot.getBoundingClientRect(); kickFinale *= Math.exp(-dt * 2);
-        space.frame(t, dt, { mode: 'finale', slot: { x: s.left, y: s.top, w: s.width }, build, p: 0, intro: 1, warp: (1 - build) * 0.25 * (finIn ? 1 : 0) + kickFinale * 0.4, bg: { a: INK, b: INK, x: 0, y: 0, r: -9 } });
+        space.frame(t, dt, { mode: 'finale', slot: { x: s.left, y: s.top, w: s.width }, build, p: 0, intro: 1, warp: (1 - build) * 0.25 * (finIn ? 1 : 0) + kickFinale * 0.4 });
       } else canvas.style.visibility = 'hidden';
     }
     requestAnimationFrame(loop);

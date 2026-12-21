@@ -69,15 +69,51 @@
   }`;
   const BG_VS = `#version 300 es
   layout(location=0) in vec2 corner; out vec2 v; void main(){ v=corner*.5+.5; gl_Position=vec4(corner,.9999,1.); }`;   // 放在最底層
+  // 底色，加上視窗收光之後露出來的桌面：和看板的桌布（page.html 的 .wallpic）是同一片山，uDawn 0＝夜裡、1＝和桌布一樣亮。
+  // 山的輪廓直接取自那張桌布（uHill：每一格是四層山在那個位置的高度），所以看板的桌布淡入時對得準。座標也照桌布：寬 1600、高 1000，貼齊底部
+  // uText＝那一幕文字的上緣和半寬：文字後面不放星星，免得看起來像多出來的標點
+  // uSky＝濃度、露出來的半徑（從瀏海往外）、天亮的程度；uFit＝桌布的倍率、桌面高度、一個裝置像素有多大
   const BG_FS = `#version 300 es
   precision highp float; in vec2 v; out vec4 o;
-  uniform vec3 uView, uA, uB, uTop; uniform vec4 uWipe; uniform float uSplit;
+  uniform vec3 uView, uInk, uSky, uFit; uniform vec2 uO, uPar, uText; uniform float uT; uniform sampler2D uHill;
+  float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+  float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
+  vec4 hill(float x){ x=clamp(x*.5,0.,799.99); int i=int(x); return mix(texelFetch(uHill,ivec2(i,0),0),texelFetch(uHill,ivec2(i+1,0),0),fract(x)); }
+  vec3 ramp(float y, vec3 a, vec3 b, vec3 c){ return y<450. ? mix(a,b,y/450.) : mix(b,c,clamp((y-450.)/270.,0.,1.)); }
+  // 一格最多一顆星，大小和亮度都不一樣，各自慢慢閃
+  float star(vec2 p, float cell, float keep, float size){
+    vec2 i=floor(p/cell); float k=h1(i+3.7); if(k>keep) return 0.;
+    vec2 c=(i+.2+.6*vec2(h1(i+11.3),h1(i+27.9)))*cell; float m=h1(i+51.1);
+    return smoothstep(size*(.55+m*.75)+uFit.z*.5, 0., distance(p,c))*(.35+.65*m*m)*(.72+.28*sin(uT*(.6+m*1.6)+k*400.));
+  }
+  vec3 land(vec2 p){
+    float day=uSky.z, s=uFit.x; vec2 q=vec2((p.x-uView.x*.5)/s+800., 1000.-(uFit.y-p.y)/s);
+    float hx=q.x; vec4 H=vec4(hill(hx+uPar.x*8.).x, hill(hx+uPar.x*15.).y, hill(hx+uPar.x*25.).z, hill(hx+uPar.x*38.).w)+uPar.y*vec4(3.,6.,10.,16.);
+    float top=min(min(H.x,H.y),min(H.z,H.w));
+    vec3 c=mix(ramp(q.y,vec3(.031,.063,.125),vec3(.063,.145,.259),vec3(.157,.325,.427)), ramp(q.y,vec3(.055,.102,.169),vec3(.114,.227,.325),vec3(.231,.408,.502)), day);
+    float g=distance(q,vec2(mix(800.,1060.,day),mix(700.,640.,day)))/760.;   // 山後面的光
+    vec3 sun=g<.4 ? mix(vec3(.663,.804,.839),vec3(.435,.627,.698),g/.4) : vec3(.435,.627,.698);
+    c=mix(c, sun, (g<.4 ? mix(.75,.35,g/.4) : .35*max(1.-(g-.4)/.6,0.))*mix(.34,1.,day));
+    if(day<.99 && q.y<top+2.){
+      vec2 r=mat2(.86,.51,-.51,.86)*(q-800.)*.004;   // 銀河：斜斜一條淡淡的亮帶
+      float band=exp(-pow((r.y+1.5)*1.35,2.)), dust=noise(r*2.1+4.)*.40+noise(r*5.3)*.26+noise(r*13.1)*.20+noise(r*31.)*.14, high=smoothstep(690.,430.,q.y);
+      float open=1.-smoothstep(uText.x-24.,uText.x,p.y)*smoothstep(uText.y+40.,uText.y,abs(p.x-uView.x*.5));
+      c+=(1.-day)*high*(vec3(.15,.19,.28)*band*(.25+dust)*dust
+        +vec3(.80,.88,1.)*open*(star(p,30.,.10+band*.34,.85)*.75+star(p+71.,88.,.36,1.5)));
+    }
+    float px=s/uFit.z;
+    vec4 on=clamp((q.y-H)*px+.5,0.,1.), k=clamp((q.y-vec4(527.5,652.6,753.8,853.6))/(1000.-vec4(527.5,652.6,753.8,853.6)),0.,1.);
+    vec3 m=vec3(.35,.56,.66)*(1.-day)*(.55+.45*noise(vec2(q.x*.0045-uT*.035,q.y*.012+uT*.01)));   // 山谷裡慢慢飄的霧，只有夜裡有
+    c=mix(c, mix(mix(vec3(.125,.259,.349),vec3(.075,.176,.247),k.x), mix(vec3(.294,.482,.573),vec3(.184,.337,.424),k.x), day)+m*.20*exp(-max(H.y-q.y,0.)/46.), on.x);
+    c=mix(c, mix(mix(vec3(.078,.184,.263),vec3(.043,.114,.169),k.y), mix(vec3(.192,.353,.447),vec3(.110,.224,.302),k.y), day)+m*.16*exp(-max(H.z-q.y,0.)/52.), on.y);
+    c=mix(c, mix(mix(vec3(.047,.125,.188),vec3(.027,.075,.114),k.z), mix(vec3(.114,.235,.322),vec3(.059,.137,.200),k.z), day)+m*.11*exp(-max(H.w-q.y,0.)/58.), on.z);
+    return mix(c, mix(mix(vec3(.031,.086,.133),vec3(.016,.043,.071),k.w), mix(vec3(.067,.153,.216),vec3(.035,.082,.125),k.w), day), on.w);
+  }
   void main(){
-    vec2 p = vec2(v.x, 1.-v.y)*uView.xy;
-    float d = distance(p, uWipe.xy)-uWipe.z;
-    vec3 c = mix(uB, uA, smoothstep(-1.,1.,d));
-    c = mix(uTop, c, smoothstep(-.5,.5,p.y-uSplit));
-    o = vec4(c,1.);
+    vec2 p=vec2(v.x,1.-v.y)*uView.xy; vec3 c=uInk;
+    float a=uSky.x*smoothstep(0.,-70.,distance(p,uO)-uSky.y);
+    if(a>.001) c=mix(c,land(p),a);
+    o=vec4(c,1.);
   }`;
   const STREAK_VS = `#version 300 es
   layout(location=0) in vec2 corner; layout(location=1) in vec4 iS;
@@ -240,6 +276,14 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 3); gl.generateMipmap(gl.TEXTURE_2D);
     const af = gl.getExtension('EXT_texture_filter_anisotropic'); if (af) gl.texParameterf(gl.TEXTURE_2D, af.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    // 山的輪廓：沿著桌布四條路徑量一遍，換成每隔 2 單位一格的高度
+    const hill = new Float32Array(801 * 4), htex = gl.createTexture();
+    (opt.hills || []).forEach((path, n) => {
+      const len = path.getTotalLength(), pts = []; for (let i = 0; i <= 900; i++) { const q = path.getPointAtLength(len * i / 900); if (q.y < 999 && (!pts.length || q.x > pts[pts.length - 1].x + 0.5)) pts.push(q); }
+      for (let i = 0, k = 0; i <= 800; i++) { const x = i * 2; while (k < pts.length - 2 && pts[k + 1].x < x) k++; const a = pts[k], b = pts[k + 1]; hill[i * 4 + n] = mix(a.y, b.y, clamp((x - a.x) / (b.x - a.x))); }
+    });
+    gl.bindTexture(gl.TEXTURE_2D, htex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 801, 1, 0, gl.RGBA, gl.FLOAT, hill);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     const ftex = gl.createTexture(), fbo = gl.createFramebuffer(), zbuf = gl.createRenderbuffer(), btex = gl.createTexture(), bfbo = gl.createFramebuffer();
 
     const order = ['done', 'work', 'done', 'work', 'done', 'ask', 'work', 'done', 'work', 'done'];
@@ -291,7 +335,7 @@
     const ptr = { x: -9999, y: -9999, sx: -9999, sy: -9999, on: false };
     let warp = 0, kick = 0, travel = 0, camx = 0, camy = 0, slow = 0, frames = 0, last = 0, limit = 0.0195, trial = 0, full = 1;
 
-    // scene：{mode, p, rows, k, bg:{a,b,top,split,wipe}, slot, build, hunt, intro}
+    // scene：{mode, p, rows, k, slot, build, hunt, intro, sky:{a 濃度, hit 撞進瀏海後過了幾秒（-1＝早就露出來了）, dawn 天亮的程度, h 桌面高度, text 文字的上緣和半寬}}
     function frame(t, dt, sc) {
       const cw = opt.reduced ? 0 : 1;
       const sinkK = sc.mode === 'hero' && sc.sink ? smooth(0.02, 0.22, sc.p) * (1 - smooth(0.8, 1, sc.p)) : 0, sOx = sinkK ? (sc.sink.x - W / 2) * sinkK : 0, sOy = sinkK ? (H / 2 - sc.sink.y) * sinkK : 0;
@@ -412,8 +456,11 @@
       };
       drawCards(core, vCore, solid, 1 / (dpr * quality), 0); gl.depthMask(false);
       gl.useProgram(bg.p); gl.bindVertexArray(vQuad);
-      gl.uniform3f(bg.u.uView, W, H, D); gl.uniform3fv(bg.u.uA, sc.bg.a); gl.uniform3fv(bg.u.uB, sc.bg.b); gl.uniform3fv(bg.u.uTop, sc.bg.top || INK);
-      gl.uniform4f(bg.u.uWipe, sc.bg.x, sc.bg.y, sc.bg.r, 0); gl.uniform1f(bg.u.uSplit, sc.bg.split ?? -10);
+      // 桌面跟著撞進瀏海那一圈震波往外露出來（半徑和 POST_FS 的 ring 同一條算式），之後再補到蓋滿整個畫面
+      const sky = sc.sky || { a: 0, hit: -1, dawn: 0, h: H }, V = Math.max(W, H), open = sky.hit < 0 || opt.reduced ? 9 * V : 0.5 * V * (0.04 + 1.5 * (1 - Math.exp(-5 * sky.hit))) + V * 1.2 * smooth(0.2, 1.1, sky.hit), calm = cw * (1 - sky.dawn);
+      gl.uniform3f(bg.u.uView, W, H, D); gl.uniform3fv(bg.u.uInk, INK); gl.uniform3f(bg.u.uSky, sky.a, open, sky.dawn); gl.uniform1f(bg.u.uT, opt.reduced ? 8 : t % 3600);
+      gl.uniform3f(bg.u.uFit, Math.max(W / 1600, sky.h / 1000), sky.h, 1 / (dpr * quality)); gl.uniform2f(bg.u.uO, sc.sink ? sc.sink.x : W / 2, sc.sink ? sc.sink.y : 0);
+      gl.uniform2f(bg.u.uText, ...(sky.text || [H * 2, 0])); gl.uniform2f(bg.u.uPar, (ptr.sx / W - 0.5) * calm, (ptr.sy / H - 0.5) * calm); gl.bindTexture(gl.TEXTURE_2D, htex); gl.uniform1i(bg.u.uHill, 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       if (warp > 0.01 && sc.mode !== 'states') {
