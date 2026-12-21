@@ -105,7 +105,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <li>AgentJump 还内置了一个 Safari 扩展（可选）。它与 Chrome 扩展程序是同一套程序：读取的数据、发送的内容、读取额度和 Muse 任务的方式，以及“同意并开始”的规则都与上文相同。它只在 chatgpt.com、claude.ai、gemini.google.com 和 muse.ai 的普通窗口中运行，不在无痕浏览窗口中运行，也不读取消息、草稿或登录信息。使用前需要在 Safari“设置”的“扩展”中打开它，并允许它在这四个网站上使用。点按“同意并开始”之前，它不会读取任何数据；Safari 只会保存这项选择。数据通过 App 内置的处理程序交给这台 Mac 上的 AgentJump。该处理程序在 macOS 的沙盒中运行，只连接这台 Mac 上的 AgentJump，不联网，也不写入文件。Safari 扩展不支持在最小化窗口中跟踪。关闭浏览器检测后，AgentJump 不再接收它的数据，并删除它读到的额度。</li>
 <li>为了让你直接在看板上回答 Claude Code 的授权请求，并知道 Codex 何时在等待授权，AgentJump 会在 <code>~/.claude/settings.json</code> 和 <code>~/.codex/hooks.json</code> 中加入 hook。两项都默认开启，在“设置 › 高级”中关闭后即移除。对于 Claude Code，工具名称和请求的简短摘要会保存在这台 Mac 上，回答后删除。对于 Codex，只保存匹配请求所需的标识符、工具名称和时间，不保存命令内容。如果已授予“辅助功能”权限，AgentJump 还会查看 ChatGPT 桌面 App 边栏中的对话标题和状态，以及窗口中是否显示批准请求，判断哪些 Codex 对话在等待授权。</li>
 <li>开启“监听 Codex 授权请求”并授予“辅助功能”权限后，AgentJump 会读取这台 Mac 上 Codex 桌面版授权提示中的请求内容和按钮文字。摘要只在这台 Mac 的内存中处理，不写入文件或日志，也不同步。如果看不到请求内容，点卡片会先打开原对话供你确认。只有当你在看板或刘海列表中点了“允许”或“拒绝”，且 AgentJump 能核对原窗口里的请求和按钮时，才会点击对应按钮。点“允许此对话”会授权 Codex 在整个对话期间操作电脑。AgentJump 不会选择始终允许。通知和 iPhone 都不提供 Codex 授权按钮。</li>
-<li>只在以下情况联网：连接你已经配置好的 SSH 主机；登录 claude.ai 后查询 Claude 套餐额度；从本网站检查更新；打开 iPhone 同步后，同步到你自己的 iCloud；以及通过上面提到的转发服务器更新常驻显示。</li>
+<li>只在以下情况联网：连接你已经配置好的 SSH 主机；登录 claude.ai 后查询 Claude 套餐额度；从本网站检查更新，以及点按“立即更新”时从 GitHub 下载；打开 iPhone 同步后，同步到你自己的 iCloud；以及通过上面提到的转发服务器更新常驻显示。</li>
 <li>设置和日志都保存在你的 Mac 上。你可以从“帮助”菜单自行导出诊断信息。</li>
 </ul>
 <p>完整的详细清单（繁体中文）请见<a href="../privacy.html">本页的繁体中文版</a>。</p>
