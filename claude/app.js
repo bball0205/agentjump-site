@@ -159,11 +159,23 @@
   // 剛變色的卡片：瀏海散出那個顏色的光，和 App 一樣急的先播、同色只播一次。
   // 只在第一畫面和看板播：往下讀其他段落時不打擾（瀏海邊緣照樣亮著），「四種顏色」那段由訪客自己點；瀏海展開時也不播
   const shade = Object.fromEntries(rows.map((r) => [r.id, r.phase])), heroEl = $('hero'); let burstAt = 0;
+  // 「視窗全收」那一幕照 App 的定時提醒（src/NotchReminders.swift）：一次只閃一種，依紅、紫、綠取現在最急的；黃色不參加定時提醒，只在變色當下閃
+  const NAG = ['block', 'ask', 'done'], NAG_MS = 3000, urgent = () => NAG.find(count) || null; let calmOn = false, nagWas = urgent(), nagFor = null, nagAt = 0;
+  const changeFlash = (fresh, was, cur) => { for (const p of NAG) { if (p === cur) { if (fresh.has(p) && was !== p) return p; break; } if (fresh.has(p)) return p; } return fresh.has('work') ? 'work' : null; };
+  // 每一格呼叫一次：最急的顏色換了才重新計時；別的光還在散就跳過這一次，不插播也不補播
+  const nag = (now) => {
+    const p = calmOn && !peek ? urgent() : null;
+    if (p !== nagFor) { nagFor = p; nagAt = now + NAG_MS; return; }
+    if (!p || now < nagAt) return;
+    nagAt = now - nagAt > NAG_MS ? now + NAG_MS : nagAt + NAG_MS; if (glow && !glow.playing) glow.play([p]);
+  };
   subs.push(() => {
+    const was = nagWas, cur = nagWas = urgent();
     const fresh = new Set(); rows.forEach((r) => { if (shade[r.id] !== r.phase) { shade[r.id] = r.phase; if (!r.off && !r.mine) fresh.add(r.phase); } });
     if (!fresh.size || !glow || !live || peek || document.hidden || root.classList.contains('pre') || scrollY > heroEl.offsetHeight - innerHeight * 0.5) return;
     const now = performance.now(); if (now - burstAt < 2600) return;
-    if (glow.play(PH.filter((p) => fresh.has(p)))) burstAt = now;
+    const one = calmOn ? changeFlash(fresh, was, cur) : null;
+    if (glow.play(calmOn ? [one] : PH.filter((p) => fresh.has(p)))) burstAt = now;
   });
 
   // 用滑鼠或觸控操作時不畫鍵盤焦點框（關掉對話後焦點會回到那一列）；按 Tab 才顯示
@@ -924,7 +936,7 @@
     const H = vh(), y = scrollY, vel = Math.abs(y - lastY) / Math.max(dt, 0.008) / H; lastY = y;
     if (space && (canvas.clientWidth !== lastW || canvas.clientHeight !== lastH)) { lastW = canvas.clientWidth; lastH = canvas.clientHeight; space.resize(); }
     if (intro < 1) intro = Math.min(1, intro + dt / 2.1);
-    if (seqTw) { const k = Math.min(1, (now - seqTw.t0) / seqTw.dur), was = seqP; seqP = seqTw.from + (seqTw.to - seqTw.from) * k; if (was < SUCK && seqP >= SUCK) { seqHit = now; if (seqTw.to >= SUCK) setTimeout(() => glow?.play(['block', 'ask', 'done'].filter(count), { intro: true }), 140); } if (k >= 1) seqTw = null; }
+    if (seqTw) { const k = Math.min(1, (now - seqTw.t0) / seqTw.dur), was = seqP; seqP = seqTw.from + (seqTw.to - seqTw.from) * k; if (was < SUCK && seqP >= SUCK) { seqHit = now; if (seqTw.to >= SUCK) setTimeout(() => glow?.play([urgent()]), 140); } if (k >= 1) seqTw = null; }
     else if (seqP < CALM && !seqHunt && intro >= 0.86) seqIn();   // 一進來：視窗湧進來，接著自動收進瀏海
     if (y > H * 0.06 && seqP < CALM && !(seqTw && seqTw.to && seqTw.dur <= 400)) { seqHunt = false; seqTw = { t0: now, from: seqP, to: CALM, dur: 380 }; }   // 還沒收完就往下捲：快轉收完
     // 收好之後：往下捲過一小段就彈出看板，捲回頂端就收回瀏海。這一段照時間播，不跟著捲動一格一格走
@@ -938,7 +950,7 @@
     // 收進瀏海之前燈是暗的；撞進去那一刻瀏海發亮，接著出現新的第一畫面
     const pre = p < SUCK * 0.985 && !peek; if (root.classList.contains('pre') !== pre) { root.classList.toggle('pre', pre); glow?.hide(pre); }
     notch.style.setProperty('--hot', (reduced ? 0 : p < SUCK ? Math.pow(clamp((p / SUCK - 0.6) / 0.4), 3) : seqHit ? Math.exp(-(now - seqHit) / 260) : 0).toFixed(3));
-    const calmK = smooth(SUCK + 0.012, SUCK + 0.04, p) * (1 - smooth(BURST - 0.035, BURST - 0.004, p)); calmEl.style.opacity = calmK; calmEl.style.visibility = calmK > 0.01 ? 'visible' : 'hidden'; calmEl.classList.toggle('on', calmK > 0.25); calmEl.inert = calmK < 0.5;
+    const calmK = smooth(SUCK + 0.012, SUCK + 0.04, p) * (1 - smooth(BURST - 0.035, BURST - 0.004, p)); calmEl.style.opacity = calmK; calmEl.style.visibility = calmK > 0.01 ? 'visible' : 'hidden'; calmEl.classList.toggle('on', calmK > 0.25); calmEl.inert = calmK < 0.5; calmOn = calmK > 0.5 && !og; nag(now);
     skyA = p >= SUCK ? 1 : Math.min(skyA, smooth(SUCK * 0.45, SUCK, p));   // 視窗收光才看得到桌面；把視窗放回來時跟著暗下去
     const covered = inn >= 1 && pinned.getBoundingClientRect().bottom >= canvas.clientHeight - 1;   // 桌布已經蓋滿，後面的畫布不必再畫
     const spots = []; if (space && p > SUCK * 0.8 && !covered && hr.bottom > 0) for (const n of rowsEl.children) { const b = n.getBoundingClientRect(); if (b.width && n.offsetParent) spots.push({ x: b.left, y: b.top, w: b.width, h: b.height, r: 12, state: n.dataset.p }); }   // 先量完再改樣式

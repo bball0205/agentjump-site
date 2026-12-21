@@ -6,7 +6,7 @@
 //   兩張畫布只在播放的那一兩秒才存在、才跑 requestAnimationFrame；播完就收掉，平常不佔 CPU 與 GPU。
 //   邊緣的呼吸和繞行是 CSS／Web Animations 的透明度與位移動畫，由瀏覽器的合成執行緒播放，不經過這裡的程式。
 //   「減少動態效果」開著時不散光，只讓邊緣亮一下（和 App 一樣）。
-// 介面（app.js 用）：Glow.play(狀態陣列)、Glow.rest(狀態)、Glow.style、Glow.has(效果)、Glow.span(狀態)、Glow.hide()、Glow.dim()
+// 介面（app.js 用）：Glow.play(狀態陣列)、Glow.rest(狀態)、Glow.style、Glow.has(效果)、Glow.playing、Glow.span(狀態)、Glow.hide()、Glow.dim()
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
@@ -699,6 +699,7 @@ o=vec4(clamp(c,0.,1.)*alpha,alpha);}`;
     get style() { return style; },
     set style(k) { if (has(k)) { style = k; if (!still.matches) prepare(k); } },
     has, play, stop,
+    get playing() { return playing; },
     span: (p) => spanOf(p, has(style) ? style : 'ripple'),
     rest(p) { restPhase = p; sync(); },
     hide(v) { off = !!v; host.classList.toggle('off', off); if (off && playing) stop(); else sync(); },
