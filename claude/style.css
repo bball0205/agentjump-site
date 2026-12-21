@@ -147,6 +147,9 @@ h1{font-size:clamp(40px,6.300vw,112px);line-height:1.08}
 .plain{font-weight:600;text-underline-offset:5px;text-decoration-thickness:1px;padding:10px 0}.plain:hover{text-decoration-thickness:3px}
 .score{display:flex;align-items:center;gap:8px;margin-top:26px;font-size:15px;color:#d6d8dd}
 .score i{width:22px;height:15px;border-radius:4px;border:2px solid #777b85;transition:.3s}.score i.on{background:var(--block);border-color:var(--block);box-shadow:0 0 16px var(--block)}.score span{margin-left:6px}
+/* 字長、視窗窄時會疊到兩邊的白色視窗上：墊一塊和底色一樣的深色，在黑底上看不出來 */
+@media(min-width:700px){.score{width:fit-content;max-width:min(42em,100%);margin-inline:auto;padding:7px 14px;border-radius:14px;background:#090a0ce0}}
+[lang=ja] .lead b{display:block}[lang=ja] .lead b+br{display:none}
 
 /* 看板這一段＝整台 Mac 的桌面：選單列是頁面頂端那條，加上桌布、Dock，AgentJump 是桌面上唯一開著的視窗 */
 .landed{--dock:86px;position:absolute;z-index:0;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,clamp(540px,52.5vw,1000px));gap:clamp(24px,3vw,56px);align-items:center;padding:calc(38px + 1.800vh) clamp(20px,2.300vw,44px) calc(var(--dock) + 1.800vh) var(--gut);visibility:hidden}
@@ -520,7 +523,7 @@ dialog.desk{position:fixed;z-index:12;margin:0}dialog.desk[open]{display:block}.
 @media(max-width:1240px),(max-height:700px){.sample{display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 @media(max-height:860px) and (min-width:821px) and (max-width:1100px){.rows .rowbox:nth-child(7){display:none}}
-/* ---- 第一畫面：一進來，視窗湧進來、整批吸進瀏海、燈亮起來，然後停在「桌面清空、瀏海亮燈」這個畫面；往下捲，看板才從瀏海彈出來 ---- */
+/* ---- 第一畫面：一進來，視窗湧進來，先停住讓人找（沒動作、停手或找齊了才往下，見 app.js 的 HOLD）；接著整批吸進瀏海、燈亮起來，停在「桌面清空、瀏海亮燈」這個畫面；往下捲，看板才從瀏海彈出來 ---- */
 /* 新增的樣式一律掛在 #calm 或瀏海底下，不用會和原本撞名的短類別（原本的 .ck 是程式碼關鍵字的顏色） */
 .hero{height:240vh}
 /* 還沒收之前，瀏海和一般 Mac 一樣是空的；收進去之後才亮燈（html.pre 由 app.js 依進度切換） */

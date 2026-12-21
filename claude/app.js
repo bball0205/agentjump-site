@@ -474,10 +474,13 @@
   // 收成看板分三拍：吸進去（位置由慢到快）、停一下、彈出來排好（由快到慢）。時間只決定現在播到哪，快慢寫在 space.js 的隊形裡
   const { SUCK, BURST } = window.Space, T_IN = 1750, T_HOLD = 420, T_OUT = 1700;
   let drive = null;
-  const CALM = (SUCK + BURST) / 2; let seqP = reduced || scrollY > 100 ? CALM : 0, seqTw = null, seqHunt = false, seqHit = 0;
+  const CALM = (SUCK + BURST) / 2; let seqP = reduced || scrollY > 100 ? CALM : 0, seqTw = null, seqHit = 0;
+  // 第一頁先停住讓人找：視窗到齊後沒動作 READ 秒就自動收；滑鼠一動（手機點一下）就算開始找，停手 IDLE 秒才收；全部找到後停 DONE 秒再收。
+  // 用畫面實際播放的秒數累計，分頁在背景時不算。瀏海或語言選單開著時也先停著
+  const HOLD = { READ: 5, IDLE: 8, DONE: 2.5 }; let hunting = false, idle = 0;
   const UP_PRE = 200, UP_T = UP_PRE + T_OUT; let upDir = 0, upHold = 0, upMs = seqP === CALM && scrollY > innerHeight * 0.1 ? UP_T : 0;   // CALM→看板這一段播到第幾毫秒
-  const seqIn = () => { seqHunt = false; if (seqP < CALM && !(seqTw && seqTw.to)) seqTw = { t0: performance.now(), from: seqP, to: CALM, dur: Math.max(1, (CALM - seqP) / SUCK * T_IN) }; };
-  const seqOut = () => { if (reduced) return; scrollTo(0, 0); seqHunt = true; seqTw = { t0: performance.now(), from: seqP, to: 0, dur: 1100 }; };   // 把視窗放回來，讓人自己找
+  const seqIn = () => { hunting = false; idle = 0; if (seqP < CALM && !(seqTw && seqTw.to)) seqTw = { t0: performance.now(), from: seqP, to: CALM, dur: Math.max(1, (CALM - seqP) / SUCK * T_IN) }; };
+  const seqOut = () => { if (reduced) return; scrollTo(0, 0); resetHunt(); hunting = true; idle = 0; seqTw = { t0: performance.now(), from: seqP, to: 0, dur: 1100 }; };   // 把視窗放回來，讓人重新找一次
   const beat = (ms) => (ms < T_IN ? SUCK * ms / T_IN : ms < T_IN + T_HOLD ? SUCK + (BURST - SUCK) * (ms - T_IN) / T_HOLD : Math.min(1, BURST + (1 - BURST) * (ms - T_IN - T_HOLD) / T_OUT));
   const jump = () => {
     if (gliding) return; if (seqP < CALM) { seqIn(); return; } if (seqP >= CALM) { if (reduced) scrollTo(0, boardY()); else { if (performance.now() < upHold) return; upHold = performance.now() + UP_T + 800; setTimeout(() => { if (upDir > 0 && scrollY < boardY() * 0.5) glide(boardY(), 500); }, UP_T + 80); } return; }
@@ -897,10 +900,16 @@
   document.querySelectorAll('[data-n]').forEach((n) => { n.textContent = n.dataset.n === 'reds' ? reds : total; });
   let found = 0, huntStart = 0, huntTime = 0, p = 0, build = 0, intro = reduced || scrollY > 100 ? 1 : 0, prev = performance.now(), t = 40, lastY = scrollY, lastW = 0, lastH = 0;
   const score = $('score'), verdict = $('verdict');
-  const drawScore = () => { score.textContent = ''; for (let i = 0; i < reds; i++) score.append(el('i', i < found ? 'on' : '')); score.append(el('span', '', found === reds ? fill(fine ? I.score_all : I.score_all_touch, { s: Math.round(huntTime) }) : fill(I.score, { a: found, b: reds }))); };
+  const drawScore = () => { score.textContent = ''; for (let i = 0; i < reds; i++) score.append(el('i', i < found ? 'on' : '')); score.append(el('span', '', found === reds ? fill(I.score_all, { s: Math.round(huntTime) }) : fill(I.score, { a: found, b: reds }))); };
   // 手機直立：標題在上、按鈕在下，中間整塊留給視窗（和 style.css 同一個條件）
   const fieldMq = matchMedia('(max-width:699px) and (orientation:portrait)'), lead = $('lead'); let field = null;
   drawScore();
+  const resetHunt = () => { found = huntStart = huntTime = 0; space?.cards.forEach((c) => { c.found = c.hover = 0; }); drawScore(); };
+  // 第一頁有沒有人在找。滑鼠要真的移動一小段才算（剛載入時碰到一下不算）；鍵盤移到按鈕上也算
+  const langsEl = document.querySelector('.langs'); let mx = null, my = 0, went = 0;
+  const poke = () => { if (seqP > 0 || seqTw || intro < 1 || found === reds) return; hunting = true; idle = 0; };
+  addEventListener('pointermove', (e) => { if (mx !== null) went += Math.hypot(e.clientX - mx, e.clientY - my); mx = e.clientX; my = e.clientY; if (intro < 1) went = 0; else if (went > 30) poke(); }, { passive: true });
+  addEventListener('pointerdown', poke, { passive: true }); chaos.addEventListener('focusin', poke);
   const islot = $('iconslot');
 
   // 星空的速度跟著隊形走：蓄力時幾乎不動、吸入時一路加速到最快、停一拍時全靜、彈出那一下再衝一次
@@ -937,8 +946,12 @@
     if (space && (canvas.clientWidth !== lastW || canvas.clientHeight !== lastH)) { lastW = canvas.clientWidth; lastH = canvas.clientHeight; space.resize(); }
     if (intro < 1) intro = Math.min(1, intro + dt / 2.1);
     if (seqTw) { const k = Math.min(1, (now - seqTw.t0) / seqTw.dur), was = seqP; seqP = seqTw.from + (seqTw.to - seqTw.from) * k; if (was < SUCK && seqP >= SUCK) { seqHit = now; if (seqTw.to >= SUCK) setTimeout(() => glow?.play([urgent()]), 140); } if (k >= 1) seqTw = null; }
-    else if (seqP < CALM && !seqHunt && intro >= 0.86) seqIn();   // 一進來：視窗湧進來，接著自動收進瀏海
-    if (y > H * 0.06 && seqP < CALM && !(seqTw && seqTw.to && seqTw.dur <= 400)) { seqHunt = false; seqTw = { t0: now, from: seqP, to: CALM, dur: 380 }; }   // 還沒收完就往下捲：快轉收完
+    else if (seqP < CALM && !space) seqIn();   // 畫不出視窗就沒得找，直接收
+    else if (seqP < CALM && intro >= 1) {
+      if (!peek && !langsEl.open) idle += dt;
+      if (idle > (found === reds ? HOLD.DONE : hunting ? HOLD.IDLE : HOLD.READ)) seqIn();
+    }
+    if (y > H * 0.06 && seqP < CALM && !(seqTw && seqTw.to && seqTw.dur <= 400)) { hunting = false; idle = 0; seqTw = { t0: now, from: seqP, to: CALM, dur: 380 }; }   // 還沒收完就往下捲：快轉收完
     // 收好之後：往下捲過一小段就彈出看板，捲回頂端就收回瀏海。這一段照時間播，不跟著捲動一格一格走
     if (seqP >= CALM && !seqTw) { upDir = now < upHold || y > H * (upDir > 0 ? 0.05 : 0.1) ? 1 : -1; upMs = reduced ? (upDir > 0 ? UP_T : 0) : clamp((upMs + dt * 1000 * (upDir > 0 ? 1 : -2.2)) / UP_T) * UP_T; }
     p = seqP < CALM || seqTw ? seqP : upMs < UP_PRE ? CALM + (BURST - CALM) * upMs / UP_PRE : BURST + (1 - BURST) * (upMs - UP_PRE) / T_OUT;
@@ -991,10 +1004,10 @@
             chaos.style.setProperty('--f0', a + 'px'); chaos.style.setProperty('--f1', b + 'px');
           }
         }
-        const hunt = p < 0.05 && intro >= 1; if (hunt && space.ptr.on && !huntStart) huntStart = t; if (hunt && huntStart && found < reds) huntTime = t - huntStart;
+        const hunt = p < 0.05 && intro >= 1; if (hunt && hunting && !huntStart) huntStart = t; if (hunt && huntStart && found < reds) huntTime = t - huntStart;
         const nr = notch.getBoundingClientRect(); const got = space.frame(t, dt, { mode: 'hero', p, rows: spots, hit, intro, hunt, field, sink: { x: nr.left + nr.width / 2, y: nr.top + 19 }, snap: p > 0 && p < 1, dir: p > 0.02 && p < BURST ? -1 : 1, warp: Math.max(rush(p), (1 - intro) * 0.9, 0),
           sky: { a: skyA, hit: seqHit ? (now - seqHit) / 1000 : -1, dawn: smooth(BURST, 0.88, p), h: landed.clientHeight, text: calmBox } });
-        if (got.length) { found += got.length; drawScore(); verdict.textContent = found === reds ? fill(I.verdict_all, { s: Math.round(huntTime), n: total }) : fill(I.verdict_some, { s: Math.max(1, Math.round(huntTime)), a: found, b: reds }); }
+        if (got.length) { found += got.length; idle = 0; drawScore(); verdict.textContent = found === reds ? fill(I.verdict_all, { s: Math.round(huntTime), n: total }) : fill(I.verdict_some, { s: Math.max(1, Math.round(huntTime)), a: found, b: reds }); }
       } else if (fr.top < H) {
         canvas.style.visibility = ''; const s = islot.getBoundingClientRect(); kickFinale *= Math.exp(-dt * 2);
         space.frame(t, dt, { mode: 'finale', slot: { x: s.left, y: s.top, w: s.width }, build, p: 0, intro: 1, warp: (1 - build) * 0.25 * (finIn ? 1 : 0) + kickFinale * 0.4 });
