@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>隐私政策｜AgentJump</title>
+<meta name="description" content="AgentJump 是一款 Mac App，并配有 iPhone App。我们不会出售或共享任何个人数据，也没有统计分析、广告、跟踪或崩溃上报。">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="AgentJump">
+<meta property="og:url" content="https://agentjump.app/zh-hans/privacy.html">
+<meta property="og:title" content="隐私政策｜AgentJump">
+<meta property="og:description" content="AgentJump 是一款 Mac App，并配有 iPhone App。我们不会出售或共享任何个人数据，也没有统计分析、广告、跟踪或崩溃上报。">
+<meta property="og:image" content="https://agentjump.app/claude/og-zh-Hans.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://agentjump.app/zh-hans/privacy.html">
 <link rel="alternate" hreflang="zh-Hant" href="https://agentjump.app/privacy.html"><link rel="alternate" hreflang="en" href="https://agentjump.app/en/privacy.html"><link rel="alternate" hreflang="ja" href="https://agentjump.app/ja/privacy.html"><link rel="alternate" hreflang="ko" href="https://agentjump.app/ko/privacy.html"><link rel="alternate" hreflang="de" href="https://agentjump.app/de/privacy.html"><link rel="alternate" hreflang="fr" href="https://agentjump.app/fr/privacy.html"><link rel="alternate" hreflang="es" href="https://agentjump.app/es/privacy.html"><link rel="alternate" hreflang="pt-BR" href="https://agentjump.app/pt-br/privacy.html"><link rel="alternate" hreflang="zh-Hans" href="https://agentjump.app/zh-hans/privacy.html"><link rel="alternate" hreflang="x-default" href="https://agentjump.app/en/privacy.html">
 <link rel="icon" href="../media/icon.png">
 <style>
@@ -97,6 +106,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 <li>关闭标签页后，AgentJump 会在这台 Mac 的内存中保留对话 ID、标题、模型和上次确认的状态，直到卡片被移除、你关闭浏览器检测或退出 AgentJump。这也可能包括 Safari 无痕浏览标签页。点按卡片标题会直接打开对话，不再询问。浏览器可能使用其他账号或普通窗口，网址也可能存入浏览记录。为了回到原窗口，Chrome 扩展程序会在内存中保留最近 256 组对话和窗口的标识符。开启最小化窗口跟踪后，未完成的对话也会自动重新打开。开启这项可选功能后，扩展程序会用同一个 Chrome 个人资料，在最小化窗口中加载未结束的对话，必要时重试，最多跟踪 30 分钟。你也可以手动将原标签页移到最小化窗口中。确认完成后，跟踪标签页会自动关闭。这可能会留下浏览记录或将回复标为已读。Muse 会先在后台加载，再最小化到程序坞，期间窗口可能会短暂显示。</li>
 <li>AgentJump 扩展程序仅在 chatgpt.com、claude.ai、gemini.google.com 和 muse.ai 的普通标签页中运行。它使用 Chrome 的 scripting 权限，自动将内置检测脚本加载到已打开的标签页中，不会刷新网页或改动草稿。开启后台检测后，扩展程序会查看输入框内的按钮、模型菜单和网站提供的对话状态。它会通过本地连接将所跟踪对话的 ID、标题、状态和模型，哪些对话开在固定的标签页中，以及支持的标签页数和已连接的标签页数发送给 AgentJump。扩展程序不读取消息、草稿或登录信息。这些数据在这台 Mac 的内存中处理。关闭后台检测后，扩展程序会停止发送数据，AgentJump 会清除后台检测数据。</li>
 <li>Muse 桌面版任务检测默认关闭。开启后，AgentJump 通过 macOS 的“辅助功能”从动态列表的条目标签中提取标题和时间，并根据按钮状态判断进度。条目标签可能包含摘要，AgentJump 不会保存摘要，也不读取对话正文或草稿。卡片保留在这台 Mac 的内存中，关闭检测后即清除。</li>
+<li>Muse 桌面版头像下方的工作状态只用于判断进度，不会保存。为了在重新打开 AgentJump 后恢复状态灯，Muse、Dot 和 Claude Duet 卡片的状态、时间和经过哈希处理的标识会保存在这台 Mac 上，不含标题和对话内容。</li>
 <li>在扩展程序的说明页点按“同意并开始”之前，扩展程序不会读取任何数据。Chrome 只会保存这项选择。要撤回同意，请在其他网站上点按扩展程序图标，然后选择“撤回同意”，读取会立即停止。扩展程序对通过 Google API 获得的信息的使用，遵守 <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use">Chrome 应用商店用户数据政策</a>，包括其中的“有限使用”（Limited Use）要求。我们不会出售这些数据，不会将其用于广告或信用评估，也不会让任何人查看。</li>
 <li>Chrome 扩展程序会从 Muse 首页的动态列表中读取任务标题、标识符、时间和状态。它只将标题、标识符的哈希值、时间和状态传给本机上的 AgentJump，不读取任务摘要或消息内容。收起列表后，卡片保留上次确认的状态。</li>
 <li>Chrome 扩展程序会读取 ChatGPT、Claude、Gemini 和 Muse 网站上的套餐名称、用量百分比和重置时间，用来显示额度。ChatGPT 使用网页已加载的数据；另外三家由扩展程序在已打开的标签页里向同一个网站查询，不读取登录凭证。这台 Mac 会保存最近一次的数据，关闭后台检测后就会删除。</li>
