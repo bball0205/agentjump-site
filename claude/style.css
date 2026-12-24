@@ -48,6 +48,8 @@ html:not([data-tone=light]) :is(.brand,.langs summary,.nav){color:#000}
 .langs{position:relative}.langs summary{display:flex;align-items:center;gap:6px;padding:8px 4px;cursor:pointer;list-style:none;white-space:nowrap}.langs summary::-webkit-details-marker{display:none}.langs summary:hover span{text-decoration:underline}.langs svg{width:15px;height:15px}
 .langs div{position:absolute;z-index:30;right:0;top:100%;display:grid;min-width:168px;padding:6px;border-radius:12px;background:#22252c;box-shadow:0 0 0 1px #ffffff24,0 20px 50px #000a;color:#fff}.langs div a{padding:8px 12px;border-radius:8px;text-decoration:none;font-size:15px;line-height:1.4}.langs div a:hover{background:#ffffff1f}.langs [aria-current]{color:var(--work);font-weight:700}
 .flangs{display:flex;flex-wrap:wrap;gap:4px 16px}
+/* 頁尾的使用指南連結（首頁和每一頁指南都有，內容見 site/guides.py）：自己佔一整排 */
+.gd-foot{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 4px}.gd-foot b{margin-right:18px;font-weight:600;color:#c9ccd3}
 .get{position:relative;white-space:nowrap;background:var(--white);color:#000;text-decoration:none;font-weight:700;line-height:26px;padding:0 14px;border-radius:99px;font-size:14px}.get:after{content:"";position:absolute;inset:-9px -8px}
 html:not([data-tone=light]) .get{background:#000;color:#fff}
 .notch{grid-column:2;z-index:2;width:300px;background:#000;border-radius:0 0 18px 18px;transition:width .42s cubic-bezier(.2,1.150,.3,1),border-radius .3s,box-shadow .3s;color:#fff}

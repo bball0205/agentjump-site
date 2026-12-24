@@ -1,0 +1,110 @@
+/* 使用指南（內容頁）的樣式，接在 style.css 後面載入：顏色、字型、頂列、卡片、頁尾都沿用首頁，這裡只管文章的版面。
+   類別一律 gd- 開頭（style.css 裡短的類別名很多已經有用途）。頁面由 site/guides.py 產生，樣板是 guide.html */
+.gd-page{background:var(--ink)}
+.gd-page .bar{grid-template-columns:auto 1fr}.gd-page .right{grid-column:2}
+.gd-main a:not([class]){color:var(--white);text-underline-offset:4px;text-decoration-thickness:1px}.gd-main a:not([class]):hover{text-decoration-thickness:2px}
+
+/* 第一個畫面：左邊是問題和直接的答案，右邊是看板上的卡片長什麼樣（和 App 同一套卡片） */
+.gd-top{display:grid;grid-template-columns:minmax(0,1.200fr) minmax(300px,.800fr);gap:36px clamp(30px,5vw,90px);align-items:center;padding:clamp(86px,13vh,140px) var(--gut) clamp(44px,7vh,84px)}
+.gd-crumb{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font:600 13px/1.4 var(--mono);letter-spacing:.03em;color:var(--dim)}
+.gd-crumb a:not([class]){color:var(--dim);text-decoration:none}.gd-crumb a:not([class]):hover{color:var(--white);text-decoration:underline}.gd-crumb i{font-style:normal;color:#666a74}
+.gd-top h1{margin-top:16px;font-size:clamp(34px,4.400vw,66px);line-height:1.1}
+.gd-answer{margin-top:clamp(20px,3vh,30px);padding-left:18px;border-left:3px solid var(--done);max-width:40em}
+.gd-answer p{font-size:clamp(17.500px,1.450vw,20.500px);line-height:1.62;color:#e8e9ec}.gd-answer p+p{margin-top:12px}
+.gd-meta{margin-top:18px;font-size:14px;color:var(--dim)}
+.gd-board{margin:0;justify-self:end;width:100%;max-width:480px;padding:0 12px 12px;border-radius:22px;background:#0c0d11;box-shadow:inset 0 0 0 1px #ffffff17,0 40px 90px -50px #000}
+.gd-board:before{content:"";display:block;width:136px;height:24px;margin:0 auto 12px;border-radius:0 0 13px 13px;background:#000;box-shadow:0 0 0 1px #ffffff12}
+.gd-cards{display:grid;gap:8px}
+.gd-board figcaption{margin-top:10px;font-size:13px;line-height:1.5;color:var(--dim);text-align:center}
+
+/* 內文：左邊是這一頁的段落清單（寬螢幕跟著捲動），右邊是文章 */
+.gd-body{display:grid;grid-template-columns:minmax(190px,250px) minmax(0,800px);gap:30px clamp(30px,5vw,90px);padding:clamp(20px,4vh,44px) var(--gut) clamp(64px,10vh,120px);border-top:1px solid var(--line)}
+.gd-toc{position:sticky;top:62px;align-self:start;padding-top:20px}
+.gd-toc b{display:block;font:700 12.500px/1.4 var(--mono);letter-spacing:.06em;color:var(--dim);text-transform:uppercase}
+.gd-toc ol{list-style:none;margin:12px 0 0;padding:0;display:grid}
+.gd-toc a:not([class]){display:block;padding:7px 0 7px 14px;border-left:2px solid #2b2e36;color:#b9bcc4;text-decoration:none;font-size:15px;line-height:1.4}
+.gd-toc a:not([class]):hover{color:var(--white);border-left-color:var(--work)}
+.gd-doc section{scroll-margin-top:58px}.gd-doc section+section{margin-top:clamp(40px,6vh,64px)}
+.gd-doc h2{font-size:clamp(24px,2.400vw,34px);line-height:1.2;letter-spacing:-.01em;padding-top:20px;border-top:1px solid #33363e}
+.gd-doc section:first-child h2{border-top:0}
+.gd-doc p{margin-top:14px;color:#cfd2d8;line-height:1.75}
+.gd-doc ul,.gd-doc ol{margin:14px 0 0;padding-left:1.300em;color:#cfd2d8;line-height:1.7}.gd-doc li+li{margin-top:8px}.gd-doc li::marker{color:#7d818c}
+.gd-doc b{color:var(--white)}
+.gd-doc ol.gd-steps{list-style:none;padding:0;counter-reset:gd}
+.gd-steps li{position:relative;padding-left:42px;counter-increment:gd}.gd-steps li+li{margin-top:12px}
+.gd-steps li:before{content:counter(gd);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 14px/1 var(--mono);background:#ffffff17;color:var(--white)}
+.gd-doc p.gd-note{margin-top:16px;padding:12px 16px;border-radius:12px;background:#ffffff0a;box-shadow:inset 0 0 0 1px #ffffff14;font-size:15px;line-height:1.65;color:#b9bcc4}
+.gd-tbl{margin-top:18px;border-radius:14px;box-shadow:inset 0 0 0 1px #ffffff1c;overflow:hidden}
+.gd-tbl table{width:100%;border-collapse:collapse;font-size:15.500px;line-height:1.6}
+.gd-tbl th{text-align:left;font-weight:700;padding:12px 16px;background:#ffffff0f;color:var(--white)}
+.gd-tbl td{padding:12px 16px;border-top:1px solid #ffffff14;color:#cfd2d8;vertical-align:top}.gd-tbl td:first-child{color:var(--white);font-weight:600}
+
+/* 四種顏色：示範卡片配說明 */
+.gd-states{display:grid;gap:10px;margin-top:18px}
+.gd-state{display:grid;grid-template-columns:minmax(250px,340px) minmax(0,1fr);gap:10px 22px;align-items:center;padding:10px 16px 10px 10px;border-radius:16px;background:#ffffff08;box-shadow:inset 0 0 0 1px #ffffff14}
+.gd-state>div{display:grid;gap:4px}.gd-doc .gd-state p{margin:0;font-size:15.500px;line-height:1.6}
+.gd-doc .gd-state b{color:var(--c);font-weight:800}.gd-state em{margin-left:10px;font-style:normal;font-size:13.500px;color:var(--dim)}
+/* 中文以外的語言，示範對話的標題比較長：卡片放上面（寬一點）、說明放下面，標題才不會只剩前幾個字 */
+html:not([lang|=zh]) .gd-state{grid-template-columns:1fr;padding:10px 10px 14px}html:not([lang|=zh]) .gd-state>.rowbox{max-width:470px}html:not([lang|=zh]) .gd-state>div{padding:0 6px}
+
+/* 免費版與 AgentJump Pro */
+.gd-tiers{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.gd-tiers>div{padding:18px 20px 20px;border-radius:16px;background:#ffffff08;box-shadow:inset 0 0 0 1px #ffffff17}
+.gd-tiers h3{font:800 19px/1.3 var(--body)}.gd-doc .gd-tiers p.gd-price{margin-top:4px;font:600 15px/1.5 var(--mono);color:var(--work)}
+.gd-doc .gd-tiers ul{margin-top:12px;font-size:15.500px;line-height:1.6}
+
+/* 常見問題：答案直接攤開，不用點 */
+.gd-faq{display:grid;grid-template-columns:.700fr 1.300fr;gap:30px clamp(30px,6vw,110px);padding:clamp(64px,10vh,120px) var(--gut);background:#0c0d10;border-top:1px solid var(--line)}
+.gd-faq h2{font-size:clamp(34px,4vw,64px);line-height:1.08}
+.gd-qa{padding:22px 0;border-bottom:1px solid #33363e}.gd-qa:first-child{padding-top:6px}
+.gd-qa h3{font:700 clamp(19px,1.600vw,23px)/1.35 var(--body)}
+.gd-qa p{margin-top:10px;color:#cfd2d8;line-height:1.72;max-width:44em}
+
+/* 最後：下載 */
+.gd-end{display:grid;grid-template-columns:1.250fr .750fr;gap:30px clamp(30px,6vw,100px);align-items:center;padding:clamp(70px,11vh,130px) var(--gut);border-top:1px solid var(--line)}
+.gd-end h2{font-size:clamp(34px,4.400vw,70px);line-height:1.08}
+.gd-end h2+p{margin-top:18px;max-width:36em;font-size:clamp(17px,1.400vw,20px);color:#d6d8dd}
+.gd-get .fine{margin-top:12px}.gd-get .also{margin-top:14px}
+
+/* 其他指南 */
+.gd-more{padding:0 var(--gut) clamp(64px,10vh,120px)}
+.gd-more h2{font-size:clamp(22px,2.200vw,30px);line-height:1.2;letter-spacing:-.01em}
+.gd-more ul{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.gd-more a{display:grid;align-content:start;gap:6px;height:100%;padding:16px 18px 18px;border-radius:16px;background:#ffffff08;box-shadow:inset 0 0 0 1px #ffffff17;text-decoration:none;transition:background .2s,box-shadow .2s}
+.gd-more a:hover{background:#ffffff12;box-shadow:inset 0 0 0 1.500px var(--work)}
+.gd-more a b{font-size:17px;line-height:1.35}.gd-more a span{font-size:14.500px;line-height:1.55;color:#b4b7bf}
+
+/* 繁體中文：大標用的 Hiragino Sans 缺不少常用字（你、哪、卡、桌…），文章的標題改用蘋方，描一點邊補足粗細（和條款頁的小標同一個做法） */
+[lang|=zh-Hant] .gd-page :is(h1,h2){font-family:"Avenir Next","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-text-stroke:.022em currentColor}
+/* 中文、日文的標題只在標點和空格換行，不把「同時」這種詞拆成兩行；真的排不下（很窄的螢幕）才從字中間斷 */
+:is([lang|=zh],[lang=ja]) .gd-page :is(h1,h2,h3){word-break:keep-all;overflow-wrap:anywhere}
+/* 標題裡的 ChatGPT、Claude 這些英文字用 Bold：蘋方最粗只到 Semibold，英文用 Heavy 會比中文重一截 */
+[lang|=zh] .gd-page :is(h1,h2){font-weight:700}
+
+@media(max-width:1000px){
+  .gd-top{grid-template-columns:1fr}.gd-board{justify-self:start;max-width:520px}
+  /* 段落清單改成一排可以左右滑的小標籤，不佔掉一整個畫面 */
+  .gd-body{grid-template-columns:1fr;gap:26px}.gd-toc{position:static;padding-top:14px;margin-inline:calc(-1*var(--gut))}
+  .gd-toc b{padding-inline:var(--gut)}
+  .gd-toc ol{display:flex;gap:8px;margin-top:10px;padding:2px var(--gut) 6px;overflow-x:auto;scrollbar-width:none}.gd-toc ol::-webkit-scrollbar{display:none}.gd-toc li{flex:none}
+  .gd-toc a:not([class]){padding:7px 14px;border:0;border-radius:99px;white-space:nowrap;background:#ffffff0f;box-shadow:inset 0 0 0 1px #ffffff1c;font-size:14.500px}
+  .gd-faq,.gd-end{grid-template-columns:1fr}
+}
+@media(max-width:820px){
+  /* 這幾頁的頂列沒有瀏海，品牌名稱放得下（首頁在這個寬度會把它收成只剩圖示） */
+  .gd-page .brand{font-size:15px;gap:8px}
+}
+@media(max-width:640px){
+  .gd-state{grid-template-columns:1fr;padding:10px 10px 14px}.gd-state>div{padding:0 6px}
+  .gd-tiers{grid-template-columns:1fr}
+  /* 表格在手機上一列拆成一張小卡：欄名寫在每一格上面 */
+  .gd-tbl thead{display:none}.gd-tbl tr{display:block;padding:12px 16px}.gd-tbl tr+tr{border-top:1px solid #ffffff1c}
+  .gd-tbl td{display:block;padding:0;border:0}.gd-tbl td+td{margin-top:8px}
+  .gd-tbl td+td:before{content:attr(data-h);display:block;font:600 12px/1.5 var(--mono);letter-spacing:.04em;color:var(--dim)}
+  /* 只有兩欄的表格（項目｜內容）：第一格已經是標題，第二格不必再重複欄名 */
+  .gd-tbl td:nth-child(2):last-child:before{content:none}.gd-tbl td:nth-child(2):last-child{margin-top:4px}
+}
+@media(max-width:480px){
+  /* 首頁在手機上把語言選單移到左邊圖示旁，讓位給瀏海；這幾頁沒有瀏海，留在右邊 */
+  .gd-page .bar .langs{position:relative;left:auto;top:auto;height:auto;display:block}.gd-page .langs div{right:-60px;left:auto}
+}

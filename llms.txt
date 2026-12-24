@@ -29,6 +29,14 @@ AgentJump is an independent tool and is not affiliated with Anthropic, OpenAI, G
 
 **Something not working?** Email [bball0205@gmail.com](mailto:bball0205@gmail.com?subject=AgentJump). It helps if you attach diagnostics, which you can export from the app’s Help menu.
 
+## Guides
+
+- [ChatGPT finished? How to get notified on your Mac](https://agentjump.app/en/chatgpt-notifications-mac/): The ChatGPT desktop app can alert you when a reply is done; a browser tab usually won’t. Where the settings are, plus a way to watch it from your Mac’s notch.
+- [Claude notifications on Mac: know when a chat or Cowork task is done](https://agentjump.app/en/claude-notifications-mac/): Claude can notify you when a reply or a Cowork task is done. Where the settings are, what to check when nothing shows up, and how to watch it from your Mac’s notch.
+- [Gemini notifications on Mac: get told when Gemini is done](https://agentjump.app/en/gemini-notifications-mac/): The Gemini Mac app can notify you when a response is ready; the web app only marks the chat. How each one works, plus a way to watch it from your Mac’s notch.
+- [ChatGPT, Claude, and Gemini all running at once: how to see which chat finished](https://agentjump.app/en/multiple-ai-chats/): Running ChatGPT, Claude, and Gemini at the same time? Compare three ways to keep track, and see which chat is done or waiting on you from your Mac’s notch.
+- [AgentJump facts: what it is, what it works with, price, and requirements](https://agentjump.app/en/facts/): AgentJump is a status board for AI chats on the Mac, with a companion iPhone app. Supported tools, status colors, pricing, requirements, and privacy on one page.
+
 ## Pages
 
 - [AgentJump (繁體中文)](https://agentjump.app/zh-hant/): ChatGPT、Claude、Gemini 誰回好了、誰在等你，Mac 的瀏海亮燈告訴你，點一下就回到那個對話。瀏覽器、電腦版 App、Cowork 任務都支援。Mac 版免費下載，另有 iPhone 版。
