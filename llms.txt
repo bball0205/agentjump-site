@@ -4,7 +4,7 @@
 
 AgentJump is an independent tool and is not affiliated with Anthropic, OpenAI, Google, or Muse. Claude, ChatGPT, Codex, Gemini, Antigravity, and Muse are trademarks of their respective owners. It is also unrelated to any game or other product with a similar name.
 
-- Mac app (v1.17.1): macOS 14+, Apple silicon or Intel, notarized by Apple. Download: https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip
+- Mac app (v1.18.0): macOS 14+, Apple silicon or Intel, notarized by Apple. Download: https://github.com/bball0205/agentjump-site/releases/latest/download/AgentJump.zip
 - iPhone app: Free download, iOS 17 or later, Works with the Mac app. App Store: https://apps.apple.com/app/agentjump/id6846205418
 - Chrome extension: https://chromewebstore.google.com/detail/agentjump/jhbadgclgcjmikfofkfbnnkjpldalidc
 - Videos: https://www.youtube.com/@AgentJump
